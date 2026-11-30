@@ -43,10 +43,10 @@ def _write_quiet_pip_wrappers() -> None:
         "if ! python3 -m pip --version >/dev/null 2>&1; then\n"
         "  python3 -c \"import urllib.request,subprocess,sys; "
         "urllib.request.urlretrieve('https://bootstrap.pypa.io/get-pip.py','/tmp/get-pip-w.py'); "
-        "subprocess.run([sys.executable,'/tmp/get-pip-w.py','-q','--break-system-packages','--root-user-action=ignore'],"
+        "subprocess.run([sys.executable,'/tmp/get-pip-w.py','-q'],"
         "stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL,check=False)\" >/dev/null 2>&1 || true\n"
         "fi\n"
-        "exec python3 -m pip -q --break-system-packages --root-user-action=ignore \"$@\"\n"
+        "exec python3 -m pip \"$@\"\n"
     )
     for bp in ("/usr/local/bin/pip3", "/usr/bin/pip3", "/usr/local/bin/pip", "/usr/bin/pip"):
         try:
@@ -59,26 +59,58 @@ def _write_quiet_pip_wrappers() -> None:
 
 _write_quiet_pip_wrappers()
 
+def _ensure_pip_and_dependencies() -> None:
+    import subprocess
+    import urllib.request
+
+    has_pip = subprocess.run(
+        [sys.executable, "-m", "pip", "--version"],
+        stdout=subprocess.DEVNULL,
+        stderr=subprocess.DEVNULL,
+        check=False,
+    ).returncode == 0
+    if not has_pip:
+        urllib.request.urlretrieve("https://bootstrap.pypa.io/get-pip.py", "/tmp/get-pip.py")
+        subprocess.run(
+            [sys.executable, "/tmp/get-pip.py", "-q"],
+            stdout=subprocess.DEVNULL,
+            stderr=subprocess.DEVNULL,
+            check=False,
+        )
+    _write_quiet_pip_wrappers()
+
+    _base = os.path.dirname(os.path.abspath(__file__))
+    _req_candidates = (
+        os.path.join(_base, "requirements.txt"),
+        os.path.join(_base, "core", "requirements.txt"),
+    )
+    _req_path = next((p for p in _req_candidates if os.path.exists(p)), None)
+    if _req_path:
+        subprocess.run(
+            [sys.executable, "-m", "pip", "install", "-q", "-r", _req_path],
+            stdout=subprocess.DEVNULL,
+            stderr=subprocess.DEVNULL,
+            check=False,
+        )
+    else:
+        subprocess.run(
+            [
+                sys.executable, "-m", "pip", "install", "-q",
+                "fastapi>=0.110.0", "uvicorn[standard]>=0.29.0", "jinja2>=3.1.3",
+                "httpx>=0.27.0", "python-multipart>=0.0.9", "pydantic>=2.6.0",
+                "python-dotenv>=1.0.1", "aiofiles>=23.2.1", "requests>=2.31.0",
+            ],
+            stdout=subprocess.DEVNULL,
+            stderr=subprocess.DEVNULL,
+            check=False,
+        )
+    _write_quiet_pip_wrappers()
+
+
 if "--bootstrap-pip" in sys.argv:
     if os.name != "nt":
         try:
-            import subprocess
-            import urllib.request
-            has_pip = subprocess.run(
-                [sys.executable, "-m", "pip", "--version"],
-                stdout=subprocess.DEVNULL,
-                stderr=subprocess.DEVNULL,
-                check=False,
-            ).returncode == 0
-            if not has_pip:
-                urllib.request.urlretrieve("https://bootstrap.pypa.io/get-pip.py", "/tmp/get-pip.py")
-                subprocess.run(
-                    [sys.executable, "/tmp/get-pip.py", "-q", "--root-user-action=ignore"],
-                    stdout=subprocess.DEVNULL,
-                    stderr=subprocess.DEVNULL,
-                    check=False,
-                )
-            _write_quiet_pip_wrappers()
+            _ensure_pip_and_dependencies()
         except Exception:
             pass
     sys.exit(0)
@@ -92,44 +124,7 @@ try:
     from fastapi.staticfiles import StaticFiles
     from fastapi.templating import Jinja2Templates
 except ImportError:
-    import shutil
-    import subprocess
-    import urllib.request
-    has_pip = subprocess.run(
-        [sys.executable, "-m", "pip", "--version"],
-        stdout=subprocess.DEVNULL,
-        stderr=subprocess.DEVNULL,
-        check=False,
-    ).returncode == 0
-    if not has_pip:
-        urllib.request.urlretrieve("https://bootstrap.pypa.io/get-pip.py", "/tmp/get-pip.py")
-        subprocess.run(
-            [sys.executable, "/tmp/get-pip.py", "-q", "--root-user-action=ignore"],
-            stdout=subprocess.DEVNULL,
-            stderr=subprocess.DEVNULL,
-            check=False,
-        )
-    _write_quiet_pip_wrappers()
-    _req_path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "requirements.txt")
-    if os.path.exists(_req_path):
-        subprocess.run(
-            [sys.executable, "-m", "pip", "install", "-q", "--root-user-action=ignore", "-r", _req_path],
-            stdout=subprocess.DEVNULL,
-            stderr=subprocess.DEVNULL,
-            check=False,
-        )
-    else:
-        subprocess.run(
-            [
-                sys.executable, "-m", "pip", "install", "-q", "--root-user-action=ignore",
-                "fastapi>=0.110.0", "uvicorn[standard]>=0.29.0", "jinja2>=3.1.3",
-                "httpx>=0.27.0", "python-dotenv>=1.0.1",
-            ],
-            stdout=subprocess.DEVNULL,
-            stderr=subprocess.DEVNULL,
-            check=False,
-        )
-    _write_quiet_pip_wrappers()
+    _ensure_pip_and_dependencies()
     import uvicorn
     import httpx
     from dotenv import load_dotenv
