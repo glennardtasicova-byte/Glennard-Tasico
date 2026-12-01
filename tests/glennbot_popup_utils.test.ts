@@ -49,6 +49,11 @@ import {
   buildSys03BatchRowKey,
   isValidSys03Sheet2Row,
   buildComposeSheet2RowPayload,
+  SYS04_PAYPAL_BACKEND_BASE_URL,
+  SYS04_PAYPAL_BACKEND_CONFIG,
+  buildSys04PayPalCreateOrderPayload,
+  buildSys04PayPalCaptureOrderPayload,
+  formatSys04PayPalCompletionSummary,
 } from "../static/js/glennbot_popup_utils.mjs";
 
 const TEST_BASE_URL = getGlennBotBaseUrl();
@@ -1285,4 +1290,108 @@ test("SYS-03 Case Study Modal (Tab 01 Case Study & Architecture, Tab 02 Backend 
       '"engine": "GlennBot CRM Contact Hub & Automated Batch Email Outreach Engine"'
     )
   );
+});
+
+test("SYS-04 Test Payment button opens Test Payment Using PayPal modal powered 100% by https://glennbot.2.29.196.54.sslip.io without storing PayPal secrets", async () => {
+  assert.equal(SYS04_PAYPAL_BACKEND_BASE_URL, "https://glennbot.2.29.196.54.sslip.io");
+  assert.equal(SYS04_PAYPAL_BACKEND_CONFIG.modalId, "gb-sys04-paypal-modal");
+  assert.equal(SYS04_PAYPAL_BACKEND_CONFIG.modalTitle, "Test Payment Using PayPal");
+  assert.equal(
+    SYS04_PAYPAL_BACKEND_CONFIG.checkoutWidgetUrl,
+    "https://glennbot.2.29.196.54.sslip.io/api/paypal/checkout-widget"
+  );
+  assert.equal(
+    SYS04_PAYPAL_BACKEND_CONFIG.configUrl,
+    "https://glennbot.2.29.196.54.sslip.io/api/paypal/config"
+  );
+  assert.equal(
+    SYS04_PAYPAL_BACKEND_CONFIG.createOrderUrl,
+    "https://glennbot.2.29.196.54.sslip.io/api/paypal/create-order"
+  );
+  assert.equal(
+    SYS04_PAYPAL_BACKEND_CONFIG.captureOrderUrl,
+    "https://glennbot.2.29.196.54.sslip.io/api/paypal/capture-order"
+  );
+  assert.equal(
+    SYS04_PAYPAL_BACKEND_CONFIG.postMessageEventType,
+    "GLENNBOT_PAYPAL_PAYMENT_COMPLETED"
+  );
+  assert.equal(
+    SYS04_PAYPAL_BACKEND_CONFIG.senderReceiptEmail,
+    "glennard.tasico.va@gmail.com"
+  );
+
+  const createPayload = buildSys04PayPalCreateOrderPayload({
+    customer_name: "Juan Dela Cruz",
+    customer_email: "juan@example.com",
+  });
+  assert.deepEqual(createPayload, {
+    amount: "9.99",
+    currency: "USD",
+    product_name: "GlennBot Digital Automation Blueprint & Template Pack (SYS-04)",
+    customer_name: "Juan Dela Cruz",
+    customer_email: "juan@example.com",
+  });
+
+  const capturePayload = buildSys04PayPalCaptureOrderPayload({
+    order_id: "ORDER-12345",
+    customer_name: "Juan Dela Cruz",
+    customer_email: "juan@example.com",
+    send_receipt_email: true,
+  });
+  assert.equal(capturePayload.order_id, "ORDER-12345");
+  assert.equal(capturePayload.customer_name, "Juan Dela Cruz");
+  assert.equal(capturePayload.customer_email, "juan@example.com");
+  assert.equal(capturePayload.send_receipt_email, true);
+  assert.equal(capturePayload.amount, "9.99");
+  assert.equal(capturePayload.currency, "USD");
+  assert.equal(
+    capturePayload.product_name,
+    "GlennBot Digital Automation Blueprint & Template Pack (SYS-04)"
+  );
+
+  const summary = formatSys04PayPalCompletionSummary({
+    order_id: "ORDER-12345",
+    capture_id: "CAP-98765",
+    customer_name: "Juan Dela Cruz",
+    customer_email: "juan@example.com",
+  });
+  assert.equal(summary.orderId, "ORDER-12345");
+  assert.equal(summary.captureId, "CAP-98765");
+  assert.equal(summary.customerEmail, "juan@example.com");
+  assert.equal(summary.emailSent, true);
+  assert.equal(summary.senderReceiptEmail, "glennard.tasico.va@gmail.com");
+
+  const fs = await import("node:fs");
+  const indexHtml = fs.readFileSync("templates/index.html", "utf8");
+  const mainJs = fs.readFileSync("static/js/main.js", "utf8");
+  const envExample = fs.readFileSync(".env.example", "utf8");
+
+  // Verify SYS-04 Try Me button & modal in templates/index.html
+  assert.ok(indexHtml.includes('id="project4TestPaymentBtn"'));
+  assert.ok(
+    indexHtml.includes('onclick="event.stopPropagation(); openSys04PayPalModal(this);"')
+  );
+  assert.ok(indexHtml.includes("Test Payment"));
+  assert.ok(indexHtml.includes('id="gb-sys04-paypal-modal"'));
+  assert.ok(indexHtml.includes("Test Payment Using PayPal"));
+  assert.ok(
+    indexHtml.includes(
+      'data-src="https://glennbot.2.29.196.54.sslip.io/api/paypal/checkout-widget"'
+    )
+  );
+
+  // Verify endpoints & postMessage listener in static/js/main.js
+  assert.ok(mainJs.includes("https://glennbot.2.29.196.54.sslip.io"));
+  assert.ok(mainJs.includes("/api/paypal/checkout-widget"));
+  assert.ok(mainJs.includes("/api/paypal/config"));
+  assert.ok(mainJs.includes("/api/paypal/create-order"));
+  assert.ok(mainJs.includes("/api/paypal/capture-order"));
+  assert.ok(mainJs.includes("GLENNBOT_PAYPAL_PAYMENT_COMPLETED"));
+  assert.ok(mainJs.includes("window.openSys04PayPalModal = openSys04PayPalModal;"));
+
+  // Verify no PayPal secrets or API keys stored in repository
+  assert.ok(!envExample.includes("PAYPAL_CLIENT_SECRET"));
+  assert.ok(!indexHtml.includes("PAYPAL_CLIENT_SECRET"));
+  assert.ok(!mainJs.includes("PAYPAL_CLIENT_SECRET"));
 });

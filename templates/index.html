@@ -1352,11 +1352,12 @@
               <div class="project-tryme-buttons">
                 <button
                   type="button"
+                  id="project4TestPaymentBtn"
                   class="btn-project-widget btn-live-launcher"
-                  data-project-open="sheets-capacity-sync"
-                  data-tab="live-widget"
+                  onclick="event.stopPropagation(); openSys04PayPalModal(this);"
+                  title="Open Test Payment Using PayPal Modal"
                 >
-                  <span>⚡ Launch Widget &rarr;</span>
+                  <span>💳 Test Payment</span>
                 </button>
               </div>
             </div>
@@ -2808,6 +2809,218 @@
     </div>
   </div>
 
+  <!-- SYS-04: Test Payment Using PayPal Modal (Powered 100% by GlennBot Automations Backend) -->
+  <div
+    id="gb-sys04-paypal-modal"
+    class="gb-comment-chooser-backdrop"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="gb-sys04-paypal-modal-title"
+    onclick="if(event.target===this) closeSys04PayPalModal();"
+    hidden
+  >
+    <div
+      class="gb-comment-chooser-dialog"
+      style="max-width: 1120px; width: 96vw; max-height: 92vh; overflow-y: auto;"
+      onclick="event.stopPropagation();"
+    >
+      <div class="gb-comment-chooser-header">
+        <div>
+          <span class="gb-comment-chooser-eyebrow">SYS-04 &bull; GLENNBOT PAYPAL SANDBOX BACKEND &bull; ZERO SECRETS IN PORTFOLIO</span>
+          <h3 id="gb-sys04-paypal-modal-title" class="gb-comment-chooser-title">Test Payment Using PayPal</h3>
+        </div>
+        <button
+          type="button"
+          class="gb-comment-chooser-close"
+          onclick="closeSys04PayPalModal()"
+          aria-label="Close Test Payment Using PayPal Modal"
+        >
+          <span>&times;</span>
+        </button>
+      </div>
+
+      <!-- Live Payment Confirmation & Receipt Status Banner (Updated via postMessage & Direct API) -->
+      <div
+        id="gb-sys04-paypal-confirmation-banner"
+        style="display: none; margin-bottom: 14px; padding: 14px 16px; border-radius: 12px; background: rgba(16, 185, 129, 0.14); border: 1px solid rgba(16, 185, 129, 0.45); color: #6ee7b7; font-size: 13px; line-height: 1.55;"
+        role="status"
+        aria-live="polite"
+      ></div>
+
+      <!-- Two-Column Split: Left = Direct API Checkout, Right = Embedded Live Checkout Widget -->
+      <div
+        style="display: grid; grid-template-columns: repeat(auto-fit, minmax(340px, 1fr)); gap: 16px; align-items: stretch;"
+      >
+        <!-- Column 1: Direct GlennBot PayPal API Checkout (/api/paypal/config, /create-order, /capture-order) -->
+        <div
+          style="display: flex; flex-direction: column; justify-content: space-between; gap: 12px; padding: 16px; border-radius: 13px; background: rgba(15, 23, 42, 0.9); border: 1px solid rgba(56, 189, 248, 0.28);"
+        >
+          <div>
+            <div style="display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; margin-bottom: 10px;">
+              <span style="font-size: 11px; font-weight: 800; letter-spacing: 0.06em; text-transform: uppercase; color: #38bdf8;">
+                Option A &bull; Direct Backend REST API Checkout
+              </span>
+              <span
+                id="gb-sys04-paypal-config-badge"
+                style="font-size: 11px; font-weight: 700; padding: 3px 9px; border-radius: 999px; background: rgba(16, 185, 129, 0.14); border: 1px solid rgba(16, 185, 129, 0.38); color: #34d399;"
+              >
+                Backend: glennbot.2.29.196.54.sslip.io
+              </span>
+            </div>
+
+            <p style="margin: 0 0 12px; font-size: 12.5px; color: #cbd5e1; line-height: 1.5;">
+              Calls <code style="color:#38bdf8;">GET /api/paypal/config</code>, <code style="color:#38bdf8;">POST /api/paypal/create-order</code>, and <code style="color:#34d399;">POST /api/paypal/capture-order</code> on <strong>https://glennbot.2.29.196.54.sslip.io</strong> and dispatches the digital product + receipt email from <strong>glennard.tasico.va@gmail.com</strong>.
+            </p>
+
+            <!-- Product Card -->
+            <div
+              style="padding: 12px 14px; border-radius: 11px; background: rgba(2, 6, 23, 0.85); border: 1px solid rgba(148, 163, 184, 0.22); display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 12px;"
+            >
+              <div>
+                <div
+                  id="gb-sys04-paypal-product-name"
+                  style="font-size: 13px; font-weight: 800; color: #f8fafc;"
+                >
+                  GlennBot Digital Automation Blueprint &amp; Template Pack (SYS-04)
+                </div>
+                <div style="font-size: 11.5px; color: #94a3b8; margin-top: 3px;">
+                  Instant Digital Product Fulfillment + Automated Customer Receipt Email
+                </div>
+              </div>
+              <div
+                style="font-size: 17px; font-weight: 800; color: #38bdf8; white-space: nowrap;"
+              >
+                $<span id="gb-sys04-paypal-product-amount">9.99</span> <span id="gb-sys04-paypal-product-currency">USD</span>
+              </div>
+            </div>
+
+            <!-- Customer Inputs -->
+            <div style="display: flex; flex-direction: column; gap: 10px; margin-bottom: 12px;">
+              <div>
+                <label
+                  for="gb-sys04-customer-name"
+                  style="display: block; font-size: 11.5px; font-weight: 700; color: #cbd5e1; margin-bottom: 4px;"
+                >
+                  Customer Name
+                </label>
+                <input
+                  type="text"
+                  id="gb-sys04-customer-name"
+                  placeholder="e.g. Juan Dela Cruz"
+                  value="Portfolio Client"
+                  style="width: 100%; padding: 9px 12px; border-radius: 8px; background: rgba(2, 6, 23, 0.9); border: 1px solid rgba(148, 163, 184, 0.32); color: #f8fafc; font-size: 13px;"
+                />
+              </div>
+              <div>
+                <label
+                  for="gb-sys04-customer-email"
+                  style="display: block; font-size: 11.5px; font-weight: 700; color: #cbd5e1; margin-bottom: 4px;"
+                >
+                  Customer Email (for Automated Digital Product &amp; Receipt from glennard.tasico.va@gmail.com)
+                </label>
+                <input
+                  type="email"
+                  id="gb-sys04-customer-email"
+                  placeholder="your.email@gmail.com"
+                  style="width: 100%; padding: 9px 12px; border-radius: 8px; background: rgba(2, 6, 23, 0.9); border: 1px solid rgba(56, 189, 248, 0.42); color: #f8fafc; font-size: 13px;"
+                />
+              </div>
+            </div>
+
+            <!-- Action Buttons -->
+            <div style="display: flex; flex-direction: column; gap: 9px;">
+              <button
+                type="button"
+                id="gb-sys04-direct-pay-btn"
+                onclick="runSys04DirectPayPalCheckout()"
+                style="width: 100%; padding: 11px 16px; border-radius: 10px; background: linear-gradient(135deg, #0ea5e9 0%, #2563eb 100%); border: none; color: #ffffff; font-size: 13px; font-weight: 800; cursor: pointer; box-shadow: 0 0 18px rgba(14, 165, 233, 0.32);"
+              >
+                ⚡ 1-Click Test PayPal Order + Send Automated Receipt Email
+              </button>
+
+              <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
+                <button
+                  type="button"
+                  id="gb-sys04-create-order-btn"
+                  onclick="createSys04PayPalOrderOnly()"
+                  style="flex: 1; padding: 9px 12px; border-radius: 9px; background: rgba(15, 23, 42, 0.95); border: 1px solid rgba(56, 189, 248, 0.4); color: #38bdf8; font-size: 12px; font-weight: 700; cursor: pointer;"
+                >
+                  1. Create PayPal Order (/api/paypal/create-order)
+                </button>
+                <button
+                  type="button"
+                  id="gb-sys04-capture-order-btn"
+                  onclick="captureSys04PayPalOrderById()"
+                  style="flex: 1; padding: 9px 12px; border-radius: 9px; background: rgba(15, 23, 42, 0.95); border: 1px solid rgba(16, 185, 129, 0.45); color: #34d399; font-size: 12px; font-weight: 700; cursor: pointer;"
+                >
+                  2. Capture &amp; Email Receipt (/api/paypal/capture-order)
+                </button>
+              </div>
+            </div>
+
+            <!-- Step-by-Step Order ID / Approval Link Output -->
+            <div
+              id="gb-sys04-direct-order-box"
+              style="display: none; margin-top: 10px; padding: 10px 12px; border-radius: 9px; background: rgba(2, 6, 23, 0.9); border: 1px solid rgba(56, 189, 248, 0.32); font-size: 12px; color: #cbd5e1; line-height: 1.5;"
+            ></div>
+          </div>
+
+          <!-- Public Config Metadata Footer -->
+          <div
+            id="gb-sys04-config-telemetry"
+            style="padding-top: 10px; border-top: 1px solid rgba(148, 163, 184, 0.16); font-size: 11px; color: #94a3b8; display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap;"
+          >
+            <span>🔒 Zero PayPal keys stored in Portfolio repo</span>
+            <code id="gb-sys04-config-mode-code" style="color: #38bdf8;">GET /api/paypal/config</code>
+          </div>
+        </div>
+
+        <!-- Column 2: Embedded Live Checkout Widget Iframe (https://glennbot.2.29.196.54.sslip.io/api/paypal/checkout-widget) -->
+        <div
+          style="display: flex; flex-direction: column; border-radius: 13px; background: rgba(15, 23, 42, 0.9); border: 1px solid rgba(56, 189, 248, 0.28); overflow: hidden; min-height: 470px;"
+        >
+          <div
+            style="padding: 10px 14px; background: rgba(2, 6, 23, 0.92); border-bottom: 1px solid rgba(148, 163, 184, 0.2); display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap;"
+          >
+            <div style="display: flex; align-items: center; gap: 7px; min-width: 0;">
+              <span style="font-size: 11px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.05em; color: #34d399;">
+                Option B &bull; Live Embedded Widget
+              </span>
+              <code style="font-size: 11px; color: #38bdf8; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">
+                /api/paypal/checkout-widget
+              </code>
+            </div>
+            <div style="display: flex; align-items: center; gap: 6px;">
+              <button
+                type="button"
+                onclick="reloadSys04PayPalWidgetIframe()"
+                style="padding: 5px 10px; border-radius: 7px; background: rgba(15, 23, 42, 0.9); border: 1px solid rgba(148, 163, 184, 0.3); color: #cbd5e1; font-size: 11px; font-weight: 700; cursor: pointer;"
+                title="Reload Embedded PayPal Checkout Widget"
+              >
+                ↻ Reload
+              </button>
+              <button
+                type="button"
+                onclick="openSys04PayPalPopupWindow()"
+                style="padding: 5px 10px; border-radius: 7px; background: rgba(14, 165, 233, 0.16); border: 1px solid rgba(56, 189, 248, 0.45); color: #38bdf8; font-size: 11px; font-weight: 700; cursor: pointer;"
+                title="Open PayPal Checkout Widget in Popup Window"
+              >
+                ↗ Popup
+              </button>
+            </div>
+          </div>
+          <iframe
+            id="gb-sys04-paypal-widget-iframe"
+            data-src="https://glennbot.2.29.196.54.sslip.io/api/paypal/checkout-widget"
+            title="SYS-04 Test Payment Using PayPal — GlennBot Backend"
+            style="width: 100%; flex: 1; min-height: 430px; border: 0; background: #090d16;"
+            allow="payment *"
+          ></iframe>
+        </div>
+      </div>
+    </div>
+  </div>
+
   <!-- Minimal Footer -->
   <footer class="site-footer">
     <div class="container footer-inner scroll-reveal" data-reveal-delay="60">
@@ -2818,6 +3031,6 @@
   </footer>
 
   <!-- Custom Script -->
-  <script src="/static/js/main.js?v=83"></script>
+  <script src="/static/js/main.js?v=84"></script>
 </body>
 </html>

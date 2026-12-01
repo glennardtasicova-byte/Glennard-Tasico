@@ -2054,5 +2054,82 @@ async def glennbot_sys03_batch_step(request: Request):
   ],
 };
 
+export const SYS04_PAYPAL_BACKEND_BASE_URL = "https://glennbot.2.29.196.54.sslip.io";
 
+export const SYS04_PAYPAL_BACKEND_CONFIG = {
+  modalId: "gb-sys04-paypal-modal",
+  modalTitle: "Test Payment Using PayPal",
+  backendBaseUrl: SYS04_PAYPAL_BACKEND_BASE_URL,
+  checkoutWidgetUrl: `${SYS04_PAYPAL_BACKEND_BASE_URL}/api/paypal/checkout-widget`,
+  configUrl: `${SYS04_PAYPAL_BACKEND_BASE_URL}/api/paypal/config`,
+  createOrderUrl: `${SYS04_PAYPAL_BACKEND_BASE_URL}/api/paypal/create-order`,
+  captureOrderUrl: `${SYS04_PAYPAL_BACKEND_BASE_URL}/api/paypal/capture-order`,
+  postMessageEventType: "GLENNBOT_PAYPAL_PAYMENT_COMPLETED",
+  senderReceiptEmail: "glennard.tasico.va@gmail.com",
+  defaultProduct: {
+    amount: "9.99",
+    currency: "USD",
+    product_name: "GlennBot Digital Automation Blueprint & Template Pack (SYS-04)",
+  },
+};
 
+export function buildSys04PayPalCreateOrderPayload(input = {}) {
+  const rawInput = input && typeof input === "object" ? input : {};
+  return {
+    amount: String(rawInput.amount || SYS04_PAYPAL_BACKEND_CONFIG.defaultProduct.amount).trim(),
+    currency: String(rawInput.currency || SYS04_PAYPAL_BACKEND_CONFIG.defaultProduct.currency).trim(),
+    product_name: String(
+      rawInput.product_name || SYS04_PAYPAL_BACKEND_CONFIG.defaultProduct.product_name
+    ).trim(),
+    customer_name: String(rawInput.customer_name || "").trim(),
+    customer_email: String(rawInput.customer_email || "").trim(),
+  };
+}
+
+export function buildSys04PayPalCaptureOrderPayload(input = {}) {
+  const rawInput = input && typeof input === "object" ? input : {};
+  const payload = {
+    order_id: String(rawInput.order_id || "").trim(),
+    customer_name: String(rawInput.customer_name || "").trim(),
+    customer_email: String(rawInput.customer_email || "").trim(),
+    send_receipt_email:
+      rawInput.send_receipt_email !== undefined ? Boolean(rawInput.send_receipt_email) : true,
+    amount: String(rawInput.amount || SYS04_PAYPAL_BACKEND_CONFIG.defaultProduct.amount).trim(),
+    currency: String(rawInput.currency || SYS04_PAYPAL_BACKEND_CONFIG.defaultProduct.currency).trim(),
+    product_name: String(
+      rawInput.product_name || SYS04_PAYPAL_BACKEND_CONFIG.defaultProduct.product_name
+    ).trim(),
+  };
+  if (rawInput.allow_sandbox_demo_fallback !== undefined) {
+    payload.allow_sandbox_demo_fallback = Boolean(rawInput.allow_sandbox_demo_fallback);
+  }
+  return payload;
+}
+
+export function formatSys04PayPalCompletionSummary(data = {}) {
+  const d = data && typeof data === "object" ? data : {};
+  const orderId = String(d.order_id || d.orderID || d.id || "PAYPAL-SANDBOX-ORDER").trim();
+  const captureId = String(d.capture_id || d.captureId || "COMPLETED").trim();
+  const customerEmail = String(d.customer_email || d.payer_email || "").trim();
+  const customerName = String(d.customer_name || d.payer_name || "Portfolio Tester").trim();
+  const amount = String(d.amount || SYS04_PAYPAL_BACKEND_CONFIG.defaultProduct.amount).trim();
+  const currency = String(d.currency || SYS04_PAYPAL_BACKEND_CONFIG.defaultProduct.currency).trim();
+  const productName = String(
+    d.product_name || SYS04_PAYPAL_BACKEND_CONFIG.defaultProduct.product_name
+  ).trim();
+  const emailSent =
+    d.receipt_email_sent !== undefined
+      ? Boolean(d.receipt_email_sent)
+      : Boolean(customerEmail);
+  return {
+    orderId,
+    captureId,
+    customerEmail,
+    customerName,
+    amount,
+    currency,
+    productName,
+    emailSent,
+    senderReceiptEmail: SYS04_PAYPAL_BACKEND_CONFIG.senderReceiptEmail,
+  };
+}
