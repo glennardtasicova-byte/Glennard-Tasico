@@ -54,6 +54,11 @@ import {
   buildSys04PayPalCreateOrderPayload,
   buildSys04PayPalCaptureOrderPayload,
   formatSys04PayPalCompletionSummary,
+  GLENNBOT_WORKFLOW_BACKEND_BASE_URL,
+  WORKFLOW_BUBBLE_MENU_MAPPING,
+  buildWorkflowViewerUrl,
+  buildPublicWorkflowJsonUrl,
+  buildWorkflowCopySuccessToastMessage,
 } from "../static/js/glennbot_popup_utils.mjs";
 
 const TEST_BASE_URL = getGlennBotBaseUrl();
@@ -1394,4 +1399,88 @@ test("SYS-04 Test Payment button opens Test Payment Using PayPal modal powered 1
   assert.ok(!envExample.includes("PAYPAL_CLIENT_SECRET"));
   assert.ok(!indexHtml.includes("PAYPAL_CLIENT_SECRET"));
   assert.ok(!mainJs.includes("PAYPAL_CLIENT_SECRET"));
+});
+
+test("SYS-02 and SYS-03 ONLY include the floating Hover / Mobile Long-Press Workflow Bubble Menu (View Workflow + Copy JSON to n8n Canvas), while SYS-01 and SYS-04 do not", async () => {
+  assert.equal(
+    GLENNBOT_WORKFLOW_BACKEND_BASE_URL,
+    "https://glennbot.2.29.196.54.sslip.io"
+  );
+  assert.equal(
+    WORKFLOW_BUBBLE_MENU_MAPPING.post.workflowTitle,
+    "Auto Reply to Post (GlennBot Automations)"
+  );
+  assert.equal(
+    WORKFLOW_BUBBLE_MENU_MAPPING.dm.workflowTitle,
+    "Auto Reply to DM (GlennBot Automations)"
+  );
+  assert.equal(
+    WORKFLOW_BUBBLE_MENU_MAPPING.email.workflowTitle,
+    "Auto Reply to Email (GlennBot Automations)"
+  );
+  assert.equal(
+    WORKFLOW_BUBBLE_MENU_MAPPING.sys03.workflowTitle,
+    "Portfolio SYS-03 — Custom Message & Batch Email Automation (Compose.xlsx)"
+  );
+
+  assert.equal(
+    buildWorkflowViewerUrl("post"),
+    "https://glennbot.2.29.196.54.sslip.io/api/automations/workflow-viewer?slot=post"
+  );
+  assert.equal(
+    buildPublicWorkflowJsonUrl("sys03"),
+    "https://glennbot.2.29.196.54.sslip.io/api/automations/public-workflow?slot=sys03"
+  );
+  assert.equal(
+    buildWorkflowCopySuccessToastMessage("Auto Reply to Post (GlennBot Automations)"),
+    "✅ Copied 'Auto Reply to Post (GlennBot Automations)' JSON! Open your n8n Canvas and press Ctrl+V."
+  );
+
+  const fs = await import("node:fs");
+  const indexHtml = fs.readFileSync("templates/index.html", "utf8");
+  const mainJs = fs.readFileSync("static/js/main.js", "utf8");
+
+  // Verify Bubble Menu DOM and 2 options in templates/index.html
+  assert.ok(indexHtml.includes('id="gb-workflow-bubble-menu"'));
+  assert.ok(indexHtml.includes("🔍 View Workflow"));
+  assert.ok(indexHtml.includes("📋 Copy JSON (Paste to n8n Canvas)"));
+  assert.ok(indexHtml.includes('id="gb-workflow-copy-toast"'));
+
+  // Verify SYS-02 and SYS-03 buttons have data-workflow-slot
+  assert.ok(indexHtml.includes('data-workflow-slot="post"'));
+  assert.ok(indexHtml.includes('data-workflow-slot="dm"'));
+  assert.ok(indexHtml.includes('data-workflow-slot="email"'));
+  assert.ok(indexHtml.includes('data-workflow-slot="sys03"'));
+
+  // Extract SYS-01 and SYS-04 card markup from templates/index.html and verify they do NOT have data-workflow-slot
+  const sys01CardSlice = indexHtml.slice(
+    indexHtml.indexOf('data-project-id="social-scheduler"'),
+    indexHtml.indexOf('data-project-id="omnichannel-inbox"')
+  );
+  const sys04CardSlice = indexHtml.slice(
+    indexHtml.indexOf('data-project-id="sheets-capacity-sync"'),
+    indexHtml.indexOf('id="project-inspector-modal"')
+  );
+  assert.ok(!sys01CardSlice.includes("data-workflow-slot"));
+  assert.ok(!sys04CardSlice.includes("data-workflow-slot"));
+
+  // Verify main.js implementation for View Workflow popup & Copy JSON toast
+  assert.ok(
+    mainJs.includes(
+      '"https://glennbot.2.29.196.54.sslip.io/api/automations/workflow-viewer?slot="'
+    )
+  );
+  assert.ok(mainJs.includes('"GlennBotReadOnlyWorkflowCanvas"'));
+  assert.ok(mainJs.includes('"width=1280,height=820,resizable=yes,scrollbars=yes"'));
+  assert.ok(
+    mainJs.includes(
+      '"https://glennbot.2.29.196.54.sslip.io/api/automations/public-workflow?slot="'
+    )
+  );
+  assert.ok(mainJs.includes("JSON.stringify(workflowObj, null, 2)"));
+  assert.ok(
+    mainJs.includes(
+      "JSON! Open your n8n Canvas and press Ctrl+V."
+    )
+  );
 });

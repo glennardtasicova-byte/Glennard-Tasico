@@ -247,6 +247,148 @@
     [data-theme="light"] .webcard-banner img.webcard-banner-light {
       display: block !important;
     }
+    .gb-workflow-bubble-menu {
+      position: fixed;
+      z-index: 10050;
+      display: none;
+      flex-direction: column;
+      gap: 6px;
+      min-width: 248px;
+      max-width: 310px;
+      padding: 9px 10px;
+      border-radius: 12px;
+      background: rgba(11, 17, 32, 0.97);
+      border: 1px solid rgba(56, 189, 248, 0.48);
+      box-shadow:
+        0 14px 34px rgba(0, 0, 0, 0.65),
+        0 0 18px rgba(14, 165, 233, 0.25);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      transform: translate(-50%, -100%);
+      pointer-events: auto;
+      user-select: none;
+    }
+    .gb-workflow-bubble-menu.is-visible {
+      display: flex;
+    }
+    .gb-workflow-bubble-menu::after {
+      content: "";
+      position: absolute;
+      bottom: -6px;
+      left: var(--bubble-arrow-x, 50%);
+      width: 11px;
+      height: 11px;
+      background: rgba(11, 17, 32, 0.97);
+      border-right: 1px solid rgba(56, 189, 248, 0.48);
+      border-bottom: 1px solid rgba(56, 189, 248, 0.48);
+      transform: translateX(-50%) rotate(45deg);
+      pointer-events: none;
+    }
+    [data-theme="light"] .gb-workflow-bubble-menu {
+      background: rgba(255, 255, 255, 0.98);
+      border-color: rgba(14, 165, 233, 0.45);
+      box-shadow:
+        0 14px 32px rgba(15, 23, 42, 0.18),
+        0 0 14px rgba(14, 165, 233, 0.14);
+    }
+    [data-theme="light"] .gb-workflow-bubble-menu::after {
+      background: rgba(255, 255, 255, 0.98);
+      border-right-color: rgba(14, 165, 233, 0.45);
+      border-bottom-color: rgba(14, 165, 233, 0.45);
+    }
+    .gb-workflow-bubble-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      padding: 0 3px 5px;
+      border-bottom: 1px solid rgba(148, 163, 184, 0.18);
+      font-size: 10.5px;
+      font-weight: 800;
+      letter-spacing: 0.04em;
+      color: #38bdf8;
+      line-height: 1.3;
+    }
+    [data-theme="light"] .gb-workflow-bubble-header {
+      color: #0284c7;
+      border-bottom-color: rgba(148, 163, 184, 0.25);
+    }
+    .gb-workflow-bubble-actions {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+    .gb-workflow-bubble-btn {
+      display: flex;
+      align-items: center;
+      justify-content: flex-start;
+      gap: 8px;
+      width: 100%;
+      padding: 7px 10px;
+      border-radius: 8px;
+      background: rgba(15, 23, 42, 0.92);
+      border: 1px solid rgba(56, 189, 248, 0.3);
+      color: #f8fafc;
+      font-size: 11.8px;
+      font-weight: 700;
+      line-height: 1.25;
+      text-align: left;
+      cursor: pointer;
+      transition: background 140ms ease, border-color 140ms ease, transform 120ms ease;
+    }
+    .gb-workflow-bubble-btn:hover {
+      background: rgba(14, 165, 233, 0.2);
+      border-color: rgba(56, 189, 248, 0.72);
+      color: #ffffff;
+      transform: translateY(-1px);
+    }
+    .gb-workflow-bubble-btn-copy {
+      border-color: rgba(16, 185, 129, 0.38);
+    }
+    .gb-workflow-bubble-btn-copy:hover {
+      background: rgba(16, 185, 129, 0.2);
+      border-color: rgba(52, 211, 153, 0.75);
+    }
+    [data-theme="light"] .gb-workflow-bubble-btn {
+      background: #f8fafc;
+      border-color: rgba(14, 165, 233, 0.35);
+      color: #0f172a;
+    }
+    [data-theme="light"] .gb-workflow-bubble-btn:hover {
+      background: #e0f2fe;
+      border-color: #0284c7;
+      color: #0369a1;
+    }
+    [data-theme="light"] .gb-workflow-bubble-btn-copy {
+      border-color: rgba(16, 185, 129, 0.42);
+    }
+    [data-theme="light"] .gb-workflow-bubble-btn-copy:hover {
+      background: #d1fae5;
+      border-color: #059669;
+      color: #065f46;
+    }
+    .gb-workflow-copy-toast {
+      position: fixed;
+      bottom: 24px;
+      right: 24px;
+      z-index: 10060;
+      display: none;
+      align-items: center;
+      gap: 10px;
+      max-width: min(520px, 92vw);
+      padding: 12px 16px;
+      border-radius: 12px;
+      background: rgba(6, 78, 59, 0.96);
+      border: 1px solid rgba(52, 211, 153, 0.65);
+      color: #ecfdf5;
+      font-size: 12.8px;
+      font-weight: 700;
+      line-height: 1.45;
+      box-shadow: 0 16px 38px rgba(0, 0, 0, 0.55);
+    }
+    .gb-workflow-copy-toast.is-visible {
+      display: inline-flex;
+    }
     .project-tryme-callout,
     .tryme-callout-text {
       white-space: normal !important;
@@ -1141,6 +1283,8 @@
                 <button
                   type="button"
                   class="btn-sys01-popout btn-live-launcher"
+                  data-workflow-slot="post"
+                  data-workflow-title="Auto Reply to Post (GlennBot Automations)"
                   onclick="event.stopPropagation(); openCommentPlatformChooser(this);"
                   title="Choose Facebook, Instagram, or TikTok Post on GlennBot Automations and watch Gemini AI auto-reply"
                 >
@@ -1150,6 +1294,8 @@
                   type="button"
                   id="gb-project2-send-dm-btn"
                   class="btn-sys01-popout btn-live-launcher"
+                  data-workflow-slot="dm"
+                  data-workflow-title="Auto Reply to DM (GlennBot Automations)"
                   onclick="event.stopPropagation(); openDmPlatformChooser(this);"
                   title="Send a DM on Facebook Messenger to GlennBot Automations and watch Gemini 3.5 Flash auto-reply live"
                 >
@@ -1159,6 +1305,8 @@
                   type="button"
                   id="gb-project2-send-email-btn"
                   class="btn-sys01-popout btn-live-launcher btn-sys02-email"
+                  data-workflow-slot="email"
+                  data-workflow-title="Auto Reply to Email (GlennBot Automations)"
                   onclick="event.stopPropagation(); openEmailInteractivePopup();"
                   title="Test the Live AI Email Auto-Responder (Gemini + Google Drive Excel Sync)"
                 >
@@ -1254,6 +1402,8 @@
                   type="button"
                   id="btn-sys03-import-contacts"
                   class="btn-sys01-popout btn-live-launcher"
+                  data-workflow-slot="sys03"
+                  data-workflow-title="Portfolio SYS-03 — Custom Message &amp; Batch Email Automation (Compose.xlsx)"
                   onclick="event.stopPropagation(); openSys03ImportContactsModal(this);"
                 >
                   <span>📥 Import Contacts</span>
@@ -1263,6 +1413,8 @@
                   id="project3CreateCustomMsgBtn"
                   data-legacy-id="btn-sys03-create-custom-message"
                   class="btn-sys01-popout btn-live-launcher"
+                  data-workflow-slot="sys03"
+                  data-workflow-title="Portfolio SYS-03 — Custom Message &amp; Batch Email Automation (Compose.xlsx)"
                   onclick="event.stopPropagation(); openSys03CreateCustomMessageModal(this);"
                 >
                   <span>✍️ Create Custom Message</span>
@@ -1272,6 +1424,8 @@
                   id="project3SendBatchEmailBtn"
                   data-legacy-id="btn-sys03-send-batch-email"
                   class="btn-sys01-popout btn-live-launcher"
+                  data-workflow-slot="sys03"
+                  data-workflow-title="Portfolio SYS-03 — Custom Message &amp; Batch Email Automation (Compose.xlsx)"
                   onclick="event.stopPropagation(); openSys03SendBatchEmailModal(this);"
                 >
                   <span>🚀 Send Batch Email</span>
@@ -3021,6 +3175,50 @@
     </div>
   </div>
 
+  <!-- SYS-02 & SYS-03 ONLY: Floating Hover / Mobile Long-Press n8n Workflow Bubble Menu -->
+  <div
+    id="gb-workflow-bubble-menu"
+    class="gb-workflow-bubble-menu"
+    role="menu"
+    aria-label="n8n Workflow Actions"
+    data-active-slot=""
+    data-active-title=""
+    hidden
+  >
+    <div class="gb-workflow-bubble-header">
+      <span id="gb-workflow-bubble-title">n8n Workflow Blueprint</span>
+    </div>
+    <div class="gb-workflow-bubble-actions">
+      <button
+        type="button"
+        id="gb-workflow-bubble-view-btn"
+        class="gb-workflow-bubble-btn"
+        role="menuitem"
+        onclick="event.stopPropagation(); handleWorkflowBubbleViewClick();"
+      >
+        <span>🔍 View Workflow</span>
+      </button>
+      <button
+        type="button"
+        id="gb-workflow-bubble-copy-btn"
+        class="gb-workflow-bubble-btn gb-workflow-bubble-btn-copy"
+        role="menuitem"
+        onclick="event.stopPropagation(); handleWorkflowBubbleCopyClick();"
+      >
+        <span>📋 Copy JSON (Paste to n8n Canvas)</span>
+      </button>
+    </div>
+  </div>
+
+  <!-- Floating Toast Feedback for Copy JSON -->
+  <div
+    id="gb-workflow-copy-toast"
+    class="gb-workflow-copy-toast"
+    role="status"
+    aria-live="polite"
+    hidden
+  ></div>
+
   <!-- Minimal Footer -->
   <footer class="site-footer">
     <div class="container footer-inner scroll-reveal" data-reveal-delay="60">
@@ -3031,6 +3229,6 @@
   </footer>
 
   <!-- Custom Script -->
-  <script src="/static/js/main.js?v=84"></script>
+  <script src="/static/js/main.js?v=85"></script>
 </body>
 </html>

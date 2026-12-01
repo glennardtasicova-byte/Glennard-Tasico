@@ -2133,3 +2133,56 @@ export function formatSys04PayPalCompletionSummary(data = {}) {
     senderReceiptEmail: SYS04_PAYPAL_BACKEND_CONFIG.senderReceiptEmail,
   };
 }
+
+export const GLENNBOT_WORKFLOW_BACKEND_BASE_URL = "https://glennbot.2.29.196.54.sslip.io";
+
+export const WORKFLOW_BUBBLE_MENU_MAPPING = {
+  post: {
+    sysId: "SYS-02",
+    slot: "post",
+    workflowTitle: "Auto Reply to Post (GlennBot Automations)",
+    buttons: ["💬 Post a Comment"],
+  },
+  dm: {
+    sysId: "SYS-02",
+    slot: "dm",
+    workflowTitle: "Auto Reply to DM (GlennBot Automations)",
+    buttons: ["✉️ Send a DM"],
+  },
+  email: {
+    sysId: "SYS-02",
+    slot: "email",
+    workflowTitle: "Auto Reply to Email (GlennBot Automations)",
+    buttons: ["📧 Send an Email"],
+  },
+  sys03: {
+    sysId: "SYS-03",
+    slot: "sys03",
+    workflowTitle:
+      "Portfolio SYS-03 — Custom Message & Batch Email Automation (Compose.xlsx)",
+    buttons: [
+      "📥 Import Contacts",
+      "✍️ Create Custom Message",
+      "🚀 Send Batch Email",
+    ],
+  },
+};
+
+export function buildWorkflowViewerUrl(slot) {
+  const cleanSlot = String(slot || "").trim();
+  return `${GLENNBOT_WORKFLOW_BACKEND_BASE_URL}/api/automations/workflow-viewer?slot=${encodeURIComponent(
+    cleanSlot
+  )}`;
+}
+
+export function buildPublicWorkflowJsonUrl(slot) {
+  const cleanSlot = String(slot || "").trim();
+  return `${GLENNBOT_WORKFLOW_BACKEND_BASE_URL}/api/automations/public-workflow?slot=${encodeURIComponent(
+    cleanSlot
+  )}`;
+}
+
+export function buildWorkflowCopySuccessToastMessage(workflowTitle) {
+  const title = String(workflowTitle || "").trim();
+  return `✅ Copied '${title}' JSON! Open your n8n Canvas and press Ctrl+V.`;
+}

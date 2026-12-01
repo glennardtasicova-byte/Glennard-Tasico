@@ -4628,6 +4628,8 @@ async def sync_spreadsheet_to_postgres(payload: SheetSyncRequest):
           <button
             type="button"
             class="btn-sys01-popout btn-live-launcher"
+            data-workflow-slot="post"
+            data-workflow-title="Auto Reply to Post (GlennBot Automations)"
             onclick="event.stopPropagation(); openCommentPlatformChooser(this);"
             title="Choose Facebook, Instagram, or TikTok Post on GlennBot Automations and watch Gemini AI auto-reply"
           >
@@ -4636,6 +4638,8 @@ async def sync_spreadsheet_to_postgres(payload: SheetSyncRequest):
           <button
             type="button"
             class="btn-sys01-popout btn-live-launcher"
+            data-workflow-slot="dm"
+            data-workflow-title="Auto Reply to DM (GlennBot Automations)"
             onclick="event.stopPropagation(); openDmPlatformChooser(this);"
             title="Send a DM on Facebook Messenger to GlennBot Automations and watch Gemini 3.5 Flash auto-reply live"
           >
@@ -4644,6 +4648,8 @@ async def sync_spreadsheet_to_postgres(payload: SheetSyncRequest):
           <button
             type="button"
             class="btn-sys01-popout btn-live-launcher btn-sys02-email"
+            data-workflow-slot="email"
+            data-workflow-title="Auto Reply to Email (GlennBot Automations)"
             onclick="event.stopPropagation(); openEmailInteractivePopup();"
             title="Test the Live AI Email Auto-Responder (Gemini + Google Drive Excel Sync)"
           >
@@ -4656,6 +4662,8 @@ async def sync_spreadsheet_to_postgres(payload: SheetSyncRequest):
           <button
             type="button"
             class="btn-sys01-popout btn-live-launcher btn-sys03-import"
+            data-workflow-slot="sys03"
+            data-workflow-title="Portfolio SYS-03 — Custom Message &amp; Batch Email Automation (Compose.xlsx)"
             onclick="event.stopPropagation(); openSys03ImportContactsModal(this);"
           >
             <span>📥 Import Contacts</span>
@@ -4663,6 +4671,8 @@ async def sync_spreadsheet_to_postgres(payload: SheetSyncRequest):
           <button
             type="button"
             class="btn-sys01-popout btn-live-launcher"
+            data-workflow-slot="sys03"
+            data-workflow-title="Portfolio SYS-03 — Custom Message &amp; Batch Email Automation (Compose.xlsx)"
             onclick="event.stopPropagation(); openSys03CreateCustomMessageModal(this);"
           >
             <span>✍️ Create Custom Message</span>
@@ -4670,6 +4680,8 @@ async def sync_spreadsheet_to_postgres(payload: SheetSyncRequest):
           <button
             type="button"
             class="btn-sys01-popout btn-live-launcher"
+            data-workflow-slot="sys03"
+            data-workflow-title="Portfolio SYS-03 — Custom Message &amp; Batch Email Automation (Compose.xlsx)"
             onclick="event.stopPropagation(); openSys03SendBatchEmailModal(this);"
           >
             <span>🚀 Send Batch Email</span>
@@ -5565,6 +5577,361 @@ async def sync_spreadsheet_to_postgres(payload: SheetSyncRequest):
   window.runSys04DirectPayPalCheckout = runSys04DirectPayPalCheckout;
   window.loadSys04PayPalBackendConfig = loadSys04PayPalBackendConfig;
 
+  // =========================================================================
+  // SYS-02 & SYS-03 ONLY: FLOATING HOVER / MOBILE LONG-PRESS WORKFLOW BUBBLE MENU
+  // =========================================================================
+  const WORKFLOW_BACKEND_BASE_URL = "https://glennbot.2.29.196.54.sslip.io";
+  const ALLOWED_WORKFLOW_SLOTS = {
+    post: "Auto Reply to Post (GlennBot Automations)",
+    dm: "Auto Reply to DM (GlennBot Automations)",
+    email: "Auto Reply to Email (GlennBot Automations)",
+    sys03: "Portfolio SYS-03 — Custom Message & Batch Email Automation (Compose.xlsx)",
+  };
+  const WORKFLOW_LONG_PRESS_MS = 450;
+
+  let _activeWorkflowTriggerBtn = null;
+  let _workflowBubbleHideTimer = null;
+  let _workflowToastHideTimer = null;
+
+  function isEligibleSys02OrSys03WorkflowButton(btn) {
+    if (!btn || typeof btn.getAttribute !== "function") return false;
+    const slot = (btn.getAttribute("data-workflow-slot") || "").trim();
+    if (!slot || !Object.prototype.hasOwnProperty.call(ALLOWED_WORKFLOW_SLOTS, slot)) {
+      return false;
+    }
+    // Strictly block SYS-01 and SYS-04 cards if ever present
+    const parentCard = btn.closest("[data-project-id]");
+    if (parentCard) {
+      const pid = parentCard.getAttribute("data-project-id");
+      if (pid === "social-scheduler" || pid === "sheets-capacity-sync") {
+        return false;
+      }
+    }
+    return true;
+  }
+
+  function clearWorkflowBubbleHideTimer() {
+    if (_workflowBubbleHideTimer) {
+      clearTimeout(_workflowBubbleHideTimer);
+      _workflowBubbleHideTimer = null;
+    }
+  }
+
+  function hideWorkflowBubbleMenu() {
+    clearWorkflowBubbleHideTimer();
+    const bubble = document.getElementById("gb-workflow-bubble-menu");
+    if (!bubble) return;
+    bubble.classList.remove("is-visible");
+    bubble.hidden = true;
+    _activeWorkflowTriggerBtn = null;
+  }
+
+  function scheduleHideWorkflowBubbleMenu(delayMs = 180) {
+    clearWorkflowBubbleHideTimer();
+    _workflowBubbleHideTimer = setTimeout(() => {
+      hideWorkflowBubbleMenu();
+    }, delayMs);
+  }
+
+  function positionWorkflowBubbleAboveButton(btn, bubble) {
+    if (!btn || !bubble) return;
+    const rect = btn.getBoundingClientRect();
+    const vw = window.innerWidth || document.documentElement.clientWidth || 1440;
+    const bubbleWidth = bubble.offsetWidth || 268;
+    const halfWidth = bubbleWidth / 2;
+    const rawCenterX = rect.left + rect.width / 2;
+    const clampedCenterX = Math.max(
+      halfWidth + 12,
+      Math.min(vw - halfWidth - 12, rawCenterX)
+    );
+    const arrowOffsetPx = Math.max(
+      18,
+      Math.min(bubbleWidth - 18, bubbleWidth / 2 + (rawCenterX - clampedCenterX))
+    );
+    const topY = Math.max(64, rect.top - 10);
+
+    bubble.style.left = `${Math.round(clampedCenterX)}px`;
+    bubble.style.top = `${Math.round(topY)}px`;
+    bubble.style.setProperty("--bubble-arrow-x", `${Math.round(arrowOffsetPx)}px`);
+  }
+
+  function showWorkflowBubbleMenuForButton(btn) {
+    if (!isEligibleSys02OrSys03WorkflowButton(btn)) return;
+    clearWorkflowBubbleHideTimer();
+    const bubble = document.getElementById("gb-workflow-bubble-menu");
+    if (!bubble) return;
+
+    const slot = (btn.getAttribute("data-workflow-slot") || "").trim();
+    const workflowTitle =
+      (btn.getAttribute("data-workflow-title") || "").trim() ||
+      ALLOWED_WORKFLOW_SLOTS[slot];
+
+    _activeWorkflowTriggerBtn = btn;
+    bubble.setAttribute("data-active-slot", slot);
+    bubble.setAttribute("data-active-title", workflowTitle);
+
+    const titleEl = document.getElementById("gb-workflow-bubble-title");
+    if (titleEl) {
+      titleEl.textContent = workflowTitle;
+    }
+
+    bubble.hidden = false;
+    bubble.classList.add("is-visible");
+    positionWorkflowBubbleAboveButton(btn, bubble);
+  }
+
+  function showWorkflowCopyToast(message, isError = false) {
+    const toast = document.getElementById("gb-workflow-copy-toast");
+    if (!toast) return;
+    if (_workflowToastHideTimer) {
+      clearTimeout(_workflowToastHideTimer);
+      _workflowToastHideTimer = null;
+    }
+    toast.textContent = message;
+    if (isError) {
+      toast.style.background = "rgba(127, 29, 29, 0.96)";
+      toast.style.borderColor = "rgba(248, 113, 113, 0.65)";
+      toast.style.color = "#fef2f2";
+    } else {
+      toast.style.background = "rgba(6, 78, 59, 0.96)";
+      toast.style.borderColor = "rgba(52, 211, 153, 0.65)";
+      toast.style.color = "#ecfdf5";
+    }
+    toast.hidden = false;
+    toast.classList.add("is-visible");
+    _workflowToastHideTimer = setTimeout(() => {
+      toast.classList.remove("is-visible");
+      toast.hidden = true;
+    }, 4500);
+  }
+
+  async function copyTextToClipboardWithFallback(text) {
+    if (navigator.clipboard && typeof navigator.clipboard.writeText === "function") {
+      try {
+        await navigator.clipboard.writeText(text);
+        return true;
+      } catch (_err) {
+        // Fallback to textarea copy below
+      }
+    }
+    try {
+      const ta = document.createElement("textarea");
+      ta.value = text;
+      ta.setAttribute("readonly", "");
+      ta.style.position = "fixed";
+      ta.style.top = "-9999px";
+      ta.style.opacity = "0";
+      document.body.appendChild(ta);
+      ta.select();
+      document.execCommand("copy");
+      document.body.removeChild(ta);
+      return true;
+    } catch (_e) {
+      return false;
+    }
+  }
+
+  function openGlennBotWorkflowViewerPopup(slot) {
+    const cleanSlot = String(slot || "").trim();
+    if (!cleanSlot || !ALLOWED_WORKFLOW_SLOTS[cleanSlot]) return;
+    window.open(
+      "https://glennbot.2.29.196.54.sslip.io/api/automations/workflow-viewer?slot=" + cleanSlot,
+      "GlennBotReadOnlyWorkflowCanvas",
+      "width=1280,height=820,resizable=yes,scrollbars=yes"
+    );
+  }
+
+  async function copyGlennBotPublicWorkflowJson(slot, workflowTitle) {
+    const cleanSlot = String(slot || "").trim();
+    if (!cleanSlot || !ALLOWED_WORKFLOW_SLOTS[cleanSlot]) return false;
+    const resolvedTitle =
+      String(workflowTitle || "").trim() || ALLOWED_WORKFLOW_SLOTS[cleanSlot];
+    const copyBtn = document.getElementById("gb-workflow-bubble-copy-btn");
+    const originalHtml = copyBtn ? copyBtn.innerHTML : "";
+    if (copyBtn) {
+      copyBtn.disabled = true;
+      copyBtn.innerHTML = "<span>⏳ Copying n8n Workflow JSON...</span>";
+    }
+    try {
+      const resp = await fetch(
+        "https://glennbot.2.29.196.54.sslip.io/api/automations/public-workflow?slot=" + cleanSlot
+      );
+      const data = await resp.json();
+      const workflowObj =
+        data && data.workflow_json ? data.workflow_json : data;
+      const jsonString = JSON.stringify(workflowObj, null, 2);
+      await copyTextToClipboardWithFallback(jsonString);
+      const toastMsg = `✅ Copied '${resolvedTitle}' JSON! Open your n8n Canvas and press Ctrl+V.`;
+      showWorkflowCopyToast(toastMsg, false);
+      hideWorkflowBubbleMenu();
+      return true;
+    } catch (err) {
+      showWorkflowCopyToast(
+        `⚠️ Could not fetch workflow JSON (${err.message || "Network error"}).`,
+        true
+      );
+      return false;
+    } finally {
+      if (copyBtn) {
+        copyBtn.disabled = false;
+        copyBtn.innerHTML =
+          originalHtml || "<span>📋 Copy JSON (Paste to n8n Canvas)</span>";
+      }
+    }
+  }
+
+  function handleWorkflowBubbleViewClick() {
+    const bubble = document.getElementById("gb-workflow-bubble-menu");
+    if (!bubble) return;
+    const slot = (bubble.getAttribute("data-active-slot") || "").trim();
+    hideWorkflowBubbleMenu();
+    openGlennBotWorkflowViewerPopup(slot);
+  }
+
+  function handleWorkflowBubbleCopyClick() {
+    const bubble = document.getElementById("gb-workflow-bubble-menu");
+    if (!bubble) return;
+    const slot = (bubble.getAttribute("data-active-slot") || "").trim();
+    const title = (bubble.getAttribute("data-active-title") || "").trim();
+    copyGlennBotPublicWorkflowJson(slot, title);
+  }
+
+  function initSys02Sys03WorkflowBubbleMenu() {
+    const bubble = document.getElementById("gb-workflow-bubble-menu");
+    if (!bubble) return;
+
+    // Keep bubble open while mouse cursor is inside the bubble menu
+    bubble.addEventListener("mouseenter", () => {
+      clearWorkflowBubbleHideTimer();
+    });
+    bubble.addEventListener("mouseleave", () => {
+      scheduleHideWorkflowBubbleMenu(180);
+    });
+
+    // Desktop Hover via event delegation for SYS-02 & SYS-03 buttons (including Case Study modals)
+    document.addEventListener("mouseover", (e) => {
+      const btn = e.target && e.target.closest ? e.target.closest("button[data-workflow-slot]") : null;
+      if (btn && isEligibleSys02OrSys03WorkflowButton(btn)) {
+        showWorkflowBubbleMenuForButton(btn);
+      }
+    });
+
+    document.addEventListener("mouseout", (e) => {
+      const btn = e.target && e.target.closest ? e.target.closest("button[data-workflow-slot]") : null;
+      if (!btn || !isEligibleSys02OrSys03WorkflowButton(btn)) return;
+      const related = e.relatedTarget;
+      if (related && (btn.contains(related) || bubble.contains(related))) {
+        return;
+      }
+      scheduleHideWorkflowBubbleMenu(180);
+    });
+
+    // Mobile Long-Press (~450ms via touchstart/touchend)
+    let touchPressTimer = null;
+    let touchTargetBtn = null;
+    let touchStartX = 0;
+    let touchStartY = 0;
+
+    document.addEventListener(
+      "touchstart",
+      (e) => {
+        const clickedInsideBubble =
+          e.target && e.target.closest ? e.target.closest("#gb-workflow-bubble-menu") : null;
+        if (clickedInsideBubble) {
+          clearWorkflowBubbleHideTimer();
+          return;
+        }
+        const btn =
+          e.target && e.target.closest ? e.target.closest("button[data-workflow-slot]") : null;
+        if (!btn || !isEligibleSys02OrSys03WorkflowButton(btn)) {
+          hideWorkflowBubbleMenu();
+          return;
+        }
+        if (!e.touches || e.touches.length !== 1) return;
+        const touch = e.touches[0];
+        touchStartX = touch.clientX;
+        touchStartY = touch.clientY;
+        touchTargetBtn = btn;
+
+        if (touchPressTimer) clearTimeout(touchPressTimer);
+        touchPressTimer = setTimeout(() => {
+          touchPressTimer = null;
+          if (touchTargetBtn) {
+            touchTargetBtn.setAttribute("data-suppress-workflow-click", "1");
+            showWorkflowBubbleMenuForButton(touchTargetBtn);
+          }
+        }, WORKFLOW_LONG_PRESS_MS);
+      },
+      { passive: true }
+    );
+
+    document.addEventListener(
+      "touchmove",
+      (e) => {
+        if (!touchPressTimer || !e.touches || e.touches.length !== 1) return;
+        const touch = e.touches[0];
+        if (
+          Math.abs(touch.clientX - touchStartX) > 10 ||
+          Math.abs(touch.clientY - touchStartY) > 10
+        ) {
+          clearTimeout(touchPressTimer);
+          touchPressTimer = null;
+        }
+      },
+      { passive: true }
+    );
+
+    function clearTouchLongPress() {
+      if (touchPressTimer) {
+        clearTimeout(touchPressTimer);
+        touchPressTimer = null;
+      }
+    }
+
+    document.addEventListener("touchend", clearTouchLongPress, { passive: true });
+    document.addEventListener("touchcancel", clearTouchLongPress, { passive: true });
+
+    // Capture click phase: if a mobile long-press just opened the bubble menu, suppress the button's click action;
+    // otherwise on a normal click, hide the bubble menu and let the button launch its interactive widget normally.
+    document.addEventListener(
+      "click",
+      (e) => {
+        const clickedInsideBubble =
+          e.target && e.target.closest ? e.target.closest("#gb-workflow-bubble-menu") : null;
+        if (clickedInsideBubble) return;
+
+        const btn =
+          e.target && e.target.closest ? e.target.closest("button[data-workflow-slot]") : null;
+        if (btn && btn.getAttribute("data-suppress-workflow-click") === "1") {
+          btn.removeAttribute("data-suppress-workflow-click");
+          e.preventDefault();
+          e.stopPropagation();
+          return;
+        }
+        hideWorkflowBubbleMenu();
+      },
+      true
+    );
+
+    window.addEventListener(
+      "scroll",
+      () => {
+        if (_activeWorkflowTriggerBtn && !bubble.hidden) {
+          positionWorkflowBubbleAboveButton(_activeWorkflowTriggerBtn, bubble);
+        }
+      },
+      { passive: true }
+    );
+  }
+
+  window.showWorkflowBubbleMenuForButton = showWorkflowBubbleMenuForButton;
+  window.hideWorkflowBubbleMenu = hideWorkflowBubbleMenu;
+  window.handleWorkflowBubbleViewClick = handleWorkflowBubbleViewClick;
+  window.handleWorkflowBubbleCopyClick = handleWorkflowBubbleCopyClick;
+  window.openGlennBotWorkflowViewerPopup = openGlennBotWorkflowViewerPopup;
+  window.copyGlennBotPublicWorkflowJson = copyGlennBotPublicWorkflowJson;
+  window.showWorkflowCopyToast = showWorkflowCopyToast;
+
   function initAll() {
     initThemeToggle();
     initRoleTypingEffect();
@@ -5573,6 +5940,7 @@ async def sync_spreadsheet_to_postgres(payload: SheetSyncRequest):
     initFeaturedProjectsInspector();
     initEqualizeProjectWebCards();
     initWebcardBannerMagnifier();
+    initSys02Sys03WorkflowBubbleMenu();
   }
 
   if (document.readyState === "loading") {
