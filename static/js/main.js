@@ -5415,7 +5415,7 @@ async def sync_spreadsheet_to_postgres(payload: SheetSyncRequest):
   window.openSys04PayPalPopupWindow = openSys04PayPalPopupWindow;
 
   // =========================================================================
-  // SYS-02 & SYS-03 ONLY: FLOATING HOVER / MOBILE LONG-PRESS WORKFLOW BUBBLE MENU
+  // SYS-02, SYS-03 & SYS-04: FLOATING HOVER / MOBILE LONG-PRESS WORKFLOW BUBBLE MENU
   // =========================================================================
   const WORKFLOW_BACKEND_BASE_URL = "https://glennbot.2.29.196.54.sslip.io";
   const ALLOWED_WORKFLOW_SLOTS = {
@@ -5423,6 +5423,7 @@ async def sync_spreadsheet_to_postgres(payload: SheetSyncRequest):
     dm: "Auto Reply to DM (GlennBot Automations)",
     email: "Auto Reply to Email (GlennBot Automations)",
     sys03: "Portfolio SYS-03 — Custom Message & Batch Email Automation (Compose.xlsx)",
+    sys04: "Portfolio SYS-04 — PayPal Paid Customer Logger (Paid Customer.xlsx)",
   };
   const WORKFLOW_LONG_PRESS_MS = 450;
 
@@ -5436,11 +5437,11 @@ async def sync_spreadsheet_to_postgres(payload: SheetSyncRequest):
     if (!slot || !Object.prototype.hasOwnProperty.call(ALLOWED_WORKFLOW_SLOTS, slot)) {
       return false;
     }
-    // Strictly block SYS-01 and SYS-04 cards if ever present
+    // Strictly block SYS-01 card if ever present (SYS-02, SYS-03, and SYS-04 are allowed)
     const parentCard = btn.closest("[data-project-id]");
     if (parentCard) {
       const pid = parentCard.getAttribute("data-project-id");
-      if (pid === "social-scheduler" || pid === "sheets-capacity-sync") {
+      if (pid === "social-scheduler") {
         return false;
       }
     }

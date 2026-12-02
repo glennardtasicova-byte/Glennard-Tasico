@@ -1412,6 +1412,10 @@ test("SYS-02 and SYS-03 ONLY include the floating Hover / Mobile Long-Press Work
     WORKFLOW_BUBBLE_MENU_MAPPING.sys03.workflowTitle,
     "Portfolio SYS-03 — Custom Message & Batch Email Automation (Compose.xlsx)"
   );
+  assert.equal(
+    WORKFLOW_BUBBLE_MENU_MAPPING.sys04.workflowTitle,
+    "Portfolio SYS-04 — PayPal Paid Customer Logger (Paid Customer.xlsx)"
+  );
 
   // Spreadsheet slot mapping & theme-aware URL builder
   assert.equal(resolveSpreadsheetSlotForWorkflowSlot("post"), "sys02");
@@ -1451,8 +1455,16 @@ test("SYS-02 and SYS-03 ONLY include the floating Hover / Mobile Long-Press Work
     "https://glennbot.2.29.196.54.sslip.io/api/automations/workflow-viewer?slot=post"
   );
   assert.equal(
+    buildWorkflowViewerUrl("sys04"),
+    "https://glennbot.2.29.196.54.sslip.io/api/automations/workflow-viewer?slot=sys04"
+  );
+  assert.equal(
     buildPublicWorkflowJsonUrl("sys03"),
     "https://glennbot.2.29.196.54.sslip.io/api/automations/public-workflow?slot=sys03"
+  );
+  assert.equal(
+    buildPublicWorkflowJsonUrl("sys04"),
+    "https://glennbot.2.29.196.54.sslip.io/api/automations/public-workflow?slot=sys04"
   );
   assert.equal(
     buildWorkflowCopySuccessToastMessage("Auto Reply to Post (GlennBot Automations)"),
@@ -1476,13 +1488,14 @@ test("SYS-02 and SYS-03 ONLY include the floating Hover / Mobile Long-Press Work
   assert.ok(indexHtml.includes('id="gb-spreadsheet-viewer-iframe"'));
   assert.ok(indexHtml.includes("gb-spreadsheet-viewer-dialog"));
 
-  // Verify SYS-02 and SYS-03 buttons have data-workflow-slot
+  // Verify SYS-02, SYS-03, and SYS-04 buttons have data-workflow-slot
   assert.ok(indexHtml.includes('data-workflow-slot="post"'));
   assert.ok(indexHtml.includes('data-workflow-slot="dm"'));
   assert.ok(indexHtml.includes('data-workflow-slot="email"'));
   assert.ok(indexHtml.includes('data-workflow-slot="sys03"'));
+  assert.ok(indexHtml.includes('data-workflow-slot="sys04"'));
 
-  // Extract SYS-01 and SYS-04 card markup from templates/index.html and verify they do NOT have data-workflow-slot
+  // Extract SYS-01 and SYS-04 card markup from templates/index.html
   const sys01CardSlice = indexHtml.slice(
     indexHtml.indexOf('data-project-id="social-scheduler"'),
     indexHtml.indexOf('data-project-id="omnichannel-inbox"')
@@ -1491,15 +1504,35 @@ test("SYS-02 and SYS-03 ONLY include the floating Hover / Mobile Long-Press Work
     indexHtml.indexOf('data-project-id="sheets-capacity-sync"'),
     indexHtml.indexOf('id="project-inspector-modal"')
   );
+  // SYS-01 strictly has NO workflow bubble menu
   assert.ok(!sys01CardSlice.includes("data-workflow-slot"));
-  assert.ok(!sys04CardSlice.includes("data-workflow-slot"));
 
-  // Verify SYS-04 View Paid Customer List button right beside Test Payment
+  // Verify SYS-04 buttons have workflow bubble menu attributes and View Paid Customer List button
+  assert.ok(sys04CardSlice.includes('id="project4TestPaymentBtn"'));
   assert.ok(sys04CardSlice.includes('id="project4ViewPaidCustomersBtn"'));
   assert.ok(sys04CardSlice.includes("openGlennBotSpreadsheetViewerModal('sys04')"));
   assert.ok(sys04CardSlice.includes("📊 View Paid Customer List"));
+  assert.equal(
+    (sys04CardSlice.match(/data-workflow-slot="sys04"/g) || []).length,
+    2
+  );
+  assert.equal(
+    (
+      sys04CardSlice.match(
+        /data-workflow-title="Portfolio SYS-04 — PayPal Paid Customer Logger \(Paid Customer\.xlsx\)"/g
+      ) || []
+    ).length,
+    2
+  );
 
   // Verify main.js implementation for View Workflow popup, View Spreadsheet modal iframe (SYS-02, SYS-03, SYS-04), Theme Sync postMessage & Copy JSON toast
+  assert.ok(
+    mainJs.includes(
+      'sys04: "Portfolio SYS-04 — PayPal Paid Customer Logger (Paid Customer.xlsx)"'
+    )
+  );
+  assert.ok(mainJs.includes('if (pid === "social-scheduler")'));
+  assert.ok(!mainJs.includes('pid === "social-scheduler" || pid === "sheets-capacity-sync"'));
   assert.ok(
     mainJs.includes(
       '"https://glennbot.2.29.196.54.sslip.io/api/automations/workflow-viewer?slot="'

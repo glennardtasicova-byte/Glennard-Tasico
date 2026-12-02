@@ -2158,6 +2158,17 @@ export const WORKFLOW_BUBBLE_MENU_MAPPING = {
       "🚀 Send Batch Email",
     ],
   },
+  sys04: {
+    sysId: "SYS-04",
+    slot: "sys04",
+    spreadsheetSlot: "sys04",
+    workflowTitle:
+      "Portfolio SYS-04 — PayPal Paid Customer Logger (Paid Customer.xlsx)",
+    buttons: [
+      "💳 Test Payment",
+      "📊 View Paid Customer List",
+    ],
+  },
 };
 
 export function resolveSpreadsheetSlotForWorkflowSlot(slot) {
