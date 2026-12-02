@@ -3195,6 +3195,59 @@ window.startSys03BatchEmailSend = startSys03BatchEmailSend;
 (function () {
   const STORAGE_KEY = "glenn_portfolio_theme";
 
+  function getActivePortfolioTheme() {
+    return document.documentElement.getAttribute("data-theme") === "light"
+      ? "light"
+      : "dark";
+  }
+
+  function broadcastThemeChangeToGlennBotIframes(theme) {
+    const currentTheme = theme === "light" ? "light" : "dark";
+    const payload = {
+      type: "GLENNBOT_THEME_CHANGE",
+      theme: currentTheme,
+    };
+
+    const spreadsheetIframe = document.getElementById("gb-spreadsheet-viewer-iframe");
+    if (spreadsheetIframe && spreadsheetIframe.getAttribute("src") && spreadsheetIframe.contentWindow) {
+      try {
+        spreadsheetIframe.contentWindow.postMessage(payload, "*");
+      } catch (_e) {
+        // Ignore cross-origin frame postMessage errors if iframe is unloading
+      }
+      const sheetModal = document.getElementById("gb-spreadsheet-viewer-modal");
+      const activeSheetSlot = sheetModal ? sheetModal.getAttribute("data-spreadsheet-slot") : "";
+      const sheetEndpointLabel = document.getElementById("gb-spreadsheet-viewer-endpoint-label");
+      if (sheetEndpointLabel && activeSheetSlot) {
+        sheetEndpointLabel.textContent = `/api/automations/spreadsheet-viewer?slot=${activeSheetSlot}&theme=${currentTheme}`;
+      }
+    }
+
+    const paypalIframe = document.getElementById("gb-sys04-paypal-widget-iframe");
+    if (paypalIframe && paypalIframe.getAttribute("src")) {
+      if (paypalIframe.contentWindow) {
+        try {
+          paypalIframe.contentWindow.postMessage(payload, "*");
+        } catch (_e) {
+          // Ignore cross-origin frame postMessage errors if iframe is unloading
+        }
+      }
+      const paypalEndpointLabel = document.getElementById("gb-sys04-paypal-endpoint-label");
+      if (paypalEndpointLabel) {
+        paypalEndpointLabel.textContent = `/api/paypal/checkout-widget?theme=${currentTheme}`;
+      }
+      if (paypalIframe.getAttribute("data-loaded-theme") !== currentTheme) {
+        paypalIframe.setAttribute("data-loaded-theme", currentTheme);
+        paypalIframe.setAttribute(
+          "src",
+          `https://glennbot.2.29.196.54.sslip.io/api/paypal/checkout-widget?theme=${encodeURIComponent(
+            currentTheme
+          )}`
+        );
+      }
+    }
+  }
+
   function applyTheme(theme) {
     const root = document.documentElement;
     const toggleBtn = document.getElementById("theme-toggle");
@@ -3211,7 +3264,24 @@ window.startSys03BatchEmailSend = startSys03BatchEmailSend;
         normalized === "light" ? "true" : "false"
       );
     }
+
+    broadcastThemeChangeToGlennBotIframes(normalized);
   }
+
+  function togglePortfolioThemeFromModal() {
+    const active = getActivePortfolioTheme();
+    const next = active === "dark" ? "light" : "dark";
+    applyTheme(next);
+    try {
+      localStorage.setItem(STORAGE_KEY, next);
+    } catch (_e) {
+      // Ignore storage write errors
+    }
+    return next;
+  }
+
+  window.togglePortfolioThemeFromModal = togglePortfolioThemeFromModal;
+  window.broadcastThemeChangeToGlennBotIframes = broadcastThemeChangeToGlennBotIframes;
 
   function initThemeToggle() {
     const root = document.documentElement;
@@ -3231,15 +3301,7 @@ window.startSys03BatchEmailSend = startSys03BatchEmailSend;
     if (toggleBtn && !toggleBtn.dataset.themeBound) {
       toggleBtn.dataset.themeBound = "true";
       toggleBtn.addEventListener("click", () => {
-        const active =
-          root.getAttribute("data-theme") === "light" ? "light" : "dark";
-        const next = active === "dark" ? "light" : "dark";
-        applyTheme(next);
-        try {
-          localStorage.setItem(STORAGE_KEY, next);
-        } catch (e) {
-          // Ignore storage write errors
-        }
+        togglePortfolioThemeFromModal();
       });
     }
   }
@@ -5194,22 +5256,17 @@ async def sync_spreadsheet_to_postgres(payload: SheetSyncRequest):
   }
 
   // =========================================================================
-  // SYS-04: TEST PAYMENT USING PAYPAL (100% POWERED BY GLENNBOT BACKEND)
+  // SYS-04: TEST PAYMENT USING PAYPAL (FULL-WIDTH LIVE EMBEDDED WIDGET + THEME SYNC)
   // =========================================================================
   const SYS04_PAYPAL_BACKEND_BASE_URL = "https://glennbot.2.29.196.54.sslip.io";
   const SYS04_PAYPAL_ENDPOINTS = {
     checkoutWidget: `${SYS04_PAYPAL_BACKEND_BASE_URL}/api/paypal/checkout-widget`,
-    config: `${SYS04_PAYPAL_BACKEND_BASE_URL}/api/paypal/config`,
-    createOrder: `${SYS04_PAYPAL_BACKEND_BASE_URL}/api/paypal/create-order`,
-    captureOrder: `${SYS04_PAYPAL_BACKEND_BASE_URL}/api/paypal/capture-order`,
   };
   const SYS04_DEFAULT_PRODUCT = {
     amount: "9.99",
     currency: "USD",
     product_name: "GlennBot Digital Automation Blueprint & Template Pack (SYS-04)",
   };
-  let _sys04LastCreatedOrderId = "";
-  let _sys04ConfigLoaded = false;
 
   function escapeSys04Html(val) {
     return String(val == null ? "" : val)
@@ -5234,14 +5291,10 @@ async def sync_spreadsheet_to_postgres(payload: SheetSyncRequest):
     }
 
     const d = payloadData && typeof payloadData === "object" ? payloadData : {};
-    const orderId = d.order_id || d.orderID || d.id || _sys04LastCreatedOrderId || "PAYPAL-ORDER-VERIFIED";
+    const orderId = d.order_id || d.orderID || d.id || "PAYPAL-ORDER-VERIFIED";
     const captureId = d.capture_id || d.captureId || "COMPLETED";
-    const emailInput = document.getElementById("gb-sys04-customer-email");
-    const nameInput = document.getElementById("gb-sys04-customer-name");
-    const customerEmail =
-      d.customer_email || d.payer_email || (emailInput ? emailInput.value.trim() : "");
-    const customerName =
-      d.customer_name || d.payer_name || (nameInput ? nameInput.value.trim() : "Portfolio Client");
+    const customerEmail = d.customer_email || d.payer_email || "";
+    const customerName = d.customer_name || d.payer_name || "Portfolio Client";
     const amount = d.amount || SYS04_DEFAULT_PRODUCT.amount;
     const currency = d.currency || SYS04_DEFAULT_PRODUCT.currency;
     const productName = d.product_name || SYS04_DEFAULT_PRODUCT.product_name;
@@ -5274,58 +5327,33 @@ async def sync_spreadsheet_to_postgres(payload: SheetSyncRequest):
     `;
   }
 
-  async function loadSys04PayPalBackendConfig() {
-    const badgeEl = document.getElementById("gb-sys04-paypal-config-badge");
-    const modeCodeEl = document.getElementById("gb-sys04-config-mode-code");
-    try {
-      const resp = await fetch(SYS04_PAYPAL_ENDPOINTS.config, {
-        method: "GET",
-        headers: { Accept: "application/json" },
-      });
-      const cfg = await resp.json();
-      if (resp.ok && cfg) {
-        _sys04ConfigLoaded = true;
-        const mode = String(cfg.mode || "sandbox").toUpperCase();
-        const clientIdShort = cfg.client_id ? `${String(cfg.client_id).slice(0, 12)}...` : "Public SDK";
-        if (badgeEl) {
-          badgeEl.textContent = `PayPal ${mode} Live • Client ID: ${clientIdShort}`;
-        }
-        if (modeCodeEl) {
-          modeCodeEl.textContent = `Mode: ${mode} • Currency: ${cfg.currency || "USD"}`;
-        }
-        if (cfg.default_product) {
-          const prodNameEl = document.getElementById("gb-sys04-paypal-product-name");
-          const prodAmtEl = document.getElementById("gb-sys04-paypal-product-amount");
-          const prodCurrEl = document.getElementById("gb-sys04-paypal-product-currency");
-          if (prodNameEl && cfg.default_product.name) {
-            prodNameEl.textContent = cfg.default_product.name;
-          }
-          if (prodAmtEl && cfg.default_product.amount) {
-            prodAmtEl.textContent = cfg.default_product.amount;
-          }
-          if (prodCurrEl && cfg.default_product.currency) {
-            prodCurrEl.textContent = cfg.default_product.currency;
-          }
-        }
-      }
-    } catch (_err) {
-      if (badgeEl) {
-        badgeEl.textContent = "Backend: glennbot.2.29.196.54.sslip.io";
-      }
-    }
+  function buildSys04PayPalWidgetThemeUrl(forceReload) {
+    const currentTheme = getActivePortfolioTheme();
+    const baseUrl = SYS04_PAYPAL_ENDPOINTS.checkoutWidget;
+    const themedUrl = `${baseUrl}?theme=${encodeURIComponent(currentTheme)}`;
+    return forceReload ? `${themedUrl}&_t=${Date.now()}` : themedUrl;
   }
 
   function ensureSys04PayPalWidgetIframeLoaded(forceReload) {
     const iframe = document.getElementById("gb-sys04-paypal-widget-iframe");
     if (!iframe) return;
-    const targetUrl =
-      iframe.getAttribute("data-src") || SYS04_PAYPAL_ENDPOINTS.checkoutWidget;
-    if (forceReload || !iframe.getAttribute("src")) {
-      const sep = targetUrl.includes("?") ? "&" : "?";
-      iframe.setAttribute(
-        "src",
-        forceReload ? `${targetUrl}${sep}_t=${Date.now()}` : targetUrl
-      );
+    const currentTheme = getActivePortfolioTheme();
+    const loadedTheme = iframe.getAttribute("data-loaded-theme") || "";
+    const endpointLabel = document.getElementById("gb-sys04-paypal-endpoint-label");
+    if (endpointLabel) {
+      endpointLabel.textContent = `/api/paypal/checkout-widget?theme=${currentTheme}`;
+    }
+
+    if (forceReload || !iframe.getAttribute("src") || loadedTheme !== currentTheme) {
+      iframe.setAttribute("data-loaded-theme", currentTheme);
+      iframe.setAttribute("src", buildSys04PayPalWidgetThemeUrl(Boolean(forceReload)));
+    } else if (iframe.contentWindow) {
+      try {
+        iframe.contentWindow.postMessage(
+          { type: "GLENNBOT_THEME_CHANGE", theme: currentTheme },
+          "*"
+        );
+      } catch (_e) {}
     }
   }
 
@@ -5336,9 +5364,6 @@ async def sync_spreadsheet_to_postgres(payload: SheetSyncRequest):
     modal.classList.add("is-open");
     document.body.style.overflow = "hidden";
     ensureSys04PayPalWidgetIframeLoaded(false);
-    if (!_sys04ConfigLoaded) {
-      loadSys04PayPalBackendConfig();
-    }
   }
 
   function closeSys04PayPalModal() {
@@ -5354,209 +5379,13 @@ async def sync_spreadsheet_to_postgres(payload: SheetSyncRequest):
   }
 
   function openSys04PayPalPopupWindow() {
-    const url = SYS04_PAYPAL_ENDPOINTS.checkoutWidget;
+    const url = buildSys04PayPalWidgetThemeUrl(false);
     const width = 560;
     const height = 740;
     const left = Math.max(0, Math.round((window.screen.availWidth - width) / 2));
     const top = Math.max(0, Math.round((window.screen.availHeight - height) / 2));
     const features = `width=${width},height=${height},left=${left},top=${top},resizable=yes,scrollbars=yes,status=yes`;
     window.open(url, "GlennBotSys04PayPalCheckout", features);
-  }
-
-  async function createSys04PayPalOrderOnly() {
-    const nameInput = document.getElementById("gb-sys04-customer-name");
-    const emailInput = document.getElementById("gb-sys04-customer-email");
-    const orderBox = document.getElementById("gb-sys04-direct-order-box");
-    const createBtn = document.getElementById("gb-sys04-create-order-btn");
-
-    const customer_name = nameInput ? nameInput.value.trim() : "Portfolio Client";
-    const customer_email = emailInput ? emailInput.value.trim() : "";
-
-    if (!customer_email || !customer_email.includes("@")) {
-      renderSys04PayPalConfirmationBanner(
-        "Please enter a valid Customer Email first so GlennBot can send your Digital Product & Receipt Email from glennard.tasico.va@gmail.com!",
-        true
-      );
-      if (emailInput) emailInput.focus();
-      return null;
-    }
-
-    if (createBtn) {
-      createBtn.disabled = true;
-      createBtn.textContent = "Creating Order...";
-    }
-    try {
-      const resp = await fetch(SYS04_PAYPAL_ENDPOINTS.createOrder, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          amount: SYS04_DEFAULT_PRODUCT.amount,
-          currency: SYS04_DEFAULT_PRODUCT.currency,
-          product_name: SYS04_DEFAULT_PRODUCT.product_name,
-          customer_name,
-          customer_email,
-        }),
-      });
-      const data = await resp.json();
-      if (!resp.ok || data.status === "error" || !data.order_id) {
-        renderSys04PayPalConfirmationBanner(
-          data.message || "Could not create PayPal order on GlennBot backend.",
-          true
-        );
-        return null;
-      }
-
-      _sys04LastCreatedOrderId = data.order_id;
-      if (orderBox) {
-        orderBox.style.display = "block";
-        const approveLinkHtml = data.approve_url
-          ? `<br/>• <strong>PayPal Approval Link:</strong> <a href="${escapeSys04Html(
-              data.approve_url
-            )}" target="_blank" rel="noopener noreferrer" style="color:#38bdf8; text-decoration:underline; font-weight:700;">Open PayPal Sandbox Approval (${escapeSys04Html(
-              data.order_id
-            )}) &nearr;</a>`
-          : "";
-        orderBox.innerHTML = `
-          <div style="color:#38bdf8; font-weight:800; margin-bottom:3px;">
-            ✅ PayPal Order Created via POST /api/paypal/create-order
-          </div>
-          • <strong>Order ID:</strong> <code style="color:#34d399;">${escapeSys04Html(
-            data.order_id
-          )}</code>${approveLinkHtml}
-          <br/>• Click <strong>2. Capture &amp; Email Receipt</strong> (or use the 1-Click Test button above) to capture and send the receipt email to <strong>${escapeSys04Html(
-            customer_email
-          )}</strong>.
-        `;
-      }
-      return data;
-    } catch (err) {
-      renderSys04PayPalConfirmationBanner(
-        `Network Error calling /api/paypal/create-order: ${err.message || err}`,
-        true
-      );
-      return null;
-    } finally {
-      if (createBtn) {
-        createBtn.disabled = false;
-        createBtn.textContent = "1. Create PayPal Order (/api/paypal/create-order)";
-      }
-    }
-  }
-
-  async function captureSys04PayPalOrderById(explicitOrderId) {
-    const nameInput = document.getElementById("gb-sys04-customer-name");
-    const emailInput = document.getElementById("gb-sys04-customer-email");
-    const captureBtn = document.getElementById("gb-sys04-capture-order-btn");
-
-    const customer_name = nameInput ? nameInput.value.trim() : "Portfolio Client";
-    const customer_email = emailInput ? emailInput.value.trim() : "";
-
-    if (!customer_email || !customer_email.includes("@")) {
-      renderSys04PayPalConfirmationBanner(
-        "Please enter a valid Customer Email so GlennBot can send the automated receipt email from glennard.tasico.va@gmail.com!",
-        true
-      );
-      if (emailInput) emailInput.focus();
-      return null;
-    }
-
-    let orderIdToCapture = explicitOrderId || _sys04LastCreatedOrderId;
-    if (!orderIdToCapture) {
-      const created = await createSys04PayPalOrderOnly();
-      if (!created || !created.order_id) return null;
-      orderIdToCapture = created.order_id;
-    }
-
-    if (captureBtn) {
-      captureBtn.disabled = true;
-      captureBtn.textContent = "Capturing & Emailing...";
-    }
-    try {
-      const resp = await fetch(SYS04_PAYPAL_ENDPOINTS.captureOrder, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          order_id: orderIdToCapture,
-          amount: SYS04_DEFAULT_PRODUCT.amount,
-          currency: SYS04_DEFAULT_PRODUCT.currency,
-          product_name: SYS04_DEFAULT_PRODUCT.product_name,
-          customer_name,
-          customer_email,
-          send_receipt_email: true,
-          allow_sandbox_demo_fallback: true,
-        }),
-      });
-      const data = await resp.json();
-      if (resp.ok && data && data.status === "success") {
-        const enriched = Object.assign(
-          {
-            order_id: orderIdToCapture,
-            customer_name,
-            customer_email,
-            amount: SYS04_DEFAULT_PRODUCT.amount,
-            currency: SYS04_DEFAULT_PRODUCT.currency,
-            product_name: SYS04_DEFAULT_PRODUCT.product_name,
-          },
-          data
-        );
-        renderSys04PayPalConfirmationBanner(enriched, false);
-        try {
-          window.postMessage(
-            { type: "GLENNBOT_PAYPAL_PAYMENT_COMPLETED", data: enriched },
-            "*"
-          );
-        } catch (_e) {}
-        return enriched;
-      } else {
-        renderSys04PayPalConfirmationBanner(
-          (data && data.message) || "Failed to capture PayPal order.",
-          true
-        );
-        return null;
-      }
-    } catch (err) {
-      renderSys04PayPalConfirmationBanner(
-        `Network Error calling /api/paypal/capture-order: ${err.message || err}`,
-        true
-      );
-      return null;
-    } finally {
-      if (captureBtn) {
-        captureBtn.disabled = false;
-        captureBtn.textContent = "2. Capture & Email Receipt (/api/paypal/capture-order)";
-      }
-    }
-  }
-
-  async function runSys04DirectPayPalCheckout() {
-    const directBtn = document.getElementById("gb-sys04-direct-pay-btn");
-    const emailInput = document.getElementById("gb-sys04-customer-email");
-    const customer_email = emailInput ? emailInput.value.trim() : "";
-
-    if (!customer_email || !customer_email.includes("@")) {
-      renderSys04PayPalConfirmationBanner(
-        "Please enter a valid Customer Email first so GlennBot can send your Digital Product & Receipt Email from glennard.tasico.va@gmail.com!",
-        true
-      );
-      if (emailInput) emailInput.focus();
-      return null;
-    }
-
-    if (directBtn) {
-      directBtn.disabled = true;
-      directBtn.textContent = "⏳ Creating PayPal Order & Sending Receipt Email...";
-    }
-    try {
-      const created = await createSys04PayPalOrderOnly();
-      if (!created || !created.order_id) return null;
-      return await captureSys04PayPalOrderById(created.order_id);
-    } finally {
-      if (directBtn) {
-        directBtn.disabled = false;
-        directBtn.textContent =
-          "⚡ 1-Click Test PayPal Order + Send Automated Receipt Email";
-      }
-    }
   }
 
   // Listen for GLENNBOT_PAYPAL_PAYMENT_COMPLETED from embedded checkout-widget iframe or popup
@@ -5568,14 +5397,22 @@ async def sync_spreadsheet_to_postgres(payload: SheetSyncRequest):
     }
   });
 
+  document.addEventListener("keydown", (e) => {
+    if (e.key !== "Escape") return;
+    const paypalModal = document.getElementById("gb-sys04-paypal-modal");
+    if (paypalModal && !paypalModal.hidden) {
+      closeSys04PayPalModal();
+    }
+    const sheetModal = document.getElementById("gb-spreadsheet-viewer-modal");
+    if (sheetModal && !sheetModal.hidden) {
+      closeGlennBotSpreadsheetViewerModal();
+    }
+  });
+
   window.openSys04PayPalModal = openSys04PayPalModal;
   window.closeSys04PayPalModal = closeSys04PayPalModal;
   window.reloadSys04PayPalWidgetIframe = reloadSys04PayPalWidgetIframe;
   window.openSys04PayPalPopupWindow = openSys04PayPalPopupWindow;
-  window.createSys04PayPalOrderOnly = createSys04PayPalOrderOnly;
-  window.captureSys04PayPalOrderById = captureSys04PayPalOrderById;
-  window.runSys04DirectPayPalCheckout = runSys04DirectPayPalCheckout;
-  window.loadSys04PayPalBackendConfig = loadSys04PayPalBackendConfig;
 
   // =========================================================================
   // SYS-02 & SYS-03 ONLY: FLOATING HOVER / MOBILE LONG-PRESS WORKFLOW BUBBLE MENU
@@ -5780,12 +5617,100 @@ async def sync_spreadsheet_to_postgres(payload: SheetSyncRequest):
     }
   }
 
+  function resolveSpreadsheetSlotForWorkflowSlot(slot) {
+    const cleanSlot = String(slot || "").trim().toLowerCase();
+    if (
+      cleanSlot === "post" ||
+      cleanSlot === "dm" ||
+      cleanSlot === "email" ||
+      cleanSlot === "sys02"
+    ) {
+      return "sys02";
+    }
+    if (cleanSlot === "sys03") {
+      return "sys03";
+    }
+    return "";
+  }
+
+  function buildSpreadsheetViewerIframeUrl(spreadsheetSlot, forceReload) {
+    const currentTheme = getActivePortfolioTheme();
+    const base = `${WORKFLOW_BACKEND_BASE_URL}/api/automations/spreadsheet-viewer?slot=${encodeURIComponent(
+      spreadsheetSlot
+    )}&theme=${encodeURIComponent(currentTheme)}`;
+    return forceReload ? `${base}&_t=${Date.now()}` : base;
+  }
+
+  function openGlennBotSpreadsheetViewerModal(workflowSlot) {
+    const spreadsheetSlot = resolveSpreadsheetSlotForWorkflowSlot(workflowSlot);
+    if (!spreadsheetSlot) return;
+
+    const modal = document.getElementById("gb-spreadsheet-viewer-modal");
+    const iframe = document.getElementById("gb-spreadsheet-viewer-iframe");
+    const eyebrowEl = document.getElementById("gb-spreadsheet-viewer-eyebrow");
+    const titleEl = document.getElementById("gb-spreadsheet-viewer-modal-title");
+    const endpointEl = document.getElementById("gb-spreadsheet-viewer-endpoint-label");
+    if (!modal || !iframe) return;
+
+    const currentTheme = getActivePortfolioTheme();
+    const sysLabel = spreadsheetSlot === "sys03" ? "SYS-03" : "SYS-02";
+    const sheetTitle =
+      spreadsheetSlot === "sys03"
+        ? "📊 SYS-03 Read-Only Spreadsheet (Compose.xlsx)"
+        : "📊 SYS-02 Read-Only Spreadsheet (Script.xlsx & Conversations.xlsx)";
+
+    modal.setAttribute("data-spreadsheet-slot", spreadsheetSlot);
+    if (eyebrowEl) {
+      eyebrowEl.textContent = `${sysLabel} • READ-ONLY SPREADSHEET VIEWER • LIVE GOOGLE DRIVE SYNC`;
+    }
+    if (titleEl) {
+      titleEl.textContent = sheetTitle;
+    }
+    if (endpointEl) {
+      endpointEl.textContent = `/api/automations/spreadsheet-viewer?slot=${spreadsheetSlot}&theme=${currentTheme}`;
+    }
+
+    iframe.setAttribute("src", buildSpreadsheetViewerIframeUrl(spreadsheetSlot, false));
+    modal.hidden = false;
+    modal.classList.add("is-open");
+    document.body.style.overflow = "hidden";
+  }
+
+  function closeGlennBotSpreadsheetViewerModal() {
+    const modal = document.getElementById("gb-spreadsheet-viewer-modal");
+    if (!modal) return;
+    modal.classList.remove("is-open");
+    modal.hidden = true;
+    document.body.style.overflow = "";
+  }
+
+  function reloadGlennBotSpreadsheetViewerIframe() {
+    const modal = document.getElementById("gb-spreadsheet-viewer-modal");
+    const iframe = document.getElementById("gb-spreadsheet-viewer-iframe");
+    if (!modal || !iframe) return;
+    const spreadsheetSlot = modal.getAttribute("data-spreadsheet-slot") || "sys02";
+    const currentTheme = getActivePortfolioTheme();
+    const endpointEl = document.getElementById("gb-spreadsheet-viewer-endpoint-label");
+    if (endpointEl) {
+      endpointEl.textContent = `/api/automations/spreadsheet-viewer?slot=${spreadsheetSlot}&theme=${currentTheme}`;
+    }
+    iframe.setAttribute("src", buildSpreadsheetViewerIframeUrl(spreadsheetSlot, true));
+  }
+
   function handleWorkflowBubbleViewClick() {
     const bubble = document.getElementById("gb-workflow-bubble-menu");
     if (!bubble) return;
     const slot = (bubble.getAttribute("data-active-slot") || "").trim();
     hideWorkflowBubbleMenu();
     openGlennBotWorkflowViewerPopup(slot);
+  }
+
+  function handleWorkflowBubbleSpreadsheetClick() {
+    const bubble = document.getElementById("gb-workflow-bubble-menu");
+    if (!bubble) return;
+    const slot = (bubble.getAttribute("data-active-slot") || "").trim();
+    hideWorkflowBubbleMenu();
+    openGlennBotSpreadsheetViewerModal(slot);
   }
 
   function handleWorkflowBubbleCopyClick() {
@@ -5927,8 +5852,12 @@ async def sync_spreadsheet_to_postgres(payload: SheetSyncRequest):
   window.showWorkflowBubbleMenuForButton = showWorkflowBubbleMenuForButton;
   window.hideWorkflowBubbleMenu = hideWorkflowBubbleMenu;
   window.handleWorkflowBubbleViewClick = handleWorkflowBubbleViewClick;
+  window.handleWorkflowBubbleSpreadsheetClick = handleWorkflowBubbleSpreadsheetClick;
   window.handleWorkflowBubbleCopyClick = handleWorkflowBubbleCopyClick;
   window.openGlennBotWorkflowViewerPopup = openGlennBotWorkflowViewerPopup;
+  window.openGlennBotSpreadsheetViewerModal = openGlennBotSpreadsheetViewerModal;
+  window.closeGlennBotSpreadsheetViewerModal = closeGlennBotSpreadsheetViewerModal;
+  window.reloadGlennBotSpreadsheetViewerIframe = reloadGlennBotSpreadsheetViewerIframe;
   window.copyGlennBotPublicWorkflowJson = copyGlennBotPublicWorkflowJson;
   window.showWorkflowCopyToast = showWorkflowCopyToast;
 

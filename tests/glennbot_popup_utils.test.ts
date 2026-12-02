@@ -51,11 +51,15 @@ import {
   buildComposeSheet2RowPayload,
   SYS04_PAYPAL_BACKEND_BASE_URL,
   SYS04_PAYPAL_BACKEND_CONFIG,
-  buildSys04PayPalCreateOrderPayload,
-  buildSys04PayPalCaptureOrderPayload,
+  GLENNBOT_THEME_CHANGE_MESSAGE_TYPE,
+  normalizePortfolioTheme,
+  buildGlennBotThemeChangeMessage,
+  buildSys04PayPalCheckoutWidgetUrl,
   formatSys04PayPalCompletionSummary,
   GLENNBOT_WORKFLOW_BACKEND_BASE_URL,
   WORKFLOW_BUBBLE_MENU_MAPPING,
+  resolveSpreadsheetSlotForWorkflowSlot,
+  buildSpreadsheetViewerUrl,
   buildWorkflowViewerUrl,
   buildPublicWorkflowJsonUrl,
   buildWorkflowCopySuccessToastMessage,
@@ -1297,25 +1301,13 @@ test("SYS-03 Case Study Modal (Tab 01 Case Study & Architecture, Tab 02 Backend 
   );
 });
 
-test("SYS-04 Test Payment button opens Test Payment Using PayPal modal powered 100% by https://glennbot.2.29.196.54.sslip.io without storing PayPal secrets", async () => {
+test("SYS-04 Test Payment modal removes Option A and renders full-width centered Live Embedded PayPal Widget with ?theme=light|dark sync and GLENNBOT_THEME_CHANGE postMessage", async () => {
   assert.equal(SYS04_PAYPAL_BACKEND_BASE_URL, "https://glennbot.2.29.196.54.sslip.io");
   assert.equal(SYS04_PAYPAL_BACKEND_CONFIG.modalId, "gb-sys04-paypal-modal");
   assert.equal(SYS04_PAYPAL_BACKEND_CONFIG.modalTitle, "Test Payment Using PayPal");
   assert.equal(
     SYS04_PAYPAL_BACKEND_CONFIG.checkoutWidgetUrl,
     "https://glennbot.2.29.196.54.sslip.io/api/paypal/checkout-widget"
-  );
-  assert.equal(
-    SYS04_PAYPAL_BACKEND_CONFIG.configUrl,
-    "https://glennbot.2.29.196.54.sslip.io/api/paypal/config"
-  );
-  assert.equal(
-    SYS04_PAYPAL_BACKEND_CONFIG.createOrderUrl,
-    "https://glennbot.2.29.196.54.sslip.io/api/paypal/create-order"
-  );
-  assert.equal(
-    SYS04_PAYPAL_BACKEND_CONFIG.captureOrderUrl,
-    "https://glennbot.2.29.196.54.sslip.io/api/paypal/capture-order"
   );
   assert.equal(
     SYS04_PAYPAL_BACKEND_CONFIG.postMessageEventType,
@@ -1326,34 +1318,21 @@ test("SYS-04 Test Payment button opens Test Payment Using PayPal modal powered 1
     "glennard.tasico.va@gmail.com"
   );
 
-  const createPayload = buildSys04PayPalCreateOrderPayload({
-    customer_name: "Juan Dela Cruz",
-    customer_email: "juan@example.com",
-  });
-  assert.deepEqual(createPayload, {
-    amount: "9.99",
-    currency: "USD",
-    product_name: "GlennBot Digital Automation Blueprint & Template Pack (SYS-04)",
-    customer_name: "Juan Dela Cruz",
-    customer_email: "juan@example.com",
-  });
-
-  const capturePayload = buildSys04PayPalCaptureOrderPayload({
-    order_id: "ORDER-12345",
-    customer_name: "Juan Dela Cruz",
-    customer_email: "juan@example.com",
-    send_receipt_email: true,
-  });
-  assert.equal(capturePayload.order_id, "ORDER-12345");
-  assert.equal(capturePayload.customer_name, "Juan Dela Cruz");
-  assert.equal(capturePayload.customer_email, "juan@example.com");
-  assert.equal(capturePayload.send_receipt_email, true);
-  assert.equal(capturePayload.amount, "9.99");
-  assert.equal(capturePayload.currency, "USD");
   assert.equal(
-    capturePayload.product_name,
-    "GlennBot Digital Automation Blueprint & Template Pack (SYS-04)"
+    buildSys04PayPalCheckoutWidgetUrl("dark"),
+    "https://glennbot.2.29.196.54.sslip.io/api/paypal/checkout-widget?theme=dark"
   );
+  assert.equal(
+    buildSys04PayPalCheckoutWidgetUrl("light"),
+    "https://glennbot.2.29.196.54.sslip.io/api/paypal/checkout-widget?theme=light"
+  );
+  assert.equal(normalizePortfolioTheme("light"), "light");
+  assert.equal(normalizePortfolioTheme("dark"), "dark");
+  assert.equal(GLENNBOT_THEME_CHANGE_MESSAGE_TYPE, "GLENNBOT_THEME_CHANGE");
+  assert.deepEqual(buildGlennBotThemeChangeMessage("light"), {
+    type: "GLENNBOT_THEME_CHANGE",
+    theme: "light",
+  });
 
   const summary = formatSys04PayPalCompletionSummary({
     order_id: "ORDER-12345",
@@ -1372,7 +1351,7 @@ test("SYS-04 Test Payment button opens Test Payment Using PayPal modal powered 1
   const mainJs = fs.readFileSync("static/js/main.js", "utf8");
   const envExample = fs.readFileSync(".env.example", "utf8");
 
-  // Verify SYS-04 Try Me button & modal in templates/index.html
+  // Verify SYS-04 Try Me button & centered embedded widget modal in templates/index.html
   assert.ok(indexHtml.includes('id="project4TestPaymentBtn"'));
   assert.ok(
     indexHtml.includes('onclick="event.stopPropagation(); openSys04PayPalModal(this);"')
@@ -1380,19 +1359,30 @@ test("SYS-04 Test Payment button opens Test Payment Using PayPal modal powered 1
   assert.ok(indexHtml.includes("Test Payment"));
   assert.ok(indexHtml.includes('id="gb-sys04-paypal-modal"'));
   assert.ok(indexHtml.includes("Test Payment Using PayPal"));
+  assert.ok(indexHtml.includes("gb-sys04-paypal-dialog"));
+  assert.ok(indexHtml.includes("gb-sys04-widget-shell"));
   assert.ok(
     indexHtml.includes(
       'data-src="https://glennbot.2.29.196.54.sslip.io/api/paypal/checkout-widget"'
     )
   );
 
-  // Verify endpoints & postMessage listener in static/js/main.js
+  // Verify Option A (Direct Backend REST API Checkout) is completely removed
+  assert.ok(!indexHtml.includes("Option A"));
+  assert.ok(!indexHtml.includes("Direct Backend REST API Checkout"));
+  assert.ok(!indexHtml.includes('id="gb-sys04-direct-pay-btn"'));
+  assert.ok(!indexHtml.includes('id="gb-sys04-create-order-btn"'));
+  assert.ok(!indexHtml.includes('id="gb-sys04-capture-order-btn"'));
+  assert.ok(!mainJs.includes("runSys04DirectPayPalCheckout"));
+  assert.ok(!mainJs.includes("createSys04PayPalOrderOnly"));
+  assert.ok(!mainJs.includes("captureSys04PayPalOrderById"));
+
+  // Verify theme sync & postMessage listener in static/js/main.js
   assert.ok(mainJs.includes("https://glennbot.2.29.196.54.sslip.io"));
   assert.ok(mainJs.includes("/api/paypal/checkout-widget"));
-  assert.ok(mainJs.includes("/api/paypal/config"));
-  assert.ok(mainJs.includes("/api/paypal/create-order"));
-  assert.ok(mainJs.includes("/api/paypal/capture-order"));
+  assert.ok(mainJs.includes("?theme=${encodeURIComponent(currentTheme)}"));
   assert.ok(mainJs.includes("GLENNBOT_PAYPAL_PAYMENT_COMPLETED"));
+  assert.ok(mainJs.includes("GLENNBOT_THEME_CHANGE"));
   assert.ok(mainJs.includes("window.openSys04PayPalModal = openSys04PayPalModal;"));
 
   // Verify no PayPal secrets or API keys stored in repository
@@ -1401,7 +1391,7 @@ test("SYS-04 Test Payment button opens Test Payment Using PayPal modal powered 1
   assert.ok(!mainJs.includes("PAYPAL_CLIENT_SECRET"));
 });
 
-test("SYS-02 and SYS-03 ONLY include the floating Hover / Mobile Long-Press Workflow Bubble Menu (View Workflow + Copy JSON to n8n Canvas), while SYS-01 and SYS-04 do not", async () => {
+test("SYS-02 and SYS-03 ONLY include the floating Hover / Mobile Long-Press Workflow Bubble Menu (View Workflow + View Spreadsheet Read-Only Modal + Copy JSON) with GLENNBOT_THEME_CHANGE sync, while SYS-01 and SYS-04 do not", async () => {
   assert.equal(
     GLENNBOT_WORKFLOW_BACKEND_BASE_URL,
     "https://glennbot.2.29.196.54.sslip.io"
@@ -1423,6 +1413,31 @@ test("SYS-02 and SYS-03 ONLY include the floating Hover / Mobile Long-Press Work
     "Portfolio SYS-03 — Custom Message & Batch Email Automation (Compose.xlsx)"
   );
 
+  // Spreadsheet slot mapping & theme-aware URL builder
+  assert.equal(resolveSpreadsheetSlotForWorkflowSlot("post"), "sys02");
+  assert.equal(resolveSpreadsheetSlotForWorkflowSlot("dm"), "sys02");
+  assert.equal(resolveSpreadsheetSlotForWorkflowSlot("email"), "sys02");
+  assert.equal(resolveSpreadsheetSlotForWorkflowSlot("sys03"), "sys03");
+  assert.equal(resolveSpreadsheetSlotForWorkflowSlot("sys01"), "");
+  assert.equal(resolveSpreadsheetSlotForWorkflowSlot("sys04"), "");
+
+  assert.equal(
+    buildSpreadsheetViewerUrl("post", "dark"),
+    "https://glennbot.2.29.196.54.sslip.io/api/automations/spreadsheet-viewer?slot=sys02&theme=dark"
+  );
+  assert.equal(
+    buildSpreadsheetViewerUrl("dm", "light"),
+    "https://glennbot.2.29.196.54.sslip.io/api/automations/spreadsheet-viewer?slot=sys02&theme=light"
+  );
+  assert.equal(
+    buildSpreadsheetViewerUrl("sys03", "dark"),
+    "https://glennbot.2.29.196.54.sslip.io/api/automations/spreadsheet-viewer?slot=sys03&theme=dark"
+  );
+  assert.equal(
+    buildSpreadsheetViewerUrl("sys03", "light"),
+    "https://glennbot.2.29.196.54.sslip.io/api/automations/spreadsheet-viewer?slot=sys03&theme=light"
+  );
+
   assert.equal(
     buildWorkflowViewerUrl("post"),
     "https://glennbot.2.29.196.54.sslip.io/api/automations/workflow-viewer?slot=post"
@@ -1440,11 +1455,18 @@ test("SYS-02 and SYS-03 ONLY include the floating Hover / Mobile Long-Press Work
   const indexHtml = fs.readFileSync("templates/index.html", "utf8");
   const mainJs = fs.readFileSync("static/js/main.js", "utf8");
 
-  // Verify Bubble Menu DOM and 2 options in templates/index.html
+  // Verify Bubble Menu DOM and all 3 options in templates/index.html
   assert.ok(indexHtml.includes('id="gb-workflow-bubble-menu"'));
   assert.ok(indexHtml.includes("🔍 View Workflow"));
+  assert.ok(indexHtml.includes('id="gb-workflow-bubble-spreadsheet-btn"'));
+  assert.ok(indexHtml.includes("View Spreadsheet"));
   assert.ok(indexHtml.includes("📋 Copy JSON (Paste to n8n Canvas)"));
   assert.ok(indexHtml.includes('id="gb-workflow-copy-toast"'));
+
+  // Verify large Read-Only Spreadsheet Viewer modal & iframe in templates/index.html
+  assert.ok(indexHtml.includes('id="gb-spreadsheet-viewer-modal"'));
+  assert.ok(indexHtml.includes('id="gb-spreadsheet-viewer-iframe"'));
+  assert.ok(indexHtml.includes("gb-spreadsheet-viewer-dialog"));
 
   // Verify SYS-02 and SYS-03 buttons have data-workflow-slot
   assert.ok(indexHtml.includes('data-workflow-slot="post"'));
@@ -1464,12 +1486,16 @@ test("SYS-02 and SYS-03 ONLY include the floating Hover / Mobile Long-Press Work
   assert.ok(!sys01CardSlice.includes("data-workflow-slot"));
   assert.ok(!sys04CardSlice.includes("data-workflow-slot"));
 
-  // Verify main.js implementation for View Workflow popup & Copy JSON toast
+  // Verify main.js implementation for View Workflow popup, View Spreadsheet modal iframe, Theme Sync postMessage & Copy JSON toast
   assert.ok(
     mainJs.includes(
       '"https://glennbot.2.29.196.54.sslip.io/api/automations/workflow-viewer?slot="'
     )
   );
+  assert.ok(mainJs.includes("/api/automations/spreadsheet-viewer?slot="));
+  assert.ok(mainJs.includes("openGlennBotSpreadsheetViewerModal"));
+  assert.ok(mainJs.includes("broadcastThemeChangeToGlennBotIframes"));
+  assert.ok(mainJs.includes('type: "GLENNBOT_THEME_CHANGE"'));
   assert.ok(mainJs.includes('"GlennBotReadOnlyWorkflowCanvas"'));
   assert.ok(mainJs.includes('"width=1280,height=820,resizable=yes,scrollbars=yes"'));
   assert.ok(

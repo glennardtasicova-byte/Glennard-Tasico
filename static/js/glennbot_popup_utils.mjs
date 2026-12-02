@@ -2056,14 +2056,24 @@ async def glennbot_sys03_batch_step(request: Request):
 
 export const SYS04_PAYPAL_BACKEND_BASE_URL = "https://glennbot.2.29.196.54.sslip.io";
 
+export const GLENNBOT_THEME_CHANGE_MESSAGE_TYPE = "GLENNBOT_THEME_CHANGE";
+
+export function normalizePortfolioTheme(theme = "dark") {
+  return String(theme || "").trim().toLowerCase() === "light" ? "light" : "dark";
+}
+
+export function buildGlennBotThemeChangeMessage(theme = "dark") {
+  return {
+    type: GLENNBOT_THEME_CHANGE_MESSAGE_TYPE,
+    theme: normalizePortfolioTheme(theme),
+  };
+}
+
 export const SYS04_PAYPAL_BACKEND_CONFIG = {
   modalId: "gb-sys04-paypal-modal",
   modalTitle: "Test Payment Using PayPal",
   backendBaseUrl: SYS04_PAYPAL_BACKEND_BASE_URL,
   checkoutWidgetUrl: `${SYS04_PAYPAL_BACKEND_BASE_URL}/api/paypal/checkout-widget`,
-  configUrl: `${SYS04_PAYPAL_BACKEND_BASE_URL}/api/paypal/config`,
-  createOrderUrl: `${SYS04_PAYPAL_BACKEND_BASE_URL}/api/paypal/create-order`,
-  captureOrderUrl: `${SYS04_PAYPAL_BACKEND_BASE_URL}/api/paypal/capture-order`,
   postMessageEventType: "GLENNBOT_PAYPAL_PAYMENT_COMPLETED",
   senderReceiptEmail: "glennard.tasico.va@gmail.com",
   defaultProduct: {
@@ -2073,37 +2083,15 @@ export const SYS04_PAYPAL_BACKEND_CONFIG = {
   },
 };
 
-export function buildSys04PayPalCreateOrderPayload(input = {}) {
-  const rawInput = input && typeof input === "object" ? input : {};
-  return {
-    amount: String(rawInput.amount || SYS04_PAYPAL_BACKEND_CONFIG.defaultProduct.amount).trim(),
-    currency: String(rawInput.currency || SYS04_PAYPAL_BACKEND_CONFIG.defaultProduct.currency).trim(),
-    product_name: String(
-      rawInput.product_name || SYS04_PAYPAL_BACKEND_CONFIG.defaultProduct.product_name
-    ).trim(),
-    customer_name: String(rawInput.customer_name || "").trim(),
-    customer_email: String(rawInput.customer_email || "").trim(),
-  };
-}
-
-export function buildSys04PayPalCaptureOrderPayload(input = {}) {
-  const rawInput = input && typeof input === "object" ? input : {};
-  const payload = {
-    order_id: String(rawInput.order_id || "").trim(),
-    customer_name: String(rawInput.customer_name || "").trim(),
-    customer_email: String(rawInput.customer_email || "").trim(),
-    send_receipt_email:
-      rawInput.send_receipt_email !== undefined ? Boolean(rawInput.send_receipt_email) : true,
-    amount: String(rawInput.amount || SYS04_PAYPAL_BACKEND_CONFIG.defaultProduct.amount).trim(),
-    currency: String(rawInput.currency || SYS04_PAYPAL_BACKEND_CONFIG.defaultProduct.currency).trim(),
-    product_name: String(
-      rawInput.product_name || SYS04_PAYPAL_BACKEND_CONFIG.defaultProduct.product_name
-    ).trim(),
-  };
-  if (rawInput.allow_sandbox_demo_fallback !== undefined) {
-    payload.allow_sandbox_demo_fallback = Boolean(rawInput.allow_sandbox_demo_fallback);
+export function buildSys04PayPalCheckoutWidgetUrl(theme = "dark", cacheBustTs = null) {
+  const normalizedTheme = normalizePortfolioTheme(theme);
+  const base = `${SYS04_PAYPAL_BACKEND_CONFIG.checkoutWidgetUrl}?theme=${encodeURIComponent(
+    normalizedTheme
+  )}`;
+  if (cacheBustTs !== null && cacheBustTs !== undefined && String(cacheBustTs).trim() !== "") {
+    return `${base}&_t=${encodeURIComponent(String(cacheBustTs))}`;
   }
-  return payload;
+  return base;
 }
 
 export function formatSys04PayPalCompletionSummary(data = {}) {
@@ -2140,24 +2128,28 @@ export const WORKFLOW_BUBBLE_MENU_MAPPING = {
   post: {
     sysId: "SYS-02",
     slot: "post",
+    spreadsheetSlot: "sys02",
     workflowTitle: "Auto Reply to Post (GlennBot Automations)",
     buttons: ["💬 Post a Comment"],
   },
   dm: {
     sysId: "SYS-02",
     slot: "dm",
+    spreadsheetSlot: "sys02",
     workflowTitle: "Auto Reply to DM (GlennBot Automations)",
     buttons: ["✉️ Send a DM"],
   },
   email: {
     sysId: "SYS-02",
     slot: "email",
+    spreadsheetSlot: "sys02",
     workflowTitle: "Auto Reply to Email (GlennBot Automations)",
     buttons: ["📧 Send an Email"],
   },
   sys03: {
     sysId: "SYS-03",
     slot: "sys03",
+    spreadsheetSlot: "sys03",
     workflowTitle:
       "Portfolio SYS-03 — Custom Message & Batch Email Automation (Compose.xlsx)",
     buttons: [
@@ -2167,6 +2159,30 @@ export const WORKFLOW_BUBBLE_MENU_MAPPING = {
     ],
   },
 };
+
+export function resolveSpreadsheetSlotForWorkflowSlot(slot) {
+  const cleanSlot = String(slot || "").trim().toLowerCase();
+  if (cleanSlot === "post" || cleanSlot === "dm" || cleanSlot === "email" || cleanSlot === "sys02") {
+    return "sys02";
+  }
+  if (cleanSlot === "sys03") {
+    return "sys03";
+  }
+  return "";
+}
+
+export function buildSpreadsheetViewerUrl(slot, theme = "dark", cacheBustTs = null) {
+  const resolvedSlot = resolveSpreadsheetSlotForWorkflowSlot(slot);
+  if (!resolvedSlot) return "";
+  const normalizedTheme = normalizePortfolioTheme(theme);
+  const base = `${GLENNBOT_WORKFLOW_BACKEND_BASE_URL}/api/automations/spreadsheet-viewer?slot=${encodeURIComponent(
+    resolvedSlot
+  )}&theme=${encodeURIComponent(normalizedTheme)}`;
+  if (cacheBustTs !== null && cacheBustTs !== undefined && String(cacheBustTs).trim() !== "") {
+    return `${base}&_t=${encodeURIComponent(String(cacheBustTs))}`;
+  }
+  return base;
+}
 
 export function buildWorkflowViewerUrl(slot) {
   const cleanSlot = String(slot || "").trim();
