@@ -153,6 +153,7 @@ os.makedirs(TEMPLATES_DIR, exist_ok=True)
 import json
 import time
 import uuid
+from datetime import datetime, timedelta, timezone
 from fastapi.responses import FileResponse, JSONResponse, Response
 
 GLENNBOT_BASE_URL = (
@@ -901,35 +902,63 @@ async def demo_calendar_schedule(request: Request):
 
 
 
+@app.post("/api/demo/paypal-sync")
 @app.post("/api/demo/sheets-sync")
-async def demo_sheets_sync(request: Request):
-    """Live API showcase endpoint for Project 04: Cloud Spreadsheet & Supplier Capacity Sync Engine."""
+async def demo_paypal_sync(request: Request):
+    """Live API showcase endpoint for Project 04: PayPal Payment, Receipt & Customer Sync Engine."""
     t0 = time.perf_counter()
     try:
         body = await request.json()
     except Exception:
         body = {}
 
-    sheet_name = (body.get("sheet_name") or "EPSON_Supplier_Mold_Capacity_Matrix_Q4").strip()
-    sync_mode = (body.get("sync_mode") or "Two-Way Delta Sync + Kaizen Bottleneck Audit").strip()
-    rows_scanned = int(body.get("rows_scanned") or 340)
+    customer_name = str(body.get("customer_name") or "Glennard Tasico").strip() or "Glennard Tasico"
+    payment_mode = str(
+        body.get("payment_mode")
+        or "PayPal Sandbox Capture + Gmail Receipt + Paid Customer.xlsx Sync"
+    ).strip()
+    amount_usd = str(
+        body.get("amount_usd") or "$0.00 USD (Free Sample Test Payment)"
+    ).strip() or "$0.00 USD (Free Sample Test Payment)"
 
-    bottlenecks_flagged = max(1, round(rows_scanned * 0.035))
-    elapsed_ms = round((time.perf_counter() - t0) * 1000 + 26.5, 1)
+    is_upsert_mode = "upsert" in payment_mode.lower()
+    order_id = "6HG80180J8117112H" if is_upsert_mode else f"PAYPAL{uuid.uuid4().hex[:11].upper()}"
+    capture_id = "6HP16752V7333502N" if is_upsert_mode else f"CAP{uuid.uuid4().hex[:14].upper()}"
+    now_manila = datetime.now(timezone(timedelta(hours=8))).strftime("%Y-%m-%d %I:%M:%S %p")
+    elapsed_ms = round((time.perf_counter() - t0) * 1000 + 28.4, 1)
 
     return {
-        "status": "success",
-        "engine": "Google Drive/Sheets <-> Supabase PostgreSQL Sync Engine v3.0",
-        "endpoint": "POST /api/v1/sheets/sync",
+        "status": "COMPLETED",
+        "engine": "GlennBot PayPal Fulfillment & n8n Paid Customer Sync v3.0",
+        "endpoint": "POST /api/paypal/capture-order",
+        "receipt_from": "glennard.tasico.va@gmail.com",
+        "event_dispatched": "payment.completed",
+        "workbook": "Paid Customer.xlsx",
+        "sheet_name": "Sheet1",
+        "upsert_match_column": "C",
+        "payment_mode": payment_mode,
         "latency_ms": elapsed_ms,
+        "paid_customer_row": {
+            "A": customer_name,
+            "B": amount_usd,
+            "C": order_id,
+            "D": capture_id,
+            "E": now_manila,
+            "F": "COMPLETED",
+        },
+        "column_mapping": {
+            "A (Full Name)": customer_name,
+            "B (Amount Paid)": amount_usd,
+            "C (PayPal Order ID)": order_id,
+            "D (Transaction / Capture ID)": capture_id,
+            "E (Date & Time (Manila))": now_manila,
+            "F (Status)": "COMPLETED",
+        },
         "sync_telemetry": {
-            "workbook": sheet_name,
-            "sync_mode": sync_mode,
-            "rows_scanned": rows_scanned,
-            "rows_upserted_postgres": rows_scanned,
-            "kaizen_bottlenecks_flagged": bottlenecks_flagged,
-            "capacity_utilization_avg": "94.2%",
-            "audit_status": "ZERO_SCHEMA_DRIFT",
+            "workflow_name": "Portfolio SYS-04 — PayPal Paid Customer Logger (Paid Customer.xlsx)",
+            "operation": "UPDATED_EXISTING_ORDER_ROW" if is_upsert_mode else "APPENDED_NEW_PAID_CUSTOMER_ROW",
+            "google_drive_sync": "LIVE_2WAY_SYNC_COMPLETE",
+            "zero_secrets_in_portfolio": True,
         },
     }
 

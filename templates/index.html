@@ -1559,26 +1559,35 @@
           </div>
         </article>
 
-        <!-- Project Card 04: Cloud Spreadsheet & Supplier Capacity Sync Engine -->
+        <!-- Project Card 04: PayPal Payment, Receipt & Customer Sync Engine -->
         <article
           class="web-card project-showcase-card p-6 scroll-reveal"
           data-reveal-delay="300"
           data-project-id="sheets-capacity-sync"
           tabindex="0"
           role="button"
-          aria-label="Inspect Cloud Spreadsheet & Supplier Capacity Sync Engine Project"
+          aria-label="Inspect PayPal Payment, Receipt &amp; Customer Sync Engine Project"
         >
-          <div class="webcard-banner webcard-banner-placeholder" data-banner-slot="sys-04" aria-hidden="true">
-            <svg class="webcard-banner-placeholder-svg" viewBox="0 0 1024 434" fill="none" xmlns="http://www.w3.org/2000/svg"></svg>
+          <div class="webcard-banner" data-banner-slot="sys-04">
+            <img
+              class="webcard-banner-dark"
+              src="/static/images/sys-04-banner.webp?v=86"
+              alt="SYS-04 PayPal Payment, Receipt &amp; Customer Sync Architecture Banner"
+            />
+            <img
+              class="webcard-banner-light"
+              src="/static/images/sys-04-banner-light.webp?v=86"
+              alt="SYS-04 PayPal Payment, Receipt &amp; Customer Sync Architecture Banner (Light Mode)"
+            />
           </div>
 
           <!-- 1. Top Meta Row -->
           <div class="project-card-topbar">
             <div class="project-badge-group">
               <span class="project-sys-id">04</span>
-              <span class="project-category-tag">Data Pipeline &amp; Sync</span>
+              <span class="project-category-tag">Payments &amp; Fulfillment</span>
             </div>
-            <span class="project-impact-pill">2-Way Cloud Sync</span>
+            <span class="project-impact-pill">Instant Receipt + Sheet Sync</span>
           </div>
 
           <!-- 2. Title & Concise 2-Line Summary -->
@@ -1586,23 +1595,24 @@
             <div class="project-title-row">
               <div class="project-icon-box" aria-hidden="true">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
-                  <ellipse cx="12" cy="5" rx="9" ry="3" />
-                  <path d="M3 5v14c0 1.66 4.03 3 9 3s9-1.34 9-3V5" />
-                  <path d="M3 12c0 1.66 4.03 3 9 3s9-1.34 9-3" />
+                  <rect x="2" y="5" width="20" height="14" rx="2.5" />
+                  <line x1="2" y1="10" x2="22" y2="10" />
+                  <line x1="6" y1="15" x2="10.5" y2="15" />
+                  <line x1="15.5" y1="15" x2="18" y2="15" />
                 </svg>
               </div>
-              <h3 class="project-card-title text-lg font-bold">Cloud Spreadsheet &amp; Supplier Capacity Sync Engine</h3>
+              <h3 class="project-card-title text-lg font-bold">PayPal Payment, Receipt &amp; Customer Sync Engine</h3>
             </div>
 
             <p class="project-card-desc">
-              Performs bidirectional synchronization between Google Sheets and PostgreSQL to audit 30+ manufacturing suppliers, flagging capacity limits and schema anomalies in real time.
+              Processes PayPal Sandbox payments through a zero-secret backend widget, sends automated digital product receipt emails from glennard.tasico.va@gmail.com, and logs every paid customer live into Paid Customer.xlsx via n8n.
             </p>
 
             <!-- 3. Compact Tech Stack Row -->
             <div class="project-stack-pills">
-              <span>Google Sheets API</span>
-              <span>PostgreSQL</span>
-              <span>SQLAlchemy</span>
+              <span>PayPal REST API</span>
+              <span>n8n Workflows</span>
+              <span>Google Sheets Sync</span>
               <span>FastAPI</span>
             </div>
           </div>

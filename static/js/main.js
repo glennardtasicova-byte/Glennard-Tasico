@@ -4293,81 +4293,135 @@ async def glennbot_sys03_batch_step(request: Request):
       },
       "sheets-capacity-sync": {
         sysId: "SYS-04",
-        category: "Data Pipeline & Sync",
-        endpoint: "POST /api/v1/sheets/sync",
-        demoEndpoint: "/api/demo/sheets-sync",
-        title: "Cloud Spreadsheet & Supplier Capacity Sync Engine",
-        tagline: "Two-Way Google Sheets ↔ PostgreSQL Sync & Automated Bottleneck Detection",
+        category: "Payments & Fulfillment",
+        endpoint: "POST /api/paypal/capture-order • POST /api/v1/spreadsheets/append-row",
+        demoEndpoint: "/api/demo/paypal-sync",
+        title: "PayPal Payment, Receipt & Customer Sync Engine",
+        tagline:
+          "Zero-Secret PayPal Checkout, Automated Gmail Receipt Fulfillment & Real-Time n8n Paid Customer.xlsx Sync",
         pipelineNodes: [
-          { label: "Cloud Source", title: "Google Drive / Sheets", accent: false },
-          { label: "ETL & Audit", title: "SQLAlchemy + Kaizen Rules", accent: true },
-          { label: "Database", title: "PostgreSQL (Supabase)", accent: false },
-        ],
-        bottleneck:
-          "Inspired by managing 30+ external suppliers at EPSON Precision: engineering teams were manually consolidating Excel/Google Sheets capacity matrices, leading to version drift and delayed bottleneck detection.",
-        solution:
-          "Built a bidirectional ETL sync engine connecting Google Drive / Spreadsheets with PostgreSQL (Supabase) via SQLAlchemy. Automatically validates incoming rows, calculates tooling & supplier capacity utilization, and flags Kaizen bottleneck alerts in real time.",
-        architectureSteps: [
-          "Scheduled APScheduler job or manual webhook triggers Google Sheets delta pull",
-          "FastAPI + Pydantic validates row schemas and normalizes supplier metrics",
-          "Kaizen capacity rule engine flags utilization > 90% or mold renewal thresholds",
-          "SQLAlchemy bulk-upserts clean records into Supabase PostgreSQL & updates dashboard",
-        ],
-        metrics: [
-          { value: "30+ Suppliers", label: "Capacity Matrix Logic" },
-          { value: "2-Way Sync", label: "Sheets ↔ PostgreSQL" },
-          { value: "Zero Drift", label: "Automated Validation" },
-        ],
-        sourceFile: "glennbot_automations/routers/sheets_capacity_sync.py",
-        sourceCode: `from fastapi import APIRouter, Depends
-from pydantic import BaseModel
-from sqlalchemy.orm import Session
-
-router = APIRouter(prefix="/api/v1/sheets", tags=["Cloud Spreadsheet & Capacity Sync"])
-
-class SheetSyncRequest(BaseModel):
-    sheet_name: str
-    sync_mode: str = "Two-Way Delta Sync + Kaizen Bottleneck Audit"
-    rows_scanned: int = 340
-
-@router.post("/sync")
-async def sync_spreadsheet_to_postgres(payload: SheetSyncRequest):
-    # Validate supplier capacity thresholds & upsert to Supabase PostgreSQL
-    bottlenecks = max(1, round(payload.rows_scanned * 0.035))
-    return {
-        "status": "SYNC_COMPLETED",
-        "workbook": payload.sheet_name,
-        "rows_upserted": payload.rows_scanned,
-        "kaizen_bottlenecks_flagged": bottlenecks,
-        "audit_status": "ZERO_SCHEMA_DRIFT",
-    }`,
-        widgetFields: [
           {
-            name: "sheet_name",
-            label: "Target Google Spreadsheet Workbook",
-            type: "text",
-            value: "EPSON_Supplier_Mold_Capacity_Matrix_Q4",
+            label: "01 • PayPal Checkout",
+            title: "Theme-Adaptive Hosted Widget (/api/paypal/capture-order)",
+            accent: false,
           },
           {
-            name: "sync_mode",
-            label: "Synchronization & Audit Mode",
+            label: "02 • Receipt & n8n Trigger",
+            title: "Gmail Receipt (glennard.tasico.va@gmail.com) + payment.completed",
+            accent: true,
+          },
+          {
+            label: "03 • Paid Customer Sync",
+            title: "Receipt Parser → Paid Customer.xlsx (Google Drive)",
+            accent: false,
+          },
+        ],
+        bottleneck:
+          "Digital product sellers and service teams often verify PayPal payments manually, copy-paste Order and Capture IDs into confirmation emails, and hand-type buyer details into tracking spreadsheets—causing fulfillment delays, duplicate entries, and security risks when payment keys are placed in frontend repositories.",
+        solution:
+          "Built a 3-stage zero-secret payment and fulfillment pipeline powered by FastAPI, PayPal REST v2, Composio/Gmail SMTP, n8n workflows, and 2-way Google Drive Excel sync. Stage 1 embeds GlennBot's Dark/Light theme-adaptive PayPal Sandbox checkout iframe with zero PayPal credentials stored in the Portfolio repository. Stage 2 captures approved orders server-side via POST /api/paypal/capture-order, dispatches an automated digital product receipt email from glennard.tasico.va@gmail.com, and emits the payment.completed event. Stage 3 triggers the active n8n workflow ('Portfolio SYS-04 — PayPal Paid Customer Logger'), which parses the receipt email fields and atomically upserts Columns A–F (Full Name, Amount Paid, PayPal Order ID, Transaction / Capture ID, Date & Time Manila, Status) into Paid Customer.xlsx by Order ID while syncing live to the Read-Only Paid Customer List viewer.",
+        architectureSteps: [
+          "💳 Zero-Secret PayPal Checkout: Loads GlennBot's theme-adaptive /api/paypal/checkout-widget iframe and initializes orders securely through POST /api/paypal/create-order.",
+          "📧 Server-Side Capture & Receipt Fulfillment: POST /api/paypal/capture-order verifies payment with PayPal REST v2, emails the digital product receipt from glennard.tasico.va@gmail.com, and fires payment.completed.",
+          "🤖 Active n8n Receipt Parser Workflow: Filters payment.completed events from glennard.tasico.va@gmail.com and extracts Full Name, Amount Paid, PayPal Order ID, Capture ID, Manila timestamp, and Status.",
+          "📊 Atomic Paid Customer.xlsx Upsert: Calls POST /api/v1/spreadsheets/append-row (match_column: 'C') to upsert the customer row without overwriting Row 1 headers, syncing to Google Drive & the Read-Only Viewer.",
+        ],
+        metrics: [
+          { value: "0 Secrets", label: "In Portfolio Repo" },
+          { value: "6 Columns", label: "Live Paid Customer Sync" },
+          { value: "100% Auto", label: "Receipt + Sheet Upsert" },
+        ],
+        sourceFile: "glennbot_automations/routers/automations_routes.py",
+        sourceCode: `from datetime import datetime
+from zoneinfo import ZoneInfo
+from fastapi import APIRouter
+from pydantic import BaseModel
+
+router = APIRouter(tags=["PayPal Fulfillment & Paid Customer Sync"])
+MANILA_TZ = ZoneInfo("Asia/Manila")
+
+class PayPalCaptureRequest(BaseModel):
+    order_id: str
+    customer_name: str = "Portfolio Client"
+    customer_email: str
+    amount: str = "0.00"
+    currency: str = "USD"
+    send_receipt_email: bool = True
+
+@router.post("/api/paypal/capture-order")
+async def capture_paypal_order_and_sync_sheet(payload: PayPalCaptureRequest):
+    # 1. Verify & capture order server-side via PayPal REST v2 (zero secrets in Portfolio)
+    capture_id = await paypal_rest_v2_capture(payload.order_id)
+    paid_at_manila = datetime.now(MANILA_TZ).strftime("%Y-%m-%d %I:%M:%S %p")
+    amount_label = f"$\{payload.amount\} \{payload.currency\}"
+
+    # 2. Send automated Digital Product & Receipt Email via glennard.tasico.va@gmail.com
+    receipt_result = await send_gmail_receipt(
+        from_email="glennard.tasico.va@gmail.com",
+        to_email=payload.customer_email,
+        customer_name=payload.customer_name,
+        order_id=payload.order_id,
+        capture_id=capture_id,
+        amount_paid=amount_label,
+        paid_at=paid_at_manila,
+    )
+
+    # 3. Emit payment.completed event -> Active n8n Paid Customer Logger workflow
+    payment_record = {
+        "full_name": payload.customer_name,
+        "amount_paid": amount_label,
+        "paypal_order_id": payload.order_id,
+        "capture_id": capture_id,
+        "date_time_manila": paid_at_manila,
+        "status": "COMPLETED",
+        "receipt_from": "glennard.tasico.va@gmail.com",
+    }
+    _dispatch_outbound_n8n_webhook_async("payment.completed", payment_record)
+
+    # 4. Atomic upsert into Paid Customer.xlsx (Sheet1, match_column="C" -> PayPal Order ID)
+    sheet_sync = await append_or_upsert_spreadsheet_row(
+        workbook_id="Paid Customer.xlsx",
+        sheet_name="Sheet1",
+        match_column="C",
+        match_value=payload.order_id,
+        row={
+            "A": payload.customer_name,     # Full Name
+            "B": amount_label,              # Amount Paid
+            "C": payload.order_id,          # PayPal Order ID
+            "D": capture_id,                # Transaction / Capture ID
+            "E": paid_at_manila,            # Date & Time (Manila)
+            "F": "COMPLETED",               # Status
+        },
+    )
+    return {"status": "COMPLETED", "receipt": receipt_result, "sheet_sync": sheet_sync}`,
+        widgetFields: [
+          {
+            name: "customer_name",
+            label: "Customer Full Name",
+            type: "text",
+            value: "Glennard Tasico",
+          },
+          {
+            name: "payment_mode",
+            label: "PayPal Fulfillment Mode",
             type: "select",
             options: [
-              "Two-Way Delta Sync + Kaizen Bottleneck Audit",
-              "Google Sheets -> Supabase PostgreSQL Upsert",
-              "Supplier Capacity Threshold Scan (>90% Load)",
+              "PayPal Sandbox Capture + Gmail Receipt + Paid Customer.xlsx Sync",
+              "Upsert Existing Order ID (match_column: C)",
+              "Digital Product Receipt Dispatch (glennard.tasico.va@gmail.com)",
             ],
           },
           {
-            name: "rows_scanned",
-            label: "Batch Rows to Validate & Sync",
-            type: "number",
-            value: "340",
+            name: "amount_usd",
+            label: "Payment Amount (USD)",
+            type: "text",
+            value: "$0.00 USD (Free Sample Test Payment)",
           },
         ],
       },
     };
     PROJECTS_DATA["crm-batch-outreach"] = PROJECTS_DATA["calendar-orchestrator"];
+    PROJECTS_DATA["paypal-payment-sync"] = PROJECTS_DATA["sheets-capacity-sync"];
     window.projectCaseStudies = PROJECTS_DATA;
 
     let activeProjectId = "social-scheduler";
