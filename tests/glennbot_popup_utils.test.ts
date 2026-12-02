@@ -1418,8 +1418,8 @@ test("SYS-02 and SYS-03 ONLY include the floating Hover / Mobile Long-Press Work
   assert.equal(resolveSpreadsheetSlotForWorkflowSlot("dm"), "sys02");
   assert.equal(resolveSpreadsheetSlotForWorkflowSlot("email"), "sys02");
   assert.equal(resolveSpreadsheetSlotForWorkflowSlot("sys03"), "sys03");
+  assert.equal(resolveSpreadsheetSlotForWorkflowSlot("sys04"), "sys04");
   assert.equal(resolveSpreadsheetSlotForWorkflowSlot("sys01"), "");
-  assert.equal(resolveSpreadsheetSlotForWorkflowSlot("sys04"), "");
 
   assert.equal(
     buildSpreadsheetViewerUrl("post", "dark"),
@@ -1436,6 +1436,14 @@ test("SYS-02 and SYS-03 ONLY include the floating Hover / Mobile Long-Press Work
   assert.equal(
     buildSpreadsheetViewerUrl("sys03", "light"),
     "https://glennbot.2.29.196.54.sslip.io/api/automations/spreadsheet-viewer?slot=sys03&theme=light"
+  );
+  assert.equal(
+    buildSpreadsheetViewerUrl("sys04", "dark"),
+    "https://glennbot.2.29.196.54.sslip.io/api/automations/spreadsheet-viewer?slot=sys04&theme=dark"
+  );
+  assert.equal(
+    buildSpreadsheetViewerUrl("sys04", "light"),
+    "https://glennbot.2.29.196.54.sslip.io/api/automations/spreadsheet-viewer?slot=sys04&theme=light"
   );
 
   assert.equal(
@@ -1486,7 +1494,12 @@ test("SYS-02 and SYS-03 ONLY include the floating Hover / Mobile Long-Press Work
   assert.ok(!sys01CardSlice.includes("data-workflow-slot"));
   assert.ok(!sys04CardSlice.includes("data-workflow-slot"));
 
-  // Verify main.js implementation for View Workflow popup, View Spreadsheet modal iframe, Theme Sync postMessage & Copy JSON toast
+  // Verify SYS-04 View Paid Customer List button right beside Test Payment
+  assert.ok(sys04CardSlice.includes('id="project4ViewPaidCustomersBtn"'));
+  assert.ok(sys04CardSlice.includes("openGlennBotSpreadsheetViewerModal('sys04')"));
+  assert.ok(sys04CardSlice.includes("📊 View Paid Customer List"));
+
+  // Verify main.js implementation for View Workflow popup, View Spreadsheet modal iframe (SYS-02, SYS-03, SYS-04), Theme Sync postMessage & Copy JSON toast
   assert.ok(
     mainJs.includes(
       '"https://glennbot.2.29.196.54.sslip.io/api/automations/workflow-viewer?slot="'
@@ -1494,6 +1507,7 @@ test("SYS-02 and SYS-03 ONLY include the floating Hover / Mobile Long-Press Work
   );
   assert.ok(mainJs.includes("/api/automations/spreadsheet-viewer?slot="));
   assert.ok(mainJs.includes("openGlennBotSpreadsheetViewerModal"));
+  assert.ok(mainJs.includes("📊 SYS-04 Paid Customer List (Paid Customer.xlsx)"));
   assert.ok(mainJs.includes("broadcastThemeChangeToGlennBotIframes"));
   assert.ok(mainJs.includes('type: "GLENNBOT_THEME_CHANGE"'));
   assert.ok(mainJs.includes('"GlennBotReadOnlyWorkflowCanvas"'));

@@ -2168,6 +2168,9 @@ export function resolveSpreadsheetSlotForWorkflowSlot(slot) {
   if (cleanSlot === "sys03") {
     return "sys03";
   }
+  if (cleanSlot === "sys04") {
+    return "sys04";
+  }
   return "";
 }
 

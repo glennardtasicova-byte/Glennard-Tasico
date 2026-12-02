@@ -5630,6 +5630,9 @@ async def sync_spreadsheet_to_postgres(payload: SheetSyncRequest):
     if (cleanSlot === "sys03") {
       return "sys03";
     }
+    if (cleanSlot === "sys04") {
+      return "sys04";
+    }
     return "";
   }
 
@@ -5653,9 +5656,16 @@ async def sync_spreadsheet_to_postgres(payload: SheetSyncRequest):
     if (!modal || !iframe) return;
 
     const currentTheme = getActivePortfolioTheme();
-    const sysLabel = spreadsheetSlot === "sys03" ? "SYS-03" : "SYS-02";
+    const sysLabel =
+      spreadsheetSlot === "sys04"
+        ? "SYS-04"
+        : spreadsheetSlot === "sys03"
+        ? "SYS-03"
+        : "SYS-02";
     const sheetTitle =
-      spreadsheetSlot === "sys03"
+      spreadsheetSlot === "sys04"
+        ? "📊 SYS-04 Paid Customer List (Paid Customer.xlsx)"
+        : spreadsheetSlot === "sys03"
         ? "📊 SYS-03 Read-Only Spreadsheet (Compose.xlsx)"
         : "📊 SYS-02 Read-Only Spreadsheet (Script.xlsx & Conversations.xlsx)";
 
