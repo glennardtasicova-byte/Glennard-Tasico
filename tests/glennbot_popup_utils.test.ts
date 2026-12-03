@@ -63,6 +63,10 @@ import {
   buildWorkflowViewerUrl,
   buildPublicWorkflowJsonUrl,
   buildWorkflowCopySuccessToastMessage,
+  CLIENT_CONTACT_LINKS,
+  validateWorkflowAuditForm,
+  formatWorkflowAuditBrief,
+  buildWhatsAppAuditUrl,
 } from "../static/js/glennbot_popup_utils.mjs";
 
 const TEST_BASE_URL = getGlennBotBaseUrl();
@@ -1581,3 +1585,66 @@ test("SYS-02 and SYS-03 ONLY include the floating Hover / Mobile Long-Press Work
     )
   );
 });
+
+test("Client-acquisition sections (03. Services, 04. Process, 05. FAQ, 06. Contact), navbar Hire Me CTA, and Free Workflow Audit pure helpers", async () => {
+  const fs = await import("node:fs");
+  const indexHtml = fs.readFileSync("templates/index.html", "utf8");
+  const mainJs = fs.readFileSync("static/js/main.js", "utf8");
+
+  // 1. Pure validation logic
+  assert.equal(validateWorkflowAuditForm({ fullName: "", workEmail: "a@b.co", projectType: "Quick Workflow Automation", message: "Automate invoices" }).valid, false);
+  assert.equal(validateWorkflowAuditForm({ fullName: "Alex", workEmail: "not-an-email", projectType: "Quick Workflow Automation", message: "Automate invoices" }).valid, false);
+  assert.equal(validateWorkflowAuditForm({ fullName: "Alex", workEmail: "alex@acme.com", projectType: "Quick Workflow Automation", message: "short" }).valid, false);
+
+  const validResult = validateWorkflowAuditForm({
+    fullName: "Alex Morgan",
+    workEmail: "alex@acme.com",
+    projectType: "Custom AI & Web Dashboard",
+    message: "Automate daily PayPal receipts into Google Sheets",
+  });
+  assert.equal(validResult.valid, true);
+  assert.equal(validResult.data.fullName, "Alex Morgan");
+
+  // 2. Brief formatting & WhatsApp pre-filled dispatch URL
+  const brief = formatWorkflowAuditBrief(validResult.data);
+  assert.ok(brief.includes("Name: Alex Morgan"));
+  assert.ok(brief.includes("Work Email: alex@acme.com"));
+  assert.ok(brief.includes("Project Type: Custom AI & Web Dashboard"));
+  assert.ok(brief.includes("Manual Process to Automate: Automate daily PayPal receipts into Google Sheets"));
+
+  const waUrl = buildWhatsAppAuditUrl(validResult.data);
+  assert.ok(waUrl.startsWith("https://wa.me/639952601753?text="));
+  assert.ok(decodeURIComponent(waUrl.split("?text=")[1]).includes("Alex Morgan"));
+
+  // 3. Navbar Services link & Hire Me CTA
+  assert.ok(indexHtml.includes('<a href="#services" class="nav-link">Services</a>'));
+  assert.ok(indexHtml.includes('<a href="#contact" class="btn-nav-hire">Hire Me</a>'));
+
+  // 4. Section ordering: 02 -> 03 -> 04 -> 05 -> 06 -> footer
+  const idx02 = indexHtml.indexOf("02. Featured Systems");
+  const idx03 = indexHtml.indexOf('id="services"');
+  const idx04 = indexHtml.indexOf('id="process"');
+  const idx05 = indexHtml.indexOf('id="faq"');
+  const idx06 = indexHtml.indexOf('id="contact"');
+  const idxFooter = indexHtml.indexOf('<footer class="site-footer">');
+  assert.ok(idx02 > 0 && idx03 > idx02 && idx04 > idx03 && idx05 > idx04 && idx06 > idx05 && idxFooter > idx06);
+
+  // 5. Service package buttons match select options
+  assert.ok(indexHtml.includes('data-service-package="Quick Workflow Automation"'));
+  assert.ok(indexHtml.includes('data-service-package="Custom AI & Web Dashboard"'));
+  assert.ok(indexHtml.includes('data-service-package="Dedicated Automation Partner"'));
+
+  // 6. All 4 FAQ questions present
+  assert.ok(indexHtml.includes("Will I have 100% ownership of the code, workflows, and data?"));
+  assert.ok(indexHtml.includes("What apps and platforms can you integrate?"));
+  assert.ok(indexHtml.includes("How quickly can we launch our first automation?"));
+  assert.ok(indexHtml.includes("Can you collaborate with US, UK, or Australian timezones?"));
+
+  // 7. All 6 exact social & direct contact links in Section 06
+  const contactSection = indexHtml.slice(idx06, idxFooter);
+  for (const url of Object.values(CLIENT_CONTACT_LINKS)) {
+    assert.ok(contactSection.includes(`href="${url}"`), `Expected Section 06 to include ${url}`);
+  }
+  assert.ok(mainJs.includes("function initClientAcquisitionSections()"));
+});
+

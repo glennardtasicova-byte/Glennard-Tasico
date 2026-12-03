@@ -5926,6 +5926,223 @@ async def capture_paypal_order_and_sync_sheet(payload: PayPalCaptureRequest):
   window.copyGlennBotPublicWorkflowJson = copyGlennBotPublicWorkflowJson;
   window.showWorkflowCopyToast = showWorkflowCopyToast;
 
+  function initClientAcquisitionSections() {
+    // 1. Service CTA buttons -> smooth scroll to #contact & pre-select Project Type
+    const projectTypeSelect = document.getElementById("contact-project-type");
+    const contactNameInput = document.getElementById("contact-name");
+    const contactSection = document.getElementById("contact");
+    const auditForm = document.getElementById("workflow-audit-form");
+    const confirmationPanel = document.getElementById("contact-confirmation-panel");
+    const errorBox = document.getElementById("contact-form-error");
+
+    const serviceButtons = document.querySelectorAll("[data-service-package]");
+    serviceButtons.forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const pkg = btn.getAttribute("data-service-package");
+        if (projectTypeSelect && pkg) {
+          const matchingOption = Array.from(projectTypeSelect.options).find(
+            (opt) => opt.value === pkg
+          );
+          if (matchingOption) {
+            projectTypeSelect.value = pkg;
+          }
+          projectTypeSelect.classList.remove("is-highlighted");
+          void projectTypeSelect.offsetWidth;
+          projectTypeSelect.classList.add("is-highlighted");
+          window.setTimeout(() => {
+            projectTypeSelect.classList.remove("is-highlighted");
+          }, 1600);
+        }
+        if (auditForm && confirmationPanel) {
+          confirmationPanel.hidden = true;
+          auditForm.hidden = false;
+        }
+        if (contactSection && typeof contactSection.scrollIntoView === "function") {
+          contactSection.scrollIntoView({ behavior: "smooth", block: "start" });
+        }
+        window.setTimeout(() => {
+          if (contactNameInput && typeof contactNameInput.focus === "function") {
+            try {
+              contactNameInput.focus({ preventScroll: true });
+            } catch (_) {
+              contactNameInput.focus();
+            }
+          }
+        }, 320);
+      });
+    });
+
+    // 2. Interactive FAQ Accordion
+    const faqTriggers = Array.from(document.querySelectorAll(".faq-trigger"));
+    faqTriggers.forEach((trigger) => {
+      trigger.addEventListener("click", () => {
+        const isExpanded = trigger.getAttribute("aria-expanded") === "true";
+        const targetId = trigger.getAttribute("aria-controls");
+        const targetPanel = targetId ? document.getElementById(targetId) : null;
+        const parentItem = trigger.closest(".faq-item");
+
+        // Collapse other open FAQ items for a clean reading flow
+        faqTriggers.forEach((otherTrigger) => {
+          if (otherTrigger === trigger) return;
+          otherTrigger.setAttribute("aria-expanded", "false");
+          const otherId = otherTrigger.getAttribute("aria-controls");
+          const otherPanel = otherId ? document.getElementById(otherId) : null;
+          if (otherPanel) otherPanel.hidden = true;
+          const otherItem = otherTrigger.closest(".faq-item");
+          if (otherItem) otherItem.classList.remove("is-open");
+        });
+
+        const nextExpanded = !isExpanded;
+        trigger.setAttribute("aria-expanded", nextExpanded ? "true" : "false");
+        if (targetPanel) targetPanel.hidden = !nextExpanded;
+        if (parentItem) parentItem.classList.toggle("is-open", nextExpanded);
+      });
+    });
+
+    // 3. Free Workflow Audit Form Validation & One-Click Dispatch
+    if (!auditForm || !confirmationPanel) return;
+
+    const emailInput = document.getElementById("contact-email");
+    const messageInput = document.getElementById("contact-message");
+    const summaryName = document.getElementById("summary-contact-name");
+    const summaryEmail = document.getElementById("summary-contact-email");
+    const summaryType = document.getElementById("summary-contact-project-type");
+    const summaryMessage = document.getElementById("summary-contact-message");
+    const whatsappBtn = document.getElementById("contact-dispatch-whatsapp");
+    const copyBtn = document.getElementById("contact-dispatch-copy");
+    const copyLabel = document.getElementById("contact-dispatch-copy-label");
+    const editBtn = document.getElementById("contact-edit-brief-btn");
+
+    let latestFormattedBrief = "";
+    let copyResetTimer = null;
+
+    function buildFormattedBrief(data) {
+      return [
+        "Hi Glennard! I'd like to request a Free Automation Blueprint.",
+        "",
+        `Name: ${data.fullName}`,
+        `Work Email: ${data.workEmail}`,
+        `Project Type: ${data.projectType}`,
+        `Manual Process to Automate: ${data.message}`,
+      ].join("\n");
+    }
+
+    function showFormError(msg, focusEl) {
+      if (errorBox) {
+        errorBox.textContent = msg;
+        errorBox.hidden = false;
+      }
+      if (focusEl && typeof focusEl.focus === "function") {
+        focusEl.focus();
+      }
+    }
+
+    function clearFormError() {
+      if (errorBox) {
+        errorBox.textContent = "";
+        errorBox.hidden = true;
+      }
+    }
+
+    auditForm.addEventListener("submit", (e) => {
+      e.preventDefault();
+      clearFormError();
+
+      const fullName = String(contactNameInput ? contactNameInput.value : "").trim();
+      const workEmail = String(emailInput ? emailInput.value : "").trim();
+      const projectType = String(projectTypeSelect ? projectTypeSelect.value : "").trim();
+      const message = String(messageInput ? messageInput.value : "").trim();
+
+      if (!fullName) {
+        showFormError("Please enter your full name.", contactNameInput);
+        return;
+      }
+      if (!workEmail || !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(workEmail)) {
+        showFormError("Please enter a valid work email address.", emailInput);
+        return;
+      }
+      if (!projectType) {
+        showFormError("Please select a project type.", projectTypeSelect);
+        return;
+      }
+      if (message.length < 8) {
+        showFormError(
+          "Please briefly describe the manual process you want to automate (at least 8 characters).",
+          messageInput
+        );
+        return;
+      }
+
+      const payload = { fullName, workEmail, projectType, message };
+      latestFormattedBrief = buildFormattedBrief(payload);
+
+      if (summaryName) summaryName.textContent = fullName;
+      if (summaryEmail) summaryEmail.textContent = workEmail;
+      if (summaryType) summaryType.textContent = projectType;
+      if (summaryMessage) summaryMessage.textContent = message;
+
+      if (whatsappBtn) {
+        whatsappBtn.setAttribute(
+          "href",
+          `https://wa.me/639952601753?text=${encodeURIComponent(latestFormattedBrief)}`
+        );
+      }
+
+      if (copyLabel) copyLabel.textContent = "Copy Brief to Clipboard";
+      if (copyBtn) copyBtn.classList.remove("is-copied");
+
+      auditForm.hidden = true;
+      confirmationPanel.hidden = false;
+    });
+
+    if (editBtn) {
+      editBtn.addEventListener("click", () => {
+        confirmationPanel.hidden = true;
+        auditForm.hidden = false;
+        if (contactNameInput) contactNameInput.focus();
+      });
+    }
+
+    if (copyBtn) {
+      copyBtn.addEventListener("click", async () => {
+        if (!latestFormattedBrief) return;
+        let copied = false;
+        try {
+          if (navigator.clipboard && typeof navigator.clipboard.writeText === "function") {
+            await navigator.clipboard.writeText(latestFormattedBrief);
+            copied = true;
+          }
+        } catch (_) {
+          copied = false;
+        }
+        if (!copied) {
+          try {
+            const ta = document.createElement("textarea");
+            ta.value = latestFormattedBrief;
+            ta.setAttribute("readonly", "");
+            ta.style.position = "fixed";
+            ta.style.opacity = "0";
+            document.body.appendChild(ta);
+            ta.select();
+            copied = document.execCommand("copy");
+            document.body.removeChild(ta);
+          } catch (_) {
+            copied = false;
+          }
+        }
+        if (copyLabel) {
+          copyLabel.textContent = copied ? "Copied!" : "Unable to copy — select summary above";
+        }
+        copyBtn.classList.toggle("is-copied", copied);
+        if (copyResetTimer) window.clearTimeout(copyResetTimer);
+        copyResetTimer = window.setTimeout(() => {
+          if (copyLabel) copyLabel.textContent = "Copy Brief to Clipboard";
+          copyBtn.classList.remove("is-copied");
+        }, 2200);
+      });
+    }
+  }
+
   function initAll() {
     initThemeToggle();
     initRoleTypingEffect();
@@ -5935,6 +6152,7 @@ async def capture_paypal_order_and_sync_sheet(payload: PayPalCaptureRequest):
     initEqualizeProjectWebCards();
     initWebcardBannerMagnifier();
     initSys02Sys03WorkflowBubbleMenu();
+    initClientAcquisitionSections();
   }
 
   if (document.readyState === "loading") {
@@ -5943,4 +6161,5 @@ async def capture_paypal_order_and_sync_sheet(payload: PayPalCaptureRequest):
     initAll();
   }
 })();
+
 

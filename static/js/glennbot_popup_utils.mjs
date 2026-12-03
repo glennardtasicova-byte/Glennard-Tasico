@@ -2216,3 +2216,66 @@ export function buildWorkflowCopySuccessToastMessage(workflowTitle) {
   const title = String(workflowTitle || "").trim();
   return `✅ Copied '${title}' JSON! Open your n8n Canvas and press Ctrl+V.`;
 }
+
+export const CLIENT_CONTACT_LINKS = {
+  whatsapp: "https://wa.me/639952601753",
+  upwork: "https://www.upwork.com/freelancers/~01b1f751cc384842f0",
+  linkedin: "https://www.linkedin.com/in/glennard-tasico-8235a312a/",
+  facebook: "https://www.facebook.com/glenn.bossun/",
+  instagram: "https://www.instagram.com/glenntasico/",
+  tiktok: "https://www.tiktok.com/@glennard.tasico",
+};
+
+export function validateWorkflowAuditForm(input) {
+  const fullName = String(input?.fullName || "").trim();
+  const workEmail = String(input?.workEmail || "").trim();
+  const projectType = String(input?.projectType || "").trim();
+  const message = String(input?.message || "").trim();
+
+  if (!fullName) {
+    return { valid: false, field: "fullName", error: "Please enter your full name." };
+  }
+  const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
+  if (!workEmail || !emailPattern.test(workEmail)) {
+    return { valid: false, field: "workEmail", error: "Please enter a valid work email address." };
+  }
+  if (!projectType) {
+    return { valid: false, field: "projectType", error: "Please select a project type." };
+  }
+  if (message.length < 8) {
+    return {
+      valid: false,
+      field: "message",
+      error: "Please briefly describe the manual process you want to automate (at least 8 characters).",
+    };
+  }
+
+  return {
+    valid: true,
+    field: null,
+    error: "",
+    data: { fullName, workEmail, projectType, message },
+  };
+}
+
+export function formatWorkflowAuditBrief(data) {
+  const fullName = String(data?.fullName || "").trim();
+  const workEmail = String(data?.workEmail || "").trim();
+  const projectType = String(data?.projectType || "").trim();
+  const message = String(data?.message || "").trim();
+
+  return [
+    "Hi Glennard! I'd like to request a Free Automation Blueprint.",
+    "",
+    `Name: ${fullName}`,
+    `Work Email: ${workEmail}`,
+    `Project Type: ${projectType}`,
+    `Manual Process to Automate: ${message}`,
+  ].join("\n");
+}
+
+export function buildWhatsAppAuditUrl(data) {
+  const brief = formatWorkflowAuditBrief(data);
+  return `${CLIENT_CONTACT_LINKS.whatsapp}?text=${encodeURIComponent(brief)}`;
+}
+
