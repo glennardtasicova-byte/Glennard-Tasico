@@ -298,8 +298,8 @@ async def call_glennbot_api(method: str, endpoint: str, payload: dict | None = N
 # FASTAPI APPLICATION INITIALIZATION
 # ==============================================================================
 app = FastAPI(
-    title="AI Automation Specialist & Tech VA Portfolio",
-    description="Lightweight FastAPI + Jinja2 portfolio web app ready for Render.com deployment.",
+    title="Glennard Tasico — AI Automation Specialist & Full-Stack Web Developer",
+    description="AI Automation Specialist & Full-Stack Web Developer combining 11+ years of Industrial Engineering & Kaizen discipline with Python (FastAPI), Google Gemini AI, and n8n workflow orchestration. Explore live interactive automation demos powered by GlennBot Automations.",
     version="0.1.0",
 )
 
@@ -437,7 +437,7 @@ async def download_cv_pdf():
 @app.api_route("/health", methods=["GET", "HEAD"])
 @app.api_route("/api/health", methods=["GET", "HEAD"])
 async def health_check():
-    """Health check endpoint for Render.com deployment monitoring."""
+    """Health check endpoint for live portfolio and GlennBot Automations API monitoring."""
     return {
         "status": "ok",
         "service": "ai-automation-portfolio-cv",
