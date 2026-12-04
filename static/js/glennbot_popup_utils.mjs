@@ -2219,13 +2219,111 @@ export function buildWorkflowCopySuccessToastMessage(workflowTitle) {
 
 export const CLIENT_CONTACT_LINKS = {
   whatsapp: "https://wa.me/639952601753",
-  email: "mailto:glennardtasico@gmail.com?subject=Automation%20Project%20Inquiry",
   upwork: "https://www.upwork.com/freelancers/~01b1f751cc384842f0",
   linkedin: "https://www.linkedin.com/in/glennard-tasico-8235a312a/",
   facebook: "https://www.facebook.com/glenn.bossun/",
   instagram: "https://www.instagram.com/glenntasico/",
   tiktok: "https://www.tiktok.com/@glennard.tasico",
 };
+
+export const PORTFOLIO_EMAIL_SESSION_KEY = "gb_portfolio_visitor_email_session_v1";
+export const PORTFOLIO_EMAIL_DEFAULT_ORIGIN = "https://glennbot.2.29.196.54.sslip.io";
+export const PORTFOLIO_EMAIL_RECIPIENT = "glennardtasico@gmail.com";
+export const PORTFOLIO_EMAIL_OAUTH_DONE_TYPE = "GLENNBOT_PORTFOLIO_EMAIL_OAUTH_DONE";
+
+export function resolvePortfolioEmailApiConfig(baseUrl = "") {
+  const cleanedBase = String(baseUrl || "").trim().replace(/\/+$/, "");
+  const isLegacyRenderDefault =
+    cleanedBase === "https://glennbotautomations-3wq8.onrender.com";
+  const resolvedOrigin =
+    cleanedBase && !isLegacyRenderDefault ? cleanedBase : PORTFOLIO_EMAIL_DEFAULT_ORIGIN;
+
+  let primaryOrigin = PORTFOLIO_EMAIL_DEFAULT_ORIGIN;
+  try {
+    primaryOrigin = new URL(resolvedOrigin).origin;
+  } catch (_) {
+    primaryOrigin = PORTFOLIO_EMAIL_DEFAULT_ORIGIN;
+  }
+
+  const allowedOrigins = new Set([PORTFOLIO_EMAIL_DEFAULT_ORIGIN, primaryOrigin]);
+  if (cleanedBase) {
+    try {
+      allowedOrigins.add(new URL(cleanedBase).origin);
+    } catch (_) {
+      // ignore malformed override
+    }
+  }
+
+  return {
+    origin: primaryOrigin,
+    apiBase: `${primaryOrigin}/api/public/portfolio-email`,
+    allowedOrigins: Array.from(allowedOrigins),
+  };
+}
+
+export function buildPortfolioEmailOAuthUrl(
+  provider,
+  callbackOrigin,
+  apiBase = `${PORTFOLIO_EMAIL_DEFAULT_ORIGIN}/api/public/portfolio-email`
+) {
+  const normalizedProvider =
+    String(provider || "").trim().toLowerCase() === "microsoft" ? "microsoft" : "gmail";
+  const cleanApi = String(apiBase || "").trim().replace(/\/+$/, "");
+  const cleanCallback = String(callbackOrigin || "").trim();
+  return `${cleanApi}/oauth/redirect?provider=${encodeURIComponent(
+    normalizedProvider
+  )}&callback_origin=${encodeURIComponent(cleanCallback)}`;
+}
+
+export function isAllowedPortfolioEmailOrigin(origin, allowedOrigins = [PORTFOLIO_EMAIL_DEFAULT_ORIGIN]) {
+  const clean = String(origin || "").trim();
+  if (!clean) return false;
+  return Array.isArray(allowedOrigins) && allowedOrigins.includes(clean);
+}
+
+export function parsePortfolioEmailOAuthMessage(
+  eventOrigin,
+  data,
+  allowedOrigins = [PORTFOLIO_EMAIL_DEFAULT_ORIGIN]
+) {
+  if (!isAllowedPortfolioEmailOrigin(eventOrigin, allowedOrigins)) {
+    return { matched: false, status: "ignored", session: null, error: "" };
+  }
+  if (!data || typeof data !== "object" || data.type !== PORTFOLIO_EMAIL_OAUTH_DONE_TYPE) {
+    return { matched: false, status: "ignored", session: null, error: "" };
+  }
+  const status = String(data.status || "").trim().toLowerCase();
+  if (status === "success" && data.session_token) {
+    const provider =
+      String(data.provider || "").trim().toLowerCase() === "microsoft" ? "microsoft" : "gmail";
+    return {
+      matched: true,
+      status: "success",
+      session: {
+        session_token: String(data.session_token),
+        provider,
+        email_address: String(data.email_address || "").trim(),
+        display_name: String(data.display_name || "").trim(),
+        expires_at: data.expires_at ? String(data.expires_at) : "",
+      },
+      error: "",
+    };
+  }
+  return {
+    matched: true,
+    status: "error",
+    session: null,
+    error: String(data.error || data.message || "Sign-in was cancelled or could not be completed.").trim(),
+  };
+}
+
+export function isPortfolioEmailSessionExpired(session, nowMs = Date.now()) {
+  if (!session || typeof session !== "object" || !session.session_token) return true;
+  if (!session.expires_at) return false;
+  const parsed = Date.parse(session.expires_at);
+  if (Number.isNaN(parsed)) return false;
+  return parsed <= nowMs;
+}
 
 export function validateWorkflowAuditForm(input) {
   const fullName = String(input?.fullName || "").trim();
@@ -2280,14 +2378,55 @@ export function buildWhatsAppAuditUrl(data) {
   return `${CLIENT_CONTACT_LINKS.whatsapp}?text=${encodeURIComponent(brief)}`;
 }
 
-export function buildEmailAuditUrl(data) {
+export function buildPortfolioEmailAuditPrefill(data) {
   const fullName = String(data?.fullName || "").trim();
-  const projectType = String(data?.projectType || "").trim();
-  const brief = formatWorkflowAuditBrief(data);
-  const subject = `Free Automation Blueprint Request — ${projectType} (${fullName})`;
-  return `mailto:glennardtasico@gmail.com?subject=${encodeURIComponent(
-    subject
-  )}&body=${encodeURIComponent(brief)}`;
+  const projectType = String(data?.projectType || "").trim() || "Workflow Automation";
+  return {
+    subject: `Automation Inquiry — ${projectType}`,
+    body: formatWorkflowAuditBrief(data),
+    senderName: fullName,
+    projectType,
+  };
 }
+
+export function buildPortfolioEmailSendPayload(input) {
+  const session_token = String(input?.sessionToken || input?.session_token || "").trim();
+  const subject = String(input?.subject || "").trim();
+  const body = String(input?.body || "").trim();
+  const sender_name = String(input?.senderName || input?.sender_name || "").trim();
+  const project_type = String(input?.projectType || input?.project_type || "").trim();
+  const send_copy_to_self = Boolean(input?.sendCopyToSelf ?? input?.send_copy_to_self);
+
+  if (!session_token) {
+    return { valid: false, error: "Please sign in with Google or Microsoft before sending." };
+  }
+  if (!subject) {
+    return { valid: false, error: "Please enter an email subject." };
+  }
+  if (!body) {
+    return { valid: false, error: "Please enter your message before sending." };
+  }
+
+  return {
+    valid: true,
+    error: "",
+    payload: {
+      session_token,
+      subject,
+      body,
+      sender_name,
+      project_type,
+      send_copy_to_self,
+    },
+  };
+}
+
+export function formatPortfolioEmailSentMessage(visitorEmail) {
+  const cleanEmail = String(visitorEmail || "").trim();
+  return cleanEmail
+    ? `Email sent to ${PORTFOLIO_EMAIL_RECIPIENT} from ${cleanEmail}!`
+    : `Email sent to ${PORTFOLIO_EMAIL_RECIPIENT}!`;
+}
+
 
 

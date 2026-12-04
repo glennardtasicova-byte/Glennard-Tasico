@@ -6016,6 +6016,7 @@ async def capture_paypal_order_and_sync_sheet(payload: PayPalCaptureRequest):
     const editBtn = document.getElementById("contact-edit-brief-btn");
 
     let latestFormattedBrief = "";
+    let latestAuditPayload = null;
     let copyResetTimer = null;
 
     function buildFormattedBrief(data) {
@@ -6076,6 +6077,7 @@ async def capture_paypal_order_and_sync_sheet(payload: PayPalCaptureRequest):
       }
 
       const payload = { fullName, workEmail, projectType, message };
+      latestAuditPayload = payload;
       latestFormattedBrief = buildFormattedBrief(payload);
 
       if (summaryName) summaryName.textContent = fullName;
@@ -6089,15 +6091,6 @@ async def capture_paypal_order_and_sync_sheet(payload: PayPalCaptureRequest):
           `https://wa.me/639952601753?text=${encodeURIComponent(latestFormattedBrief)}`
         );
       }
-      if (emailDispatchBtn) {
-        const emailSubject = `Free Automation Blueprint Request — ${projectType} (${fullName})`;
-        emailDispatchBtn.setAttribute(
-          "href",
-          `mailto:glennardtasico@gmail.com?subject=${encodeURIComponent(
-            emailSubject
-          )}&body=${encodeURIComponent(latestFormattedBrief)}`
-        );
-      }
 
       if (copyLabel) copyLabel.textContent = "Copy Brief to Clipboard";
       if (copyBtn) copyBtn.classList.remove("is-copied");
@@ -6105,6 +6098,23 @@ async def capture_paypal_order_and_sync_sheet(payload: PayPalCaptureRequest):
       auditForm.hidden = true;
       confirmationPanel.hidden = false;
     });
+
+    if (emailDispatchBtn) {
+      emailDispatchBtn.addEventListener("click", (e) => {
+        e.preventDefault();
+        const projectType = String(latestAuditPayload?.projectType || "Workflow Automation").trim();
+        const senderName = String(latestAuditPayload?.fullName || "").trim();
+        const prefill = {
+          subject: `Automation Inquiry — ${projectType}`,
+          body: latestFormattedBrief || "",
+          senderName,
+          projectType,
+        };
+        if (typeof window.openPortfolioEmailModal === "function") {
+          window.openPortfolioEmailModal(prefill);
+        }
+      });
+    }
 
     if (editBtn) {
       editBtn.addEventListener("click", () => {
@@ -6152,6 +6162,567 @@ async def capture_paypal_order_and_sync_sheet(payload: PayPalCaptureRequest):
         }, 2200);
       });
     }
+  }
+
+  function initPortfolioEmailComposerModal() {
+    const SESSION_STORAGE_KEY = "gb_portfolio_visitor_email_session_v1";
+    const DEFAULT_EMAIL_ORIGIN = "https://glennbot.2.29.196.54.sslip.io";
+    const RECIPIENT_EMAIL = "glennardtasico@gmail.com";
+
+    const cleanBase = String(GLENNBOT_BASE_URL || "").trim().replace(/\/+$/, "");
+    const isLegacyRenderDefault =
+      cleanBase === "https://glennbotautomations-3wq8.onrender.com";
+    const resolvedOriginCandidate =
+      cleanBase && !isLegacyRenderDefault ? cleanBase : DEFAULT_EMAIL_ORIGIN;
+
+    let primaryOrigin = DEFAULT_EMAIL_ORIGIN;
+    try {
+      primaryOrigin = new URL(resolvedOriginCandidate).origin;
+    } catch (_) {
+      primaryOrigin = DEFAULT_EMAIL_ORIGIN;
+    }
+
+    const allowedOrigins = new Set([DEFAULT_EMAIL_ORIGIN, primaryOrigin]);
+    if (cleanBase) {
+      try {
+        allowedOrigins.add(new URL(cleanBase).origin);
+      } catch (_) {
+        // ignore invalid base url
+      }
+    }
+
+    const GLENNBOT_EMAIL_API = `${primaryOrigin}/api/public/portfolio-email`;
+    window.GLENNBOT_EMAIL_API = GLENNBOT_EMAIL_API;
+
+    const modal = document.getElementById("gb-portfolio-email-modal");
+    const dialog = document.getElementById("gb-portfolio-email-dialog");
+    const closeBtn = document.getElementById("gb-pe-close-btn");
+
+    const stateAuth = document.getElementById("gb-portfolio-email-state-auth");
+    const prefillBanner = document.getElementById("gb-pe-prefill-banner");
+    const authErrorBox = document.getElementById("gb-pe-auth-error");
+    const googleBtn = document.getElementById("gb-pe-signin-google");
+    const microsoftBtn = document.getElementById("gb-pe-signin-microsoft");
+    const copyEmailBtn = document.getElementById("gb-pe-copy-email-btn");
+    const copyEmailLabel = document.getElementById("gb-pe-copy-email-label");
+
+    const stateCompose = document.getElementById("gb-portfolio-email-state-compose");
+    const providerBadge = document.getElementById("gb-pe-provider-badge");
+    const userEmailLabel = document.getElementById("gb-pe-user-email");
+    const disconnectBtn = document.getElementById("gb-pe-disconnect-btn");
+    const composeForm = document.getElementById("gb-pe-compose-form");
+    const subjectInput = document.getElementById("gb-pe-subject-input");
+    const bodyInput = document.getElementById("gb-pe-body-input");
+    const copySelfCheckbox = document.getElementById("gb-pe-copy-self");
+    const sendErrorBox = document.getElementById("gb-pe-send-error");
+    const sendBtn = document.getElementById("gb-pe-send-btn");
+    const sendSpinner = document.getElementById("gb-pe-send-spinner");
+    const sendBtnLabel = document.getElementById("gb-pe-send-btn-label");
+
+    const stateSuccess = document.getElementById("gb-pe-state-success");
+    const successMessageEl = document.getElementById("gb-pe-success-message");
+    const sendAnotherBtn = document.getElementById("gb-pe-send-another-btn");
+    const closeSuccessBtn = document.getElementById("gb-pe-close-success-btn");
+
+    if (!modal || !stateAuth || !stateCompose || !composeForm) return;
+
+    let currentSession = null;
+    let activeMeta = { senderName: "", projectType: "" };
+    let copyTimer = null;
+    let lastTriggerEl = null;
+    let isSending = false;
+
+    function loadStoredSession() {
+      try {
+        const raw = window.localStorage.getItem(SESSION_STORAGE_KEY);
+        if (!raw) return null;
+        const parsed = JSON.parse(raw);
+        if (!parsed || typeof parsed !== "object" || !parsed.session_token) {
+          window.localStorage.removeItem(SESSION_STORAGE_KEY);
+          return null;
+        }
+        if (parsed.expires_at) {
+          const expMs = Date.parse(parsed.expires_at);
+          if (!Number.isNaN(expMs) && expMs <= Date.now()) {
+            window.localStorage.removeItem(SESSION_STORAGE_KEY);
+            return null;
+          }
+        }
+        return parsed;
+      } catch (_) {
+        return null;
+      }
+    }
+
+    function saveStoredSession(sessionObj) {
+      currentSession = sessionObj;
+      try {
+        window.localStorage.setItem(SESSION_STORAGE_KEY, JSON.stringify(sessionObj));
+      } catch (_) {
+        // ignore storage quota errors
+      }
+    }
+
+    function clearStoredSession() {
+      currentSession = null;
+      try {
+        window.localStorage.removeItem(SESSION_STORAGE_KEY);
+      } catch (_) {
+        // ignore storage errors
+      }
+    }
+
+    function showAuthError(msg) {
+      if (!authErrorBox) return;
+      if (msg) {
+        authErrorBox.textContent = msg;
+        authErrorBox.hidden = false;
+      } else {
+        authErrorBox.textContent = "";
+        authErrorBox.hidden = true;
+      }
+    }
+
+    function showSendError(msg) {
+      if (!sendErrorBox) return;
+      if (msg) {
+        sendErrorBox.textContent = msg;
+        sendErrorBox.hidden = false;
+      } else {
+        sendErrorBox.textContent = "";
+        sendErrorBox.hidden = true;
+      }
+    }
+
+    function setSendingState(sending) {
+      isSending = Boolean(sending);
+      if (sendBtn) sendBtn.disabled = isSending;
+      if (sendSpinner) sendSpinner.hidden = !isSending;
+      if (sendBtnLabel) sendBtnLabel.textContent = isSending ? "Sending..." : "Send Email";
+    }
+
+    function updatePrefillBannerVisibility() {
+      if (!prefillBanner) return;
+      const hasPrefill = Boolean(
+        (subjectInput && subjectInput.value.trim()) || (bodyInput && bodyInput.value.trim())
+      );
+      prefillBanner.hidden = !hasPrefill;
+    }
+
+    function renderAuthState(errorMsg = "") {
+      stateAuth.hidden = false;
+      stateCompose.hidden = true;
+      if (stateSuccess) stateSuccess.hidden = true;
+      composeForm.hidden = false;
+      showSendError("");
+      showAuthError(errorMsg);
+      updatePrefillBannerVisibility();
+    }
+
+    function renderComposeState(sessionObj) {
+      if (!sessionObj || !sessionObj.session_token) {
+        renderAuthState();
+        return;
+      }
+      const isMicrosoft =
+        String(sessionObj.provider || "").trim().toLowerCase() === "microsoft";
+      if (providerBadge) {
+        providerBadge.textContent = isMicrosoft ? "Outlook" : "Gmail";
+        providerBadge.classList.toggle("is-microsoft", isMicrosoft);
+        providerBadge.classList.toggle("is-gmail", !isMicrosoft);
+      }
+      if (userEmailLabel) {
+        userEmailLabel.textContent =
+          sessionObj.email_address || sessionObj.display_name || "Signed-in Visitor";
+      }
+
+      stateAuth.hidden = true;
+      stateCompose.hidden = false;
+      composeForm.hidden = false;
+      if (stateSuccess) stateSuccess.hidden = true;
+      showAuthError("");
+      showSendError("");
+      setSendingState(false);
+    }
+
+    async function verifySessionSilently(sessionObj) {
+      if (!sessionObj || !sessionObj.session_token) return;
+      try {
+        const res = await fetch(`${GLENNBOT_EMAIL_API}/status`, {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            Accept: "application/json",
+          },
+          body: JSON.stringify({ session_token: sessionObj.session_token }),
+        });
+
+        if (res.status === 401 || res.status === 403) {
+          clearStoredSession();
+          renderAuthState("Your previous browser session expired. Please sign in again.");
+          return;
+        }
+
+        if (res.ok) {
+          const data = await res.json().catch(() => null);
+          if (
+            data &&
+            (data.valid === false || data.authenticated === false || data.expired === true)
+          ) {
+            clearStoredSession();
+            renderAuthState("Your previous browser session expired. Please sign in again.");
+            return;
+          }
+          if (data && typeof data === "object") {
+            const refreshed = {
+              session_token: sessionObj.session_token,
+              provider: data.provider || sessionObj.provider || "gmail",
+              email_address: data.email_address || sessionObj.email_address || "",
+              display_name: data.display_name || sessionObj.display_name || "",
+              expires_at: data.expires_at || sessionObj.expires_at || "",
+            };
+            saveStoredSession(refreshed);
+            if (!modal.hidden && !stateCompose.hidden) {
+              renderComposeState(refreshed);
+            }
+          }
+        }
+      } catch (_) {
+        // Keep browser-cached session active on transient network hiccups
+      }
+    }
+
+    function openOAuthPopup(provider) {
+      showAuthError("");
+      const normalizedProvider = provider === "microsoft" ? "microsoft" : "gmail";
+      const callbackOrigin = window.location.origin;
+      const oauthUrl = `${GLENNBOT_EMAIL_API}/oauth/redirect?provider=${encodeURIComponent(
+        normalizedProvider
+      )}&callback_origin=${encodeURIComponent(callbackOrigin)}`;
+
+      const width = 560;
+      const height = 680;
+      const dualLeft = window.screenLeft !== undefined ? window.screenLeft : window.screenX || 0;
+      const dualTop = window.screenTop !== undefined ? window.screenTop : window.screenY || 0;
+      const viewportW = window.innerWidth || document.documentElement.clientWidth || screen.width;
+      const viewportH = window.innerHeight || document.documentElement.clientHeight || screen.height;
+      const left = Math.max(0, Math.round(dualLeft + (viewportW - width) / 2));
+      const top = Math.max(0, Math.round(dualTop + (viewportH - height) / 2));
+
+      const features = `width=${width},height=${height},left=${left},top=${top},menubar=no,toolbar=no,location=yes,status=no,resizable=yes,scrollbars=yes`;
+      const popup = window.open(oauthUrl, `GlennBotPortfolioEmailOAuth_${normalizedProvider}`, features);
+      if (!popup) {
+        showAuthError(
+          "Your browser blocked the sign-in popup. Please allow popups for this site and try again."
+        );
+        return;
+      }
+      try {
+        popup.focus();
+      } catch (_) {
+        // ignore cross-origin focus restrictions
+      }
+    }
+
+    function openPortfolioEmailModal(prefill) {
+      lastTriggerEl = document.activeElement;
+      showAuthError("");
+      showSendError("");
+      setSendingState(false);
+
+      if (prefill && typeof prefill === "object") {
+        if (typeof prefill.subject === "string" && subjectInput) {
+          subjectInput.value = prefill.subject;
+        }
+        if (typeof prefill.body === "string" && bodyInput) {
+          bodyInput.value = prefill.body;
+        }
+        activeMeta = {
+          senderName: String(prefill.senderName || "").trim(),
+          projectType: String(prefill.projectType || "").trim(),
+        };
+      } else {
+        activeMeta = { senderName: "", projectType: "" };
+      }
+
+      const cached = loadStoredSession();
+      if (cached) {
+        currentSession = cached;
+        renderComposeState(cached);
+        verifySessionSilently(cached);
+      } else {
+        currentSession = null;
+        renderAuthState();
+      }
+
+      modal.hidden = false;
+      document.body.classList.add("modal-open");
+
+      window.setTimeout(() => {
+        if (!stateCompose.hidden && subjectInput && !subjectInput.value.trim()) {
+          subjectInput.focus();
+        } else if (!stateCompose.hidden && bodyInput && !bodyInput.value.trim()) {
+          bodyInput.focus();
+        } else if (closeBtn) {
+          closeBtn.focus();
+        }
+      }, 30);
+    }
+
+    function closePortfolioEmailModal() {
+      modal.hidden = true;
+      document.body.classList.remove("modal-open");
+      if (lastTriggerEl && typeof lastTriggerEl.focus === "function") {
+        try {
+          lastTriggerEl.focus();
+        } catch (_) {
+          // ignore
+        }
+      }
+    }
+
+    window.openPortfolioEmailModal = openPortfolioEmailModal;
+    window.closePortfolioEmailModal = closePortfolioEmailModal;
+
+    // Wire Hero & Section 06 Direct Contact triggers
+    const directTriggers = document.querySelectorAll("[data-portfolio-email-trigger]");
+    directTriggers.forEach((trigger) => {
+      trigger.addEventListener("click", (e) => {
+        e.preventDefault();
+        openPortfolioEmailModal();
+      });
+    });
+
+    // Close controls
+    if (closeBtn) {
+      closeBtn.addEventListener("click", closePortfolioEmailModal);
+    }
+    if (closeSuccessBtn) {
+      closeSuccessBtn.addEventListener("click", closePortfolioEmailModal);
+    }
+    if (dialog) {
+      dialog.addEventListener("click", (e) => e.stopPropagation());
+    }
+    modal.addEventListener("click", (e) => {
+      if (e.target === modal) {
+        closePortfolioEmailModal();
+      }
+    });
+    document.addEventListener("keydown", (e) => {
+      if (e.key === "Escape" && !modal.hidden) {
+        closePortfolioEmailModal();
+      }
+    });
+
+    // OAuth provider sign-in buttons
+    if (googleBtn) {
+      googleBtn.addEventListener("click", () => openOAuthPopup("gmail"));
+    }
+    if (microsoftBtn) {
+      microsoftBtn.addEventListener("click", () => openOAuthPopup("microsoft"));
+    }
+
+    // Copy direct email button in State A
+    if (copyEmailBtn) {
+      copyEmailBtn.addEventListener("click", async () => {
+        let copied = false;
+        try {
+          if (navigator.clipboard && typeof navigator.clipboard.writeText === "function") {
+            await navigator.clipboard.writeText(RECIPIENT_EMAIL);
+            copied = true;
+          }
+        } catch (_) {
+          copied = false;
+        }
+        if (!copied) {
+          try {
+            const ta = document.createElement("textarea");
+            ta.value = RECIPIENT_EMAIL;
+            ta.setAttribute("readonly", "");
+            ta.style.position = "fixed";
+            ta.style.opacity = "0";
+            document.body.appendChild(ta);
+            ta.select();
+            copied = document.execCommand("copy");
+            document.body.removeChild(ta);
+          } catch (_) {
+            copied = false;
+          }
+        }
+        if (copyEmailLabel) {
+          copyEmailLabel.textContent = copied ? "Copied!" : RECIPIENT_EMAIL;
+        }
+        copyEmailBtn.classList.toggle("is-copied", copied);
+        if (copyTimer) window.clearTimeout(copyTimer);
+        copyTimer = window.setTimeout(() => {
+          if (copyEmailLabel) copyEmailLabel.textContent = `Copy ${RECIPIENT_EMAIL}`;
+          copyEmailBtn.classList.remove("is-copied");
+        }, 2200);
+      });
+    }
+
+    // OAuth Popup postMessage listener
+    window.addEventListener("message", (event) => {
+      if (!allowedOrigins.has(event.origin)) return;
+      const data = event.data;
+      if (!data || typeof data !== "object") return;
+      if (data.type !== "GLENNBOT_PORTFOLIO_EMAIL_OAUTH_DONE") return;
+
+      const status = String(data.status || "").trim().toLowerCase();
+      if (status === "success" && data.session_token) {
+        const nextSession = {
+          session_token: String(data.session_token),
+          provider:
+            String(data.provider || "").trim().toLowerCase() === "microsoft"
+              ? "microsoft"
+              : "gmail",
+          email_address: String(data.email_address || "").trim(),
+          display_name: String(data.display_name || "").trim(),
+          expires_at: data.expires_at ? String(data.expires_at) : "",
+        };
+        saveStoredSession(nextSession);
+        renderComposeState(nextSession);
+        if (subjectInput && !subjectInput.value.trim()) {
+          subjectInput.focus();
+        } else if (bodyInput) {
+          bodyInput.focus();
+        }
+      } else {
+        const errMsg = String(
+          data.error || data.message || "Sign-in was cancelled or failed. Please try again."
+        ).trim();
+        renderAuthState(errMsg);
+      }
+    });
+
+    // Disconnect button
+    if (disconnectBtn) {
+      disconnectBtn.addEventListener("click", () => {
+        const tokenToRevoke = currentSession ? currentSession.session_token : "";
+        clearStoredSession();
+        renderAuthState();
+        if (tokenToRevoke) {
+          fetch(`${GLENNBOT_EMAIL_API}/disconnect`, {
+            method: "POST",
+            headers: {
+              "Content-Type": "application/json",
+              Accept: "application/json",
+            },
+            body: JSON.stringify({ session_token: tokenToRevoke }),
+          }).catch(() => {
+            // Local session is already cleared
+          });
+        }
+      });
+    }
+
+    // Send Another Message button
+    if (sendAnotherBtn) {
+      sendAnotherBtn.addEventListener("click", () => {
+        if (subjectInput) subjectInput.value = "";
+        if (bodyInput) bodyInput.value = "";
+        if (copySelfCheckbox) copySelfCheckbox.checked = false;
+        activeMeta = { senderName: "", projectType: "" };
+        showSendError("");
+        if (stateSuccess) stateSuccess.hidden = true;
+        composeForm.hidden = false;
+        if (subjectInput) subjectInput.focus();
+      });
+    }
+
+    // Composer Form Submit -> POST /send
+    composeForm.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      if (isSending) return;
+      showSendError("");
+
+      const session = currentSession || loadStoredSession();
+      if (!session || !session.session_token) {
+        clearStoredSession();
+        renderAuthState("Please sign in with Google or Microsoft before sending.");
+        return;
+      }
+
+      const subject = String(subjectInput ? subjectInput.value : "").trim();
+      const body = String(bodyInput ? bodyInput.value : "").trim();
+      const sendCopyToSelf = Boolean(copySelfCheckbox && copySelfCheckbox.checked);
+
+      if (!subject) {
+        showSendError("Please enter a subject for your email.");
+        if (subjectInput) subjectInput.focus();
+        return;
+      }
+      if (!body) {
+        showSendError("Please enter your message before sending.");
+        if (bodyInput) bodyInput.focus();
+        return;
+      }
+
+      const senderName =
+        activeMeta.senderName ||
+        String(session.display_name || "").trim() ||
+        String(session.email_address || "").split("@")[0] ||
+        "";
+
+      const requestPayload = {
+        session_token: session.session_token,
+        subject,
+        body,
+        sender_name: senderName,
+        project_type: activeMeta.projectType || "",
+        send_copy_to_self: sendCopyToSelf,
+      };
+
+      setSendingState(true);
+      try {
+        const res = await fetch(`${GLENNBOT_EMAIL_API}/send`, {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            Accept: "application/json",
+          },
+          body: JSON.stringify(requestPayload),
+        });
+
+        const data = await res.json().catch(() => ({}));
+
+        if (res.status === 401 || res.status === 403) {
+          clearStoredSession();
+          setSendingState(false);
+          renderAuthState(
+            "Your email session expired. Please sign in again—your draft is still saved below."
+          );
+          return;
+        }
+
+        if (!res.ok || data.success === false || data.status === "error") {
+          const detail =
+            data.detail ||
+            data.error ||
+            data.message ||
+            "Unable to send email right now. Please try again in a moment.";
+          showSendError(String(detail));
+          setSendingState(false);
+          return;
+        }
+
+        const fromEmail =
+          String(data.from_email || session.email_address || "").trim();
+        if (successMessageEl) {
+          successMessageEl.textContent = fromEmail
+            ? `Email sent to ${RECIPIENT_EMAIL} from ${fromEmail}!`
+            : `Email sent to ${RECIPIENT_EMAIL}!`;
+        }
+        setSendingState(false);
+        composeForm.hidden = true;
+        if (stateSuccess) stateSuccess.hidden = false;
+      } catch (_) {
+        showSendError(
+          "Network error while connecting to the email service. Please check your connection and try again."
+        );
+        setSendingState(false);
+      }
+    });
   }
 
   function initFooterApiHealthStatus() {
@@ -6202,6 +6773,7 @@ async def capture_paypal_order_and_sync_sheet(payload: PayPalCaptureRequest):
     initWebcardBannerMagnifier();
     initSys02Sys03WorkflowBubbleMenu();
     initClientAcquisitionSections();
+    initPortfolioEmailComposerModal();
     initFooterApiHealthStatus();
   }
 

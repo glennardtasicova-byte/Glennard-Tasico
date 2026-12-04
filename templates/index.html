@@ -31,7 +31,7 @@
 
   <!-- Font Awesome Icons & Custom Stylesheet -->
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
-  <link rel="stylesheet" href="/static/css/style.css?v=80" />
+  <link rel="stylesheet" href="/static/css/style.css?v=81" />
   <script>
     window.__GLENNBOT_ENV__ = {
       GLENNBOT_BASE_URL: "{{ glennbot_base_url }}",
@@ -780,7 +780,7 @@
               </a>
 
               <!-- Email -->
-              <a href="mailto:glennardtasico@gmail.com?subject=Automation%20Project%20Inquiry" class="hero-social-link social-email" title="Email (glennardtasico@gmail.com)">
+              <a href="#send-email" id="hero-email-btn" class="hero-social-link social-email" data-portfolio-email-trigger="hero" role="button" title="Send Direct Email to glennardtasico@gmail.com">
                 <span class="social-logo-badge" aria-hidden="true">
                   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
                     <rect x="2.5" y="4.5" width="19" height="15" rx="2.5" />
@@ -2186,7 +2186,8 @@
 
               <a
                 id="contact-dispatch-email"
-                href="mailto:glennardtasico@gmail.com?subject=Automation%20Project%20Inquiry"
+                href="#send-email"
+                role="button"
                 class="btn-dispatch btn-dispatch-email"
               >
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -2253,7 +2254,10 @@
             </a>
 
             <a
-              href="mailto:glennardtasico@gmail.com?subject=Automation%20Project%20Inquiry"
+              id="contact-direct-email-btn"
+              href="#send-email"
+              role="button"
+              data-portfolio-email-trigger="contact-direct"
               class="direct-channel-btn direct-channel-email"
             >
               <span class="direct-channel-icon" aria-hidden="true">
@@ -4002,6 +4006,189 @@
     hidden
   ></div>
 
+  <!-- Direct Portfolio Email Composer Modal (Isolated Visitor OAuth: Gmail & Outlook) -->
+  <div
+    id="gb-portfolio-email-modal"
+    class="gb-comment-chooser-backdrop gb-pe-backdrop"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="gb-portfolio-email-title"
+    hidden
+  >
+    <div class="gb-pe-dialog" id="gb-portfolio-email-dialog">
+      <!-- Modal Header -->
+      <div class="gb-pe-header">
+        <div class="gb-pe-header-main">
+          <div class="gb-pe-privacy-badge">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <rect x="3" y="11" width="18" height="11" rx="2" ry="2" />
+              <path d="M7 11V7a5 5 0 0 1 10 0v4" />
+            </svg>
+            <span>Browser-Only Session &bull; Private to You</span>
+          </div>
+          <h3 id="gb-portfolio-email-title" class="gb-pe-title">Send Direct Email to glennardtasico@gmail.com</h3>
+        </div>
+        <button
+          type="button"
+          id="gb-pe-close-btn"
+          class="gb-comment-chooser-close gb-pe-close"
+          aria-label="Close Send Email Modal"
+        >
+          <span aria-hidden="true">&times;</span>
+        </button>
+      </div>
+
+      <!-- Modal Body -->
+      <div class="gb-pe-body">
+        <!-- State A: Not Signed In -->
+        <div id="gb-portfolio-email-state-auth" class="gb-pe-state-auth">
+          <p class="gb-pe-auth-note">
+            Sign in with Google or Microsoft Outlook to send an email directly from your inbox. Your login stays in your browser only and is never stored in GlennBot.
+          </p>
+
+          <div id="gb-pe-prefill-banner" class="gb-pe-prefill-banner" hidden>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
+              <polyline points="14 2 14 8 20 8" />
+              <line x1="16" y1="13" x2="8" y2="13" />
+              <line x1="16" y1="17" x2="8" y2="17" />
+            </svg>
+            <span id="gb-pe-prefill-banner-text">Your workflow inquiry brief is pre-filled and ready to send once you sign in.</span>
+          </div>
+
+          <div id="gb-pe-auth-error" class="gb-pe-error" role="alert" hidden></div>
+
+          <div class="gb-pe-oauth-grid">
+            <button type="button" id="gb-pe-signin-google" class="gb-pe-oauth-btn gb-pe-oauth-google">
+              <span class="gb-pe-oauth-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24">
+                  <path fill="#4285F4" d="M23.49 12.27c0-.79-.07-1.54-.2-2.27H12v4.51h6.47a5.53 5.53 0 0 1-2.4 3.63v3.02h3.88c2.27-2.09 3.54-5.17 3.54-8.89Z" />
+                  <path fill="#34A853" d="M12 24c3.24 0 5.95-1.08 7.93-2.91l-3.88-3.02c-1.08.72-2.45 1.16-4.05 1.16-3.12 0-5.77-2.11-6.72-4.96H1.29v3.11A12 12 0 0 0 12 24Z" />
+                  <path fill="#FBBC05" d="M5.28 14.27a7.2 7.2 0 0 1 0-4.54V6.62H1.29a12 12 0 0 0 0 10.76l3.99-3.11Z" />
+                  <path fill="#EA4335" d="M12 4.77c1.76 0 3.34.61 4.58 1.8l3.43-3.43C17.95 1.19 15.24 0 12 0A12 12 0 0 0 1.29 6.62l3.99 3.11c.95-2.85 3.6-4.96 6.72-4.96Z" />
+                </svg>
+              </span>
+              <span>Continue with Google (Gmail)</span>
+            </button>
+
+            <button type="button" id="gb-pe-signin-microsoft" class="gb-pe-oauth-btn gb-pe-oauth-microsoft">
+              <span class="gb-pe-oauth-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24">
+                  <rect x="2" y="2" width="9.3" height="9.3" fill="#F25022" />
+                  <rect x="12.7" y="2" width="9.3" height="9.3" fill="#7FBA00" />
+                  <rect x="2" y="12.7" width="9.3" height="9.3" fill="#00A4EF" />
+                  <rect x="12.7" y="12.7" width="9.3" height="9.3" fill="#FFB900" />
+                </svg>
+              </span>
+              <span>Continue with Microsoft (Outlook)</span>
+            </button>
+          </div>
+
+          <div class="gb-pe-copy-divider">
+            <span>or copy my direct email address</span>
+          </div>
+
+          <div class="gb-pe-copy-row">
+            <button type="button" id="gb-pe-copy-email-btn" class="gb-pe-copy-btn">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <rect x="9" y="9" width="13" height="13" rx="2" ry="2" />
+                <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1" />
+              </svg>
+              <span id="gb-pe-copy-email-label">Copy glennardtasico@gmail.com</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- State B: Signed In (Browser-Cached Composer) -->
+        <div id="gb-portfolio-email-state-compose" class="gb-pe-state-compose" hidden>
+          <!-- Signed-in Account Bar -->
+          <div class="gb-pe-session-bar">
+            <div class="gb-pe-session-identity">
+              <span id="gb-pe-provider-badge" class="gb-pe-provider-badge is-gmail">Gmail</span>
+              <span id="gb-pe-user-email" class="gb-pe-user-email"></span>
+            </div>
+            <button type="button" id="gb-pe-disconnect-btn" class="gb-pe-disconnect-btn">
+              Disconnect
+            </button>
+          </div>
+
+          <!-- Composer Form -->
+          <form id="gb-pe-compose-form" class="gb-pe-form" novalidate>
+            <div class="gb-pe-field">
+              <label for="gb-pe-to-input" class="gb-pe-label">To</label>
+              <input
+                type="email"
+                id="gb-pe-to-input"
+                class="gb-pe-input gb-pe-readonly"
+                value="glennardtasico@gmail.com"
+                readonly
+                aria-readonly="true"
+              />
+            </div>
+
+            <div class="gb-pe-field">
+              <label for="gb-pe-subject-input" class="gb-pe-label">Subject</label>
+              <input
+                type="text"
+                id="gb-pe-subject-input"
+                name="subject"
+                class="gb-pe-input"
+                placeholder="e.g., Automation Inquiry — Workflow Optimization"
+                required
+              />
+            </div>
+
+            <div class="gb-pe-field">
+              <label for="gb-pe-body-input" class="gb-pe-label">Message</label>
+              <textarea
+                id="gb-pe-body-input"
+                name="body"
+                rows="6"
+                class="gb-pe-input gb-pe-textarea"
+                placeholder="Tell me about the workflow, dashboard, or automation you want to build..."
+                required
+              ></textarea>
+            </div>
+
+            <label class="gb-pe-checkbox-label">
+              <input type="checkbox" id="gb-pe-copy-self" name="send_copy_to_self" class="gb-pe-checkbox" />
+              <span>Send a copy to my email</span>
+            </label>
+
+            <div id="gb-pe-send-error" class="gb-pe-error" role="alert" hidden></div>
+
+            <div class="gb-pe-form-actions">
+              <button type="submit" id="gb-pe-send-btn" class="gb-pe-send-btn">
+                <span id="gb-pe-send-spinner" class="gb-pe-spinner" aria-hidden="true" hidden></span>
+                <span id="gb-pe-send-btn-label">Send Email</span>
+              </button>
+            </div>
+          </form>
+
+          <!-- Confirmation State -->
+          <div id="gb-pe-state-success" class="gb-pe-success-card" role="status" aria-live="polite" hidden>
+            <div class="gb-pe-success-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14" />
+                <polyline points="22 4 12 14.01 9 11.01" />
+              </svg>
+            </div>
+            <h4 class="gb-pe-success-title">Email Sent!</h4>
+            <p id="gb-pe-success-message" class="gb-pe-success-text"></p>
+            <div class="gb-pe-success-actions">
+              <button type="button" id="gb-pe-send-another-btn" class="gb-pe-secondary-btn">
+                Send Another Message
+              </button>
+              <button type="button" id="gb-pe-close-success-btn" class="gb-pe-primary-close-btn">
+                Close
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
   <!-- Minimal Footer -->
   <footer class="site-footer">
     <div class="container footer-inner scroll-reveal" data-reveal-delay="60">
@@ -4024,6 +4211,6 @@
   </footer>
 
   <!-- Custom Script -->
-  <script src="/static/js/main.js?v=91"></script>
+  <script src="/static/js/main.js?v=92"></script>
 </body>
 </html>

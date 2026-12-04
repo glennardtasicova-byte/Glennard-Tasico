@@ -67,7 +67,18 @@ import {
   validateWorkflowAuditForm,
   formatWorkflowAuditBrief,
   buildWhatsAppAuditUrl,
-  buildEmailAuditUrl,
+  PORTFOLIO_EMAIL_SESSION_KEY,
+  PORTFOLIO_EMAIL_DEFAULT_ORIGIN,
+  PORTFOLIO_EMAIL_RECIPIENT,
+  PORTFOLIO_EMAIL_OAUTH_DONE_TYPE,
+  resolvePortfolioEmailApiConfig,
+  buildPortfolioEmailOAuthUrl,
+  isAllowedPortfolioEmailOrigin,
+  parsePortfolioEmailOAuthMessage,
+  isPortfolioEmailSessionExpired,
+  buildPortfolioEmailAuditPrefill,
+  buildPortfolioEmailSendPayload,
+  formatPortfolioEmailSentMessage,
 } from "../static/js/glennbot_popup_utils.mjs";
 
 const TEST_BASE_URL = getGlennBotBaseUrl();
@@ -1659,8 +1670,8 @@ test("01. Core Tech Stack updates, client-focused top navbar, and subtle footer 
   const mainJs = fs.readFileSync("static/js/main.js", "utf8");
 
   // 1. Cache-busting versions incremented
-  assert.ok(indexHtml.includes('/static/css/style.css?v=80'));
-  assert.ok(indexHtml.includes('/static/js/main.js?v=91'));
+  assert.ok(indexHtml.includes('/static/css/style.css?v=81'));
+  assert.ok(indexHtml.includes('/static/js/main.js?v=92'));
 
   // 2. Top header/navbar has NO Health Check link and retains client-focused navigation
   const headerStart = indexHtml.indexOf('<header class="site-header">');
@@ -1806,62 +1817,146 @@ test("Favicon PNG, 1200x630 OpenGraph/Twitter JPEG banner, and SYS-02 WhatsApp A
   assert.ok(indexHtml.includes("Yes. I work seamlessly with international clients via async video walkthroughs, scheduled calls, and direct WhatsApp, Email, or Upwork communication."));
 });
 
-test("Direct business email (glennardtasico@gmail.com) in Hero social bar, Section 06 Contact card, and Workflow Audit Form email dispatch", async () => {
+test("Interactive Send Direct Email modal (#gb-portfolio-email-modal) replaces mailto: links with isolated Google/Microsoft OAuth & browser-only session", async () => {
   const fs = await import("node:fs");
   const indexHtml = fs.readFileSync("templates/index.html", "utf8");
   const styleCss = fs.readFileSync("static/css/style.css", "utf8");
   const mainJs = fs.readFileSync("static/js/main.js", "utf8");
 
-  // 1. Pure helper buildEmailAuditUrl encodes subject & body with all visitor fields
-  const mailtoUrl = buildEmailAuditUrl({
+  // 1. Pure API config & OAuth URL builders
+  assert.equal(PORTFOLIO_EMAIL_SESSION_KEY, "gb_portfolio_visitor_email_session_v1");
+  assert.equal(PORTFOLIO_EMAIL_DEFAULT_ORIGIN, "https://glennbot.2.29.196.54.sslip.io");
+  assert.equal(PORTFOLIO_EMAIL_RECIPIENT, "glennardtasico@gmail.com");
+
+  const defaultCfg = resolvePortfolioEmailApiConfig("");
+  assert.equal(defaultCfg.apiBase, "https://glennbot.2.29.196.54.sslip.io/api/public/portfolio-email");
+  assert.ok(isAllowedPortfolioEmailOrigin("https://glennbot.2.29.196.54.sslip.io", defaultCfg.allowedOrigins));
+  assert.equal(isAllowedPortfolioEmailOrigin("https://evil.example.com", defaultCfg.allowedOrigins), false);
+
+  const legacyCfg = resolvePortfolioEmailApiConfig("https://glennbotautomations-3wq8.onrender.com");
+  assert.equal(legacyCfg.apiBase, "https://glennbot.2.29.196.54.sslip.io/api/public/portfolio-email");
+
+  const gmailUrl = buildPortfolioEmailOAuthUrl("gmail", "https://glennard-tasico.2.29.196.54.sslip.io");
+  assert.equal(
+    gmailUrl,
+    "https://glennbot.2.29.196.54.sslip.io/api/public/portfolio-email/oauth/redirect?provider=gmail&callback_origin=https%3A%2F%2Fglennard-tasico.2.29.196.54.sslip.io"
+  );
+  const msUrl = buildPortfolioEmailOAuthUrl("microsoft", "https://glennard-tasico.2.29.196.54.sslip.io");
+  assert.equal(
+    msUrl,
+    "https://glennbot.2.29.196.54.sslip.io/api/public/portfolio-email/oauth/redirect?provider=microsoft&callback_origin=https%3A%2F%2Fglennard-tasico.2.29.196.54.sslip.io"
+  );
+
+  // 2. OAuth postMessage origin validation & session parsing
+  const ignoredEvil = parsePortfolioEmailOAuthMessage(
+    "https://attacker.test",
+    { type: PORTFOLIO_EMAIL_OAUTH_DONE_TYPE, status: "success", session_token: "tok_bad" },
+    defaultCfg.allowedOrigins
+  );
+  assert.equal(ignoredEvil.matched, false);
+
+  const parsedOk = parsePortfolioEmailOAuthMessage(
+    "https://glennbot.2.29.196.54.sslip.io",
+    {
+      type: PORTFOLIO_EMAIL_OAUTH_DONE_TYPE,
+      status: "success",
+      session_token: "sess_abc123",
+      provider: "microsoft",
+      email_address: "client@outlook.com",
+      display_name: "Client User",
+      expires_at: "2099-01-01T00:00:00Z",
+    },
+    defaultCfg.allowedOrigins
+  );
+  assert.equal(parsedOk.matched, true);
+  assert.equal(parsedOk.status, "success");
+  assert.equal(parsedOk.session?.provider, "microsoft");
+  assert.equal(parsedOk.session?.email_address, "client@outlook.com");
+  assert.equal(isPortfolioEmailSessionExpired(parsedOk.session, Date.parse("2026-12-04T00:00:00Z")), false);
+  assert.equal(
+    isPortfolioEmailSessionExpired({ session_token: "old", expires_at: "2020-01-01T00:00:00Z" }, Date.parse("2026-12-04T00:00:00Z")),
+    true
+  );
+
+  // 3. Audit form prefill & send payload validation
+  const prefill = buildPortfolioEmailAuditPrefill({
     fullName: "Maria Santos",
     workEmail: "maria@acme.io",
     projectType: "Quick Workflow Automation",
     message: "Automate PayPal receipts into our Google Sheet daily.",
   });
-  assert.ok(mailtoUrl.startsWith("mailto:glennardtasico@gmail.com?subject="));
-  const parsedParams = new URLSearchParams(mailtoUrl.split("?")[1]);
-  assert.equal(
-    parsedParams.get("subject"),
-    "Free Automation Blueprint Request — Quick Workflow Automation (Maria Santos)"
-  );
-  const decodedBody = parsedParams.get("body") || "";
-  assert.ok(decodedBody.includes("Name: Maria Santos"));
-  assert.ok(decodedBody.includes("Work Email: maria@acme.io"));
-  assert.ok(decodedBody.includes("Project Type: Quick Workflow Automation"));
-  assert.ok(decodedBody.includes("Automate PayPal receipts into our Google Sheet daily."));
+  assert.equal(prefill.subject, "Automation Inquiry — Quick Workflow Automation");
+  assert.ok(prefill.body.includes("Name: Maria Santos"));
+  assert.ok(prefill.body.includes("Work Email: maria@acme.io"));
+  assert.ok(prefill.body.includes("Project Type: Quick Workflow Automation"));
+  assert.ok(prefill.body.includes("Automate PayPal receipts into our Google Sheet daily."));
 
-  // 2. Hero social links bar includes Email link right alongside the existing social links
+  const sendPayloadRes = buildPortfolioEmailSendPayload({
+    sessionToken: "sess_abc123",
+    subject: prefill.subject,
+    body: prefill.body,
+    senderName: prefill.senderName,
+    projectType: prefill.projectType,
+    sendCopyToSelf: true,
+  });
+  assert.equal(sendPayloadRes.valid, true);
+  assert.deepEqual(sendPayloadRes.payload, {
+    session_token: "sess_abc123",
+    subject: "Automation Inquiry — Quick Workflow Automation",
+    body: prefill.body,
+    sender_name: "Maria Santos",
+    project_type: "Quick Workflow Automation",
+    send_copy_to_self: true,
+  });
+  assert.equal(
+    formatPortfolioEmailSentMessage("maria@acme.io"),
+    "Email sent to glennardtasico@gmail.com from maria@acme.io!"
+  );
+
+  // 4. All 3 Email triggers no longer use raw mailto: links
   const heroStart = indexHtml.indexOf('<div class="hero-social-links ');
   const heroEnd = indexHtml.indexOf("</div>", heroStart);
-  assert.ok(heroStart > 0 && heroEnd > heroStart);
   const heroSocialHtml = indexHtml.slice(heroStart, heroEnd);
-  assert.ok(heroSocialHtml.includes('href="mailto:glennardtasico@gmail.com?subject=Automation%20Project%20Inquiry"'));
-  assert.ok(heroSocialHtml.includes('class="hero-social-link social-email"'));
-  assert.ok(heroSocialHtml.includes('title="Email (glennardtasico@gmail.com)"'));
-  assert.ok(heroSocialHtml.includes("Email"));
+  assert.ok(!heroSocialHtml.includes("mailto:"));
+  assert.ok(heroSocialHtml.includes('id="hero-email-btn"'));
+  assert.ok(heroSocialHtml.includes('data-portfolio-email-trigger="hero"'));
 
-  // 3. Section 06 Contact card includes Email direct channel and confirmation state includes Email dispatch button
   const contactStart = indexHtml.indexOf('id="contact"');
   const contactEnd = indexHtml.indexOf("</section>", contactStart);
-  assert.ok(contactStart > 0 && contactEnd > contactStart);
   const contactHtml = indexHtml.slice(contactStart, contactEnd);
-
+  assert.ok(!contactHtml.includes("mailto:"), "Section 06 must not contain raw mailto: links");
   assert.ok(contactHtml.includes('id="contact-dispatch-email"'));
-  assert.ok(contactHtml.includes("btn-dispatch btn-dispatch-email"));
-  assert.ok(contactHtml.includes("Send Brief via Email"));
-
-  assert.ok(contactHtml.includes("direct-channel-btn direct-channel-email"));
-  assert.ok(contactHtml.includes('href="mailto:glennardtasico@gmail.com?subject=Automation%20Project%20Inquiry"'));
-  assert.ok(contactHtml.includes('<span class="direct-channel-name">Email</span>'));
+  assert.ok(contactHtml.includes('id="contact-direct-email-btn"'));
+  assert.ok(contactHtml.includes('data-portfolio-email-trigger="contact-direct"'));
   assert.ok(contactHtml.includes('<span class="direct-channel-detail">glennardtasico@gmail.com</span>'));
 
-  // 4. CSS styles and main.js form dispatch wiring present
-  assert.ok(styleCss.includes(".hero-social-link.social-email"));
-  assert.ok(styleCss.includes(".btn-dispatch-email"));
-  assert.ok(styleCss.includes(".direct-channel-email .direct-channel-icon"));
-  assert.ok(mainJs.includes('document.getElementById("contact-dispatch-email")'));
-  assert.ok(mainJs.includes("mailto:glennardtasico@gmail.com?subject="));
+  // 5. Modal markup (#gb-portfolio-email-modal) includes State A, State B, and Confirmation state
+  const modalStart = indexHtml.indexOf('id="gb-portfolio-email-modal"');
+  assert.ok(modalStart > 0);
+  const modalHtml = indexHtml.slice(modalStart, indexHtml.indexOf("<footer", modalStart));
+  assert.ok(modalHtml.includes("Send Direct Email to glennardtasico@gmail.com"));
+  assert.ok(modalHtml.includes("Browser-Only Session &bull; Private to You"));
+  assert.ok(modalHtml.includes("Continue with Google (Gmail)"));
+  assert.ok(modalHtml.includes("Continue with Microsoft (Outlook)"));
+  assert.ok(modalHtml.includes("Copy glennardtasico@gmail.com"));
+  assert.ok(modalHtml.includes('id="gb-pe-disconnect-btn"'));
+  assert.ok(modalHtml.includes('value="glennardtasico@gmail.com"'));
+  assert.ok(modalHtml.includes('id="gb-pe-copy-self"'));
+  assert.ok(modalHtml.includes("Send a copy to my email"));
+  assert.ok(modalHtml.includes('id="gb-pe-send-btn"'));
+
+  // 6. Styles & JS endpoints/listeners present
+  assert.ok(styleCss.includes(".gb-pe-dialog"));
+  assert.ok(styleCss.includes(".gb-pe-oauth-grid"));
+  assert.ok(styleCss.includes(".gb-pe-success-card"));
+  assert.ok(mainJs.includes("gb_portfolio_visitor_email_session_v1"));
+  assert.ok(mainJs.includes("GLENNBOT_PORTFOLIO_EMAIL_OAUTH_DONE"));
+  assert.ok(mainJs.includes("/api/public/portfolio-email"));
+  assert.ok(mainJs.includes("/oauth/redirect?provider="));
+  assert.ok(mainJs.includes("/status"));
+  assert.ok(mainJs.includes("/disconnect"));
+  assert.ok(mainJs.includes("/send"));
+  assert.ok(mainJs.includes("window.openPortfolioEmailModal = openPortfolioEmailModal;"));
 });
 
 
