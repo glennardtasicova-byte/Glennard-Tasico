@@ -1252,7 +1252,7 @@ export const SYS02_PROJECT_SPEC = {
   endpoint:
     "POST /webhooks • POST /api/v1/ai/ask • /api/v1/comments/reply • /api/v1/messages/send • /api/email/messages",
   sourceFile:
-    "routers/ai_routes.py • routers/webhooks_routes.py • routers/internal_api_routes.py • routers/email_accounts_routes.py",
+    "routers/ai_routes.py • routers/webhooks_routes.py • routers/internal_api_routes.py • routers/automations_routes.py • routers/email_accounts_routes.py",
   stackPills: [
     "FastAPI",
     "Gemini 3.5 Flash",

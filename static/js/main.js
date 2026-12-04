@@ -3786,7 +3786,7 @@ window.startSys03BatchEmailSend = startSys03BatchEmailSend;
         solution:
           "Architected a unified FastAPI + APScheduler + Zernio Social API publishing engine (`routers/ai_routes.py` & `routers/scheduler_routes.py`) powered by **Gemini 3.5 Flash (`POST /api/ai/ask`)**, **PostgreSQL (`glennbot_scheduled_posts`)**, and **Google Drive Vault**. Directly powers the 3 live interactive modules below:",
         architectureSteps: [
-          "**📝 Create Post (`#view-scheduler`)**: Generates platform-tailored viral titles, captions & hashtags via `POST /api/ai/ask` (`Gemini 3.5 Flash`) and attaches media via chunked streaming (`/api/schedule/chunked-init` & `/api/schedule/chunked-complete`) or Google Drive Vault (`/api/files`).",
+          "**📝 Create Post (`#view-scheduler`)**: Generates platform-tailored viral titles, captions & hashtags via `POST /api/ai/ask` (`Gemini 3.5 Flash`) and attaches media via chunked streaming (`POST /api/schedule/chunked/init`, `POST /api/schedule/chunked/zernio-presign` / `/api/schedule/chunked/part-url`, and `POST /api/schedule/chunked/complete`) or Google Drive Vault (`/api/files`).",
           "**Zero-RAM Media Pipeline (`routers/scheduler_routes.py`)**: Streams video/image uploads directly to **Zernio Presigned Media Cloud** or **Google Drive Vault (`1f_3d1208297331d7315be76821c07867`)** without buffering large files in server RAM.",
           "**⏳ Queue (`#view-queue` / `GET /api/scheduled`)**: Persists jobs in PostgreSQL (`glennbot_scheduled_posts`), registers exact execution timers in **APScheduler** (`post_to_facebook`, `post_to_instagram`, `post_to_tiktok`, `post_to_youtube`), and auto-reconciles live publish status with Zernio API (`sync_single_scheduled_row_with_zernio`).",
           "**📅 Calendar (`#view-calendar`)**: Visualizes all queued, scheduled, and published posts across the 4 connected showcase accounts (**Facebook: GlennBot Automations**, **Instagram: @glennard.tasico.va**, **TikTok: @glennbot.automation**, **YouTube: glennardtasico**).",
@@ -3979,7 +3979,7 @@ def get_scheduled_posts(month: Optional[int] = None, year: Optional[int] = None)
         bottleneck:
           "Inbound leads and customer inquiries arrive simultaneously across Facebook, Instagram, and TikTok comments, Messenger/Instagram/WhatsApp DMs, and Gmail—leading to slow manual replies, missed messages, and fragmented conversation tracking.",
         solution:
-          "Engineered an event-driven FastAPI + n8n + **Gemini 3.5 Flash** omnichannel auto-responder (`routers/ai_routes.py`, `routers/webhooks_routes.py`, `routers/internal_api_routes.py`, and `routers/email_accounts_routes.py`) grounded on live **Google Drive Excel sync (`Script.xlsx` & `Conversations.xlsx`)** and directly powering the 3 live interactive buttons below:",
+          "Engineered an event-driven FastAPI + n8n + **Gemini 3.5 Flash** omnichannel auto-responder (`routers/ai_routes.py`, `routers/webhooks_routes.py`, `routers/internal_api_routes.py`, `routers/automations_routes.py`, and `routers/email_accounts_routes.py`) grounded on live **Google Drive Excel sync (`Script.xlsx` & `Conversations.xlsx`)** and directly powering the 3 live interactive buttons below:",
         architectureSteps: [
           "**💬 Post a Comment (`openCommentPlatformChooser` • `?popout_mode=comment_thread`)**: Visitors comment live on **Facebook (`GlennBot Automations`)**, **Instagram (`@glennard.tasico.va`)**, or **TikTok (`@glennbot.automation`)**. Zernio webhook (`POST /webhooks`) triggers `_notify_n8n_new_comment` (`comment.received`) -> **Gemini 3.5 Flash** (`POST /api/v1/ai/ask` with Google Drive **`Script.xlsx` Sheet1** keyword/answer lookup, **`Conversations.xlsx`** history, and live web search) -> posts the reply via `POST /api/v1/comments/reply`.",
           "**✉️ Send a DM (`openDmPlatformChooser` • `?popout_mode=message_thread`)**: Opens the 4-option DM Chooser (**Facebook (`GlennBot Automations`)**, **Instagram (`@glennard.tasico.va`)**, **WhatsApp (`Glennard Tasico • +63 917 549 7760`)**, and **Mock Chat Test** Split-Screen Sandbox). Zernio webhook (`POST /webhooks`) triggers `_notify_n8n_new_message` (`message.received`) -> **Gemini 3.5 Flash** (`POST /api/v1/ai/ask` synced with Google Drive **`Script.xlsx`** & **`Conversations.xlsx`**) -> dispatches the auto-reply via `POST /api/v1/messages/send` and syncs the thread in `/api/messages/conversations`.",
@@ -3991,25 +3991,23 @@ def get_scheduled_posts(month: Optional[int] = None, year: Optional[int] = None)
           { value: "100% Automated", label: "Zernio • Composio • GDrive Excel" },
         ],
         sourceFile:
-          "routers/ai_routes.py • routers/webhooks_routes.py • routers/internal_api_routes.py • routers/email_accounts_routes.py",
-        sourceCode: `# glennbot_automations/routers/ai_routes.py, webhooks_routes.py, internal_api_routes.py & email_accounts_routes.py
-from fastapi import APIRouter, Request, Depends, Query
+          "routers/ai_routes.py • routers/webhooks_routes.py • routers/internal_api_routes.py • routers/automations_routes.py • routers/email_accounts_routes.py",
+        sourceCode: `# glennbot_automations: routers/ai_routes.py, webhooks_routes.py, internal_api_routes.py, automations_routes.py & email_accounts_routes.py
+from fastapi import APIRouter, Request, Query
 from fastapi.concurrency import run_in_threadpool
-from core.security import verify_internal_api_key
+from routers.internal_api_routes import (
+    _verify_internal_api_key,
+    _notify_n8n_new_comment,
+    _notify_n8n_new_message,
+)
 from services.ai_service import _execute_glennbot_ask_ai_core
-from services.comments_service import _notify_n8n_new_comment, _execute_comment_reply_core
-from services.messages_service import (
-    _notify_n8n_new_message, _execute_message_reply_core, _upsert_contact_from_interaction
-)
-from services.email_service import (
-    _fetch_composio_emails_for_account, _resolve_composio_connected_account
-)
 
 router = APIRouter()
 
 # ── 1. 🤖 GEMINI 3.5 FLASH + GOOGLE DRIVE EXCEL KNOWLEDGE BASE (routers/ai_routes.py) ──
-@router.post("/api/v1/ai/ask", dependencies=[Depends(verify_internal_api_key)])
+@router.post("/api/v1/ai/ask")
 async def v1_ask_glennbot_ai(request: Request):
+    _verify_internal_api_key(request)
     data = await request.json()
     # Grounds Gemini 3.5 Flash on Google Drive Script.xlsx (Sheet1) & Conversations.xlsx (Sheet1/Sheet3)
     return await run_in_threadpool(
@@ -4030,33 +4028,32 @@ async def receive_zernio_webhooks(request: Request):
 
     # Button 1 (💬 Post a Comment): FB / IG / TikTok Showcase Post -> n8n -> /api/v1/ai/ask -> /api/v1/comments/reply
     if "comment" in event_type:
-        comment_event = _extract_comment_webhook_payload(payload)
-        _notify_n8n_new_comment(comment_event)
+        _notify_n8n_new_comment(payload)
         return {"status": "accepted", "pipeline": "comment_auto_responder", "event": "comment.received"}
 
     # Button 2 (✉️ Send a DM): FB Messenger / IG DM / WhatsApp / Mock Chat -> n8n -> /api/v1/ai/ask -> /api/v1/messages/send
     if "message" in event_type:
-        msg_event = _extract_message_webhook_payload(payload)
-        _upsert_contact_from_interaction(msg_event)
-        _notify_n8n_new_message(msg_event)
+        _notify_n8n_new_message(payload)
         return {"status": "accepted", "pipeline": "omnichannel_dm_auto_responder", "event": "message.received"}
 
     return {"status": "ignored"}
 
-# ── 3. 💬 COMMENT & ✉️ DM AUTO-REPLY DISPATCH (routers/internal_api_routes.py) ──
-@router.post("/api/v1/comments/reply", dependencies=[Depends(verify_internal_api_key)])
-async def v1_reply_to_comment(request: Request):
+# ── 3. 💬 COMMENT & ✉️ DM AUTO-REPLY DISPATCH (routers/automations_routes.py) ──
+@router.post("/api/v1/comments/reply")
+async def api_v1_reply_to_comment(request: Request):
+    _verify_internal_api_key(request)
     data = await request.json()
-    reply_res = _execute_comment_reply_core(
-        record_id=data["record_id"], comment_id=data["comment_id"], message=data["message"]
+    reply_res = await _dispatch_zernio_comment_reply(
+        post_id=data["post_id"], comment_id=data["comment_id"], message=data["message"]
     )
     return {"status": "success", "dispatched_via": "zernio_comments_api", "result": reply_res}
 
-@router.post("/api/v1/messages/send", dependencies=[Depends(verify_internal_api_key)])
-async def v1_send_omnichannel_dm(request: Request):
+@router.post("/api/v1/messages/send")
+async def api_v1_send_message(request: Request):
+    _verify_internal_api_key(request)
     data = await request.json()
     # Dispatches Gemini 3.5 Flash reply to Facebook Messenger, Instagram DM, WhatsApp, or Mock Chat
-    return _execute_message_reply_core(
+    return await _dispatch_zernio_dm_reply(
         account_id=data["account_id"],
         conversation_id=data["conversation_id"],
         platform=data.get("platform", "facebook"),
@@ -4065,14 +4062,18 @@ async def v1_send_omnichannel_dm(request: Request):
 
 # ── 4. 📧 SEND AN EMAIL: Composio Gmail OAuth2 & Sent Folder Sync (routers/email_accounts_routes.py) ──
 @router.get("/api/email/messages")
-def api_list_email_messages(
+async def api_get_single_account_emails(
     account_id: str = Query("gmail_glennard_tasico_va"),
     folder: str = Query("sent"),
     limit: int = Query(30),
 ):
-    # Verifies AI-sent emails (Dear [Sender], ... Regards, Glennard) from glennard.tasico.va@gmail.com
-    acct = _resolve_composio_connected_account(account_id, email_filter="glennard.tasico.va@gmail.com")
-    messages = _fetch_composio_emails_for_account(acct, folder=folder, limit=limit)
+    # Syncs Composio Gmail OAuth (glennard.tasico.va@gmail.com) AI-sent replies (Dear [Sender], ... Regards, Glennard)
+    messages = await _sync_composio_gmail_messages(
+        account_id=account_id,
+        account_email="glennard.tasico.va@gmail.com",
+        folder=folder,
+        limit=limit,
+    )
     return {
         "status": "success",
         "account_email": "glennard.tasico.va@gmail.com",

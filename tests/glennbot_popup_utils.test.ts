@@ -841,7 +841,7 @@ test("SYS-02 Unified Omnichannel Inbox architecture spec, 3 live channel presets
   assert.ok(!SYS02_PROJECT_SPEC.stackPills.some((p) => p.toLowerCase().includes("textbee")));
   assert.equal(
     SYS02_PROJECT_SPEC.sourceFile,
-    "routers/ai_routes.py • routers/webhooks_routes.py • routers/internal_api_routes.py • routers/email_accounts_routes.py"
+    "routers/ai_routes.py • routers/webhooks_routes.py • routers/internal_api_routes.py • routers/automations_routes.py • routers/email_accounts_routes.py"
   );
   assert.equal(
     SYS02_PROJECT_SPEC.pipelineNodes[0].label,
