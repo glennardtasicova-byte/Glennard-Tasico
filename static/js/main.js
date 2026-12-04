@@ -6144,6 +6144,44 @@ async def capture_paypal_order_and_sync_sheet(payload: PayPalCaptureRequest):
     }
   }
 
+  function initFooterApiHealthStatus() {
+    const badge = document.getElementById("footer-api-status-badge");
+    const label = document.getElementById("footer-api-status-text");
+    if (!badge || !label) return;
+
+    const controller = typeof AbortController === "function" ? new AbortController() : null;
+    const timeoutId = controller
+      ? window.setTimeout(() => controller.abort(), 5000)
+      : null;
+
+    fetch("/health", {
+      method: "GET",
+      cache: "no-store",
+      headers: { Accept: "application/json" },
+      signal: controller ? controller.signal : undefined,
+    })
+      .then((res) => (res.ok ? res.json() : Promise.reject(new Error("Health HTTP error"))))
+      .then((data) => {
+        if (data && data.status === "ok") {
+          badge.classList.remove("is-checking");
+          badge.classList.add("is-online");
+          label.textContent = "API Status: Online";
+        } else {
+          badge.classList.remove("is-online");
+          badge.classList.add("is-checking");
+          label.textContent = "API Status: Checking";
+        }
+      })
+      .catch(() => {
+        badge.classList.remove("is-online");
+        badge.classList.add("is-checking");
+        label.textContent = "API Status: Checking";
+      })
+      .finally(() => {
+        if (timeoutId !== null) window.clearTimeout(timeoutId);
+      });
+  }
+
   function initAll() {
     initThemeToggle();
     initRoleTypingEffect();
@@ -6154,6 +6192,7 @@ async def capture_paypal_order_and_sync_sheet(payload: PayPalCaptureRequest):
     initWebcardBannerMagnifier();
     initSys02Sys03WorkflowBubbleMenu();
     initClientAcquisitionSections();
+    initFooterApiHealthStatus();
   }
 
   if (document.readyState === "loading") {

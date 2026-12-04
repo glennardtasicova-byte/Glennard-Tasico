@@ -20,7 +20,7 @@
 
   <!-- Font Awesome Icons & Custom Stylesheet -->
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
-  <link rel="stylesheet" href="/static/css/style.css?v=76" />
+  <link rel="stylesheet" href="/static/css/style.css?v=77" />
   <script>
     window.__GLENNBOT_ENV__ = {
       GLENNBOT_BASE_URL: "{{ glennbot_base_url }}",
@@ -613,7 +613,6 @@
         <a href="#about-cv" class="nav-link">About Me</a>
         <a href="#interactive-widgets" class="nav-link">Interactive Widgets</a>
         <a href="#services" class="nav-link">Services</a>
-        <a href="/health" class="nav-link" target="_blank" rel="noopener">Health Check</a>
       </nav>
       <div class="header-action">
         <button
@@ -913,6 +912,16 @@
                     </span>
                     <span>Cloudinary</span>
                   </li>
+                  <li>
+                    <span class="stack-item-logo" aria-hidden="true">
+                      <!-- openpyxl 2-Way Excel Spreadsheet Engine Icon -->
+                      <svg viewBox="0 0 24 24" fill="none">
+                        <rect x="3" y="3.5" width="18" height="17" rx="3" fill="#16A34A"/>
+                        <path d="M3 8.5h18M9 8.5v12M15 8.5v12M3 13.5h18" stroke="#ffffff" stroke-width="1.5" stroke-opacity="0.9"/>
+                      </svg>
+                    </span>
+                    <span>openpyxl (2-Way Excel Engine)</span>
+                  </li>
                 </ul>
               </article>
 
@@ -957,6 +966,17 @@
                       </svg>
                     </span>
                     <span>Tailwind CSS</span>
+                  </li>
+                  <li>
+                    <span class="stack-item-logo" aria-hidden="true">
+                      <!-- Jinja2 Templates Minimal Code Emblem -->
+                      <svg viewBox="0 0 24 24" fill="none">
+                        <rect x="2.5" y="3" width="19" height="18" rx="3.5" fill="#B41717"/>
+                        <path d="M9 8.5c-1.1 0-1.5.6-1.5 1.5v1c0 .7-.5 1-1 1 .5 0 1 .3 1 1v1c0 .9.4 1.5 1.5 1.5M15 8.5c1.1 0 1.5.6 1.5 1.5v1c0 .7.5 1 1 1-.5 0-1 .3-1 1v1c0 .9-.4 1.5-1.5 1.5" stroke="#ffffff" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"/>
+                        <circle cx="12" cy="12" r="1.1" fill="#FCA5A5"/>
+                      </svg>
+                    </span>
+                    <span>Jinja2 Templates</span>
                   </li>
                 </ul>
               </article>
@@ -1073,7 +1093,7 @@
                         <path d="M6.5 9.5h6M6.5 13h4" stroke="#ffffff" stroke-width="1.7" stroke-linecap="round"/>
                       </svg>
                     </span>
-                    <span>Composio (Calendar / Meet / Zoom)</span>
+                    <span>Composio (Gmail OAuth / Calendar / Meet)</span>
                   </li>
                   <li>
                     <span class="stack-item-logo" aria-hidden="true">
@@ -1096,6 +1116,16 @@
                       </svg>
                     </span>
                     <span>Social Media APIs (Zernio)</span>
+                  </li>
+                  <li>
+                    <span class="stack-item-logo" aria-hidden="true">
+                      <!-- PayPal REST API v2 Blue Emblem -->
+                      <svg viewBox="0 0 24 24" fill="none">
+                        <path d="M7.6 19.5H5.2a.6.6 0 0 1-.59-.7l2.2-13.2A1 1 0 0 1 7.8 4.8h5.3c2.8 0 4.5 1.35 4.1 4.15-.35 2.5-2.1 4.05-4.7 4.05H9.8l-.9 5.5a1 1 0 0 1-1.3 1Z" fill="#003087"/>
+                        <path d="M10.4 20.5H8.5a.5.5 0 0 1-.49-.58l1.6-9.6a.9.9 0 0 1 .89-.75h3.8c2.2 0 3.7 1.05 3.35 3.3-.3 2.05-1.75 3.35-3.95 3.35h-2.1l-.65 3.7a.7.7 0 0 1-.55.58Z" fill="#009CDE"/>
+                      </svg>
+                    </span>
+                    <span>PayPal REST API v2</span>
                   </li>
                   <li>
                     <span class="stack-item-logo" aria-hidden="true">
@@ -3841,12 +3871,24 @@
   <footer class="site-footer">
     <div class="container footer-inner scroll-reveal" data-reveal-delay="60">
       <span>AI Automation Specialist &amp; Tech VA Portfolio</span>
-      <span>&middot;</span>
+      <span aria-hidden="true">&middot;</span>
       <span>Powered by GlennBot Automations &amp; FastAPI</span>
+      <span aria-hidden="true">&middot;</span>
+      <a
+        id="footer-api-status-badge"
+        href="/health"
+        target="_blank"
+        rel="noopener noreferrer"
+        class="footer-status-badge is-online"
+        title="View live API health endpoint"
+      >
+        <span class="footer-status-dot" aria-hidden="true"></span>
+        <span id="footer-api-status-text">API Status: Online</span>
+      </a>
     </div>
   </footer>
 
   <!-- Custom Script -->
-  <script src="/static/js/main.js?v=88"></script>
+  <script src="/static/js/main.js?v=89"></script>
 </body>
 </html>

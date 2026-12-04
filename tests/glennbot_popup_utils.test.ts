@@ -1648,3 +1648,66 @@ test("Client-acquisition sections (03. Services, 04. Process, 05. FAQ, 06. Conta
   assert.ok(mainJs.includes("function initClientAcquisitionSections()"));
 });
 
+test("01. Core Tech Stack updates, client-focused top navbar, and subtle footer API health badge", async () => {
+  const fs = await import("node:fs");
+  const indexHtml = fs.readFileSync("templates/index.html", "utf8");
+  const styleCss = fs.readFileSync("static/css/style.css", "utf8");
+  const mainJs = fs.readFileSync("static/js/main.js", "utf8");
+
+  // 1. Cache-busting versions incremented
+  assert.ok(indexHtml.includes('/static/css/style.css?v=77'));
+  assert.ok(indexHtml.includes('/static/js/main.js?v=89'));
+
+  // 2. Top header/navbar has NO Health Check link and retains client-focused navigation
+  const headerStart = indexHtml.indexOf('<header class="site-header">');
+  const headerEnd = indexHtml.indexOf("</header>", headerStart);
+  assert.ok(headerStart > 0 && headerEnd > headerStart);
+  const headerHtml = indexHtml.slice(headerStart, headerEnd);
+  assert.ok(!headerHtml.includes('href="/health"'), "Top header must not contain /health link");
+  assert.ok(!headerHtml.includes("Health Check"), "Top header must not contain Health Check text");
+  assert.ok(headerHtml.includes('href="#about-cv"'));
+  assert.ok(headerHtml.includes('href="#interactive-widgets"'));
+  assert.ok(headerHtml.includes('href="#services"'));
+  assert.ok(headerHtml.includes('href="#contact"'));
+
+  // 3. 01. Core Tech Stack card updates
+  const stackStart = indexHtml.indexOf('<div class="stack-cards-grid">');
+  const stackEnd = indexHtml.indexOf("02. Featured Systems", stackStart);
+  assert.ok(stackStart > 0 && stackEnd > stackStart);
+  const stackHtml = indexHtml.slice(stackStart, stackEnd);
+
+  const backendStart = stackHtml.indexOf('<h4 class="stack-card-title">Backend &amp; Database</h4>');
+  const frontendStart = stackHtml.indexOf('<h4 class="stack-card-title">Frontend</h4>');
+  const aiStart = stackHtml.indexOf('<h4 class="stack-card-title">AI &amp; Automation</h4>');
+  const integrationsStart = stackHtml.indexOf('<h4 class="stack-card-title">Integrations &amp; Cloud</h4>');
+  assert.ok(backendStart > 0 && frontendStart > backendStart && aiStart > frontendStart && integrationsStart > aiStart);
+
+  const backendCard = stackHtml.slice(backendStart, frontendStart);
+  const frontendCard = stackHtml.slice(frontendStart, aiStart);
+  const integrationsCard = stackHtml.slice(integrationsStart);
+
+  assert.ok(backendCard.includes("openpyxl (2-Way Excel Engine)"));
+  assert.ok(frontendCard.includes("Jinja2 Templates"));
+  assert.ok(integrationsCard.includes("Composio (Gmail OAuth / Calendar / Meet)"));
+  assert.ok(!integrationsCard.includes("Composio (Calendar / Meet / Zoom)"));
+  assert.ok(integrationsCard.includes("PayPal REST API v2"));
+
+  // 4. Footer API status badge + non-blocking /health check
+  const footerStart = indexHtml.indexOf('<footer class="site-footer">');
+  const footerEnd = indexHtml.indexOf("</footer>", footerStart);
+  assert.ok(footerStart > 0 && footerEnd > footerStart);
+  const footerHtml = indexHtml.slice(footerStart, footerEnd);
+  assert.ok(footerHtml.includes('id="footer-api-status-badge"'));
+  assert.ok(footerHtml.includes('href="/health"'));
+  assert.ok(footerHtml.includes('target="_blank"'));
+  assert.ok(footerHtml.includes('rel="noopener noreferrer"'));
+  assert.ok(footerHtml.includes('id="footer-api-status-text">API Status: Online<'));
+
+  assert.ok(styleCss.includes(".footer-status-badge"));
+  assert.ok(styleCss.includes(".footer-status-badge.is-checking"));
+  assert.ok(mainJs.includes("function initFooterApiHealthStatus()"));
+  assert.ok(mainJs.includes("initFooterApiHealthStatus();"));
+  assert.ok(mainJs.includes('fetch("/health"'));
+});
+
+
