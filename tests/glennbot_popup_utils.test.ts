@@ -580,7 +580,7 @@ test("SYS-02 Send a DM Idea B (Interactive In-Portfolio Facebook Messenger Clien
   assert.equal(SYS02_DM_SHOWCASE_CONFIG.whatsappPhone, "+63 917 549 7760");
   assert.equal(
     SYS02_DM_SHOWCASE_CONFIG.whatsappAccountName,
-    "Glennard Tasico (+63 917 549 7760)"
+    "GlennBot AI Demo Line (+63 917 549 7760) • Automated Chatbot Test"
   );
   assert.deepEqual(SYS02_DM_SHOWCASE_CONFIG.chooserOptions, [
     "facebook",
@@ -631,7 +631,7 @@ test("SYS-02 Send a DM Idea B (Interactive In-Portfolio Facebook Messenger Clien
   assert.deepEqual(SYS02_DM_SHOWCASE_CONFIG.facebook.chooser_options[2], {
     id: "gb-choose-wa-dm-btn",
     title: "WhatsApp",
-    subtitle: "Glennard Tasico • +63 917 549 7760",
+    subtitle: "GlennBot AI Demo Line (+63 917 549 7760) • Automated Chatbot Test",
     badge: "Open Chat ↗",
     action: "openWhatsAppInteractiveDmPopup()",
     url: "https://wa.me/639175497760",
@@ -686,7 +686,10 @@ test("SYS-02 Send a DM Idea B (Interactive In-Portfolio Facebook Messenger Clien
     waSessionIds.sessionConvId
   );
   assert.equal(waSplitCfg.platform, "whatsapp");
-  assert.equal(waSplitCfg.page_header, "Glennard Tasico (+63 917 549 7760)");
+  assert.equal(
+    waSplitCfg.page_header,
+    "GlennBot AI Demo Line (+63 917 549 7760) • Automated Chatbot Test"
+  );
   assert.equal(waSplitCfg.account_id, "6af6210fb722435238788b8f");
 
   const waShortPrefixCfg = buildDmSplitWorkspaceConfig(
@@ -1655,8 +1658,8 @@ test("01. Core Tech Stack updates, client-focused top navbar, and subtle footer 
   const mainJs = fs.readFileSync("static/js/main.js", "utf8");
 
   // 1. Cache-busting versions incremented
-  assert.ok(indexHtml.includes('/static/css/style.css?v=78'));
-  assert.ok(indexHtml.includes('/static/js/main.js?v=89'));
+  assert.ok(indexHtml.includes('/static/css/style.css?v=79'));
+  assert.ok(indexHtml.includes('/static/js/main.js?v=90'));
 
   // 2. Top header/navbar has NO Health Check link and retains client-focused navigation
   const headerStart = indexHtml.indexOf('<header class="site-header">');
@@ -1748,6 +1751,52 @@ test("Section 02 includes 3-column Enterprise SaaS Architecture Backbone strip d
   assert.ok(styleCss.includes(".saas-backbone-grid"));
   assert.ok(styleCss.includes("grid-template-columns: repeat(3, minmax(0, 1fr))"));
 });
+
+test("Favicon PNG, 1200x630 OpenGraph/Twitter JPEG banner, and SYS-02 WhatsApp AI Demo Line clarification", async () => {
+  const fs = await import("node:fs");
+  const indexHtml = fs.readFileSync("templates/index.html", "utf8");
+  const cvHtml = fs.readFileSync("templates/cv.html", "utf8");
+  const mainJs = fs.readFileSync("static/js/main.js", "utf8");
+
+  // 1. Static image assets exist with valid PNG & JPEG magic headers
+  const faviconBuf = fs.readFileSync("static/images/favicon.png");
+  assert.equal(faviconBuf[0], 0x89);
+  assert.equal(faviconBuf[1], 0x50);
+  assert.equal(faviconBuf[2], 0x4e);
+  assert.equal(faviconBuf[3], 0x47);
+
+  const ogBuf = fs.readFileSync("static/images/og-cover.jpg");
+  assert.equal(ogBuf[0], 0xff);
+  assert.equal(ogBuf[1], 0xd8);
+  assert.equal(ogBuf[2], 0xff);
+
+  // 2. Favicon and OpenGraph/Twitter tags in both templates/index.html and templates/cv.html
+  for (const html of [indexHtml, cvHtml]) {
+    assert.ok(html.includes('<link rel="icon" type="image/png" href="/static/images/favicon.png?v=1" />'));
+    assert.ok(html.includes('<link rel="shortcut icon" type="image/png" href="/static/images/favicon.png?v=1" />'));
+    assert.ok(html.includes('<link rel="apple-touch-icon" href="/static/images/favicon.png?v=1" />'));
+    assert.ok(html.includes('<meta property="og:image" content="https://glennard-tasico.2.29.196.54.sslip.io/static/images/og-cover.jpg?v=1" />'));
+    assert.ok(html.includes('<meta property="og:image:type" content="image/jpeg" />'));
+    assert.ok(html.includes('<meta property="og:image:width" content="1200" />'));
+    assert.ok(html.includes('<meta property="og:image:height" content="630" />'));
+    assert.ok(html.includes('<meta property="og:image:alt" content="GlennBot Automations — Eliminate Manual Work, Scale With Automation" />'));
+    assert.ok(html.includes('<meta name="twitter:image" content="https://glennard-tasico.2.29.196.54.sslip.io/static/images/og-cover.jpg?v=1" />'));
+  }
+
+  // 3. SYS-02 WhatsApp AI Demo Line label & helper note (without altering personal +63 995 260 1753 links)
+  assert.ok(indexHtml.includes("GlennBot AI Demo Line (+63 917 549 7760) &bull; Automated Chatbot Test"));
+  assert.ok(indexHtml.includes('id="gb-wa-demo-notice"'));
+  assert.ok(indexHtml.includes("automated AI test chatbot"));
+  assert.ok(indexHtml.includes("+63 995 260 1753"));
+  assert.ok(mainJs.includes("GlennBot AI Demo Line (+63 917 549 7760) • Automated Chatbot Test"));
+  assert.ok(!mainJs.includes("+63 917 549 7760 • WhatsApp Direct"));
+  assert.ok(!indexHtml.includes("Glennard Tasico &bull; +63 917 549 7760"));
+
+  // Personal WhatsApp links in Hero & Section 06 remain untouched
+  const personalWaMatches = indexHtml.match(/https:\/\/wa\.me\/639952601753/g) || [];
+  assert.ok(personalWaMatches.length >= 2);
+});
+
 
 
 

@@ -8191,3 +8191,41 @@ html.js-scroll-ready .web-card.scroll-reveal.is-visible:hover {
     grid-template-columns: 1fr;
   }
 }
+
+/* SYS-02 WhatsApp AI Demo Line Helper Note */
+.gb-wa-demo-notice {
+  padding: 10px 13px;
+  border-radius: 10px;
+  font-size: 0.8125rem;
+  line-height: 1.55;
+  color: var(--text-body);
+  background: rgba(16, 185, 129, 0.08);
+  border: 1px solid rgba(16, 185, 129, 0.28);
+}
+
+.gb-wa-demo-notice strong {
+  color: var(--text-primary);
+}
+
+.gb-wa-demo-notice code {
+  font-size: 0.82em;
+  padding: 1px 5px;
+}
+
+.gb-wa-demo-contact-link {
+  color: var(--accent-primary);
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.gb-wa-demo-contact-link:hover {
+  color: var(--accent-primary-hover);
+}
+
+[data-theme="light"] .gb-wa-demo-notice {
+  background: rgba(5, 150, 105, 0.07);
+  border-color: rgba(5, 150, 105, 0.28);
+  color: #1f2937;
+}
+

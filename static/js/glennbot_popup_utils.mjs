@@ -636,7 +636,7 @@ export function generateLiveDmSessionIds(
 export const SYS02_DM_SHOWCASE_CONFIG = {
   whatsappUrl: "https://wa.me/639175497760",
   whatsappPhone: "+63 917 549 7760",
-  whatsappAccountName: "Glennard Tasico (+63 917 549 7760)",
+  whatsappAccountName: "GlennBot AI Demo Line (+63 917 549 7760) • Automated Chatbot Test",
   chooserOptions: ["facebook", "instagram", "whatsapp", "mock_chat"],
   facebook: {
     platform: "facebook",
@@ -669,7 +669,7 @@ export const SYS02_DM_SHOWCASE_CONFIG = {
       {
         id: "gb-choose-wa-dm-btn",
         title: "WhatsApp",
-        subtitle: "Glennard Tasico • +63 917 549 7760",
+        subtitle: "GlennBot AI Demo Line (+63 917 549 7760) • Automated Chatbot Test",
         badge: "Open Chat ↗",
         action: "openWhatsAppInteractiveDmPopup()",
         url: "https://wa.me/639175497760",
@@ -743,19 +743,19 @@ export const SYS02_DM_SHOWCASE_CONFIG = {
   whatsapp: {
     platform: "whatsapp",
     platform_label: "WhatsApp Messenger",
-    page_header: "Glennard Tasico (+63 917 549 7760)",
-    page_subtitle: "+63 917 549 7760 • WhatsApp Direct",
+    page_header: "GlennBot AI Demo Line (+63 917 549 7760) • Automated Chatbot Test",
+    page_subtitle: "GlennBot AI Demo Line (+63 917 549 7760) • Automated Chatbot Test",
     account_id: "6af6210fb722435238788b8f",
-    account_name: "Glennard Tasico (+63 917 549 7760)",
+    account_name: "GlennBot AI Demo Line (+63 917 549 7760)",
     phone: "+63 917 549 7760",
     direct_whatsapp_url: "https://wa.me/639175497760",
     direct_whatsapp_window_name: "GlennBotDirectWhatsAppDmFullView",
-    external_btn_text: "Open WhatsApp (+63 917 549 7760) ↗",
+    external_btn_text: "Open AI Demo WhatsApp (+63 917 549 7760) ↗",
     default_visitor_name: "Portfolio Client",
     visitor_name_placeholder: "Your Name (e.g. Alex)",
     new_blank_chat_label: "🔄 New Blank Chat",
-    typing_indicator_text: "Glennard Tasico (+63 917 549 7760) is typing via Gemini 3.5 Flash...",
-    composer_placeholder: "Message Glennard Tasico (+63 917 549 7760) on WhatsApp...",
+    typing_indicator_text: "GlennBot AI Demo Line (+63 917 549 7760) is typing via Gemini 3.5 Flash...",
+    composer_placeholder: "Test the GlennBot AI Demo Line (+63 917 549 7760) on WhatsApp...",
     live_dm_post_endpoint: "/api/messages/portfolio_live_dm",
     get upstream_live_dm_post_endpoint() {
       return `${getGlennBotBaseUrl() || GLENNBOT_LIVE_ORIGIN}/api/messages/portfolio_live_dm`;
@@ -767,7 +767,7 @@ export const SYS02_DM_SHOWCASE_CONFIG = {
       "I'd like to discuss an Automation project",
     ],
     status_bar_text:
-      "🟢 LIVE WHATSAPP SESSION (+63 917 549 7760) • Synced in Real Time with Conversations.xlsx (Sheet2)",
+      "🟢 LIVE WHATSAPP AI DEMO SESSION (+63 917 549 7760) • Automated Chatbot Test (Conversations.xlsx Sheet2)",
     refresh_btn_label: "🔄 Refresh Live Chat",
     base_popup_url:
       "/glennbot-popout?popout_mode=message_thread&platform=whatsapp&account_id=6af6210fb722435238788b8f&account_name=Glennard+Tasico+%28%2B63+917+549+7760%29",
