@@ -20,7 +20,7 @@
 
   <!-- Font Awesome Icons & Custom Stylesheet -->
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
-  <link rel="stylesheet" href="/static/css/style.css?v=77" />
+  <link rel="stylesheet" href="/static/css/style.css?v=78" />
   <script>
     window.__GLENNBOT_ENV__ = {
       GLENNBOT_BASE_URL: "{{ glennbot_base_url }}",
@@ -1701,6 +1701,86 @@
             </div>
           </div>
         </article>
+      </div>
+
+      <!-- Enterprise SaaS Architecture Backbone Highlight Strip -->
+      <div id="saas-backbone-strip" class="saas-backbone-strip" aria-labelledby="saas-backbone-heading">
+        <div class="saas-backbone-header scroll-reveal" data-reveal-delay="0">
+          <span class="saas-backbone-eyebrow">PRODUCTION ENGINE BEHIND SYS-01 – SYS-04</span>
+          <h3 id="saas-backbone-heading" class="saas-backbone-title">Built on the GlennBot Automations SaaS Architecture</h3>
+          <p class="saas-backbone-subtitle">
+            Every live widget above runs on a custom-engineered, production FastAPI platform built for security, concurrency, and full operational visibility.
+          </p>
+        </div>
+
+        <div class="saas-backbone-grid">
+          <!-- Pillar 1: 12-Module Unified SaaS Workspace -->
+          <article class="web-card saas-backbone-card scroll-reveal" data-reveal-delay="60">
+            <div class="saas-backbone-card-head">
+              <div class="web-card-icon web-card-icon-sm" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                  <rect x="3" y="3" width="7" height="7" rx="1.5" />
+                  <rect x="14" y="3" width="7" height="7" rx="1.5" />
+                  <rect x="3" y="14" width="7" height="7" rx="1.5" />
+                  <rect x="14" y="14" width="7" height="7" rx="1.5" />
+                </svg>
+              </div>
+              <span class="saas-backbone-metric">12 Live Modules</span>
+            </div>
+            <h4 class="saas-backbone-card-title">12-Module Unified SaaS Workspace</h4>
+            <p class="saas-backbone-card-desc">
+              All-in-one operational command center unifying Create Post, Calendar, Queue, Comments, Omnichannel Messages, Gmail/IMAP Email, Contacts CRM, Post Analytics, Google Drive Files Vault, Live 2-Way Spreadsheet Editor, Visual n8n Automations Hub, and Real-Time Python Runtime Logs.
+            </p>
+            <ul class="saas-backbone-highlights" aria-label="Workspace highlights">
+              <li>Live Analytics &amp; Files Vault</li>
+              <li>2-Way Google Drive Excel Editor</li>
+              <li>Real-Time Python Runtime Logs</li>
+            </ul>
+          </article>
+
+          <!-- Pillar 2: RBAC & Scoped Internal API Keys -->
+          <article class="web-card saas-backbone-card scroll-reveal" data-reveal-delay="140">
+            <div class="saas-backbone-card-head">
+              <div class="web-card-icon web-card-icon-sm" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
+                  <path d="M9.5 12.2 11.2 14l3.5-3.8" />
+                </svg>
+              </div>
+              <span class="saas-backbone-metric">Zero-Secret Architecture</span>
+            </div>
+            <h4 class="saas-backbone-card-title">RBAC &amp; Scoped Internal API Keys (<code>gb_live_*</code>)</h4>
+            <p class="saas-backbone-card-desc">
+              Enterprise-ready Role-Based Access Control (Admin &amp; Team permissions) paired with scoped Internal API Keys (<code>gb_live_*</code> via <code>X-API-Key</code> / Bearer auth) and server-side proxy endpoints—ensuring payment, AI, and OAuth credentials never touch client-side repositories.
+            </p>
+            <ul class="saas-backbone-highlights" aria-label="Security highlights">
+              <li>Multi-Role Access Control</li>
+              <li>Scoped <code>gb_live_*</code> Keys</li>
+              <li>Server-Side Secret Isolation</li>
+            </ul>
+          </article>
+
+          <!-- Pillar 3: High-Concurrency Thread Pools & Deduplication Locks -->
+          <article class="web-card saas-backbone-card scroll-reveal" data-reveal-delay="220">
+            <div class="saas-backbone-card-head">
+              <div class="web-card-icon web-card-icon-sm" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                  <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2" />
+                </svg>
+              </div>
+              <span class="saas-backbone-metric">Zero Duplicate Runs</span>
+            </div>
+            <h4 class="saas-backbone-card-title">High-Concurrency Thread Pools &amp; Deduplication Locks</h4>
+            <p class="saas-backbone-card-desc">
+              Dedicated Python <code>ThreadPoolExecutor</code> worker pools for outbound n8n webhooks, workflow execution, and background sync—guarded by atomic deduplication locks and automatic PostgreSQL-to-SQLite failover so simultaneous webhook bursts never trigger duplicate AI replies or spreadsheet rows.
+            </p>
+            <ul class="saas-backbone-highlights" aria-label="Concurrency highlights">
+              <li>Dedicated Worker Pools</li>
+              <li>Atomic Webhook Deduplication</li>
+              <li>PostgreSQL + SQLite Failover</li>
+            </ul>
+          </article>
+        </div>
       </div>
     </section>
 

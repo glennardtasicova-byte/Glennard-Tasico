@@ -1655,7 +1655,7 @@ test("01. Core Tech Stack updates, client-focused top navbar, and subtle footer 
   const mainJs = fs.readFileSync("static/js/main.js", "utf8");
 
   // 1. Cache-busting versions incremented
-  assert.ok(indexHtml.includes('/static/css/style.css?v=77'));
+  assert.ok(indexHtml.includes('/static/css/style.css?v=78'));
   assert.ok(indexHtml.includes('/static/js/main.js?v=89'));
 
   // 2. Top header/navbar has NO Health Check link and retains client-focused navigation
@@ -1709,5 +1709,45 @@ test("01. Core Tech Stack updates, client-focused top navbar, and subtle footer 
   assert.ok(mainJs.includes("initFooterApiHealthStatus();"));
   assert.ok(mainJs.includes('fetch("/health"'));
 });
+
+test("Section 02 includes 3-column Enterprise SaaS Architecture Backbone strip directly below SYS-04 and before Section 03", async () => {
+  const fs = await import("node:fs");
+  const indexHtml = fs.readFileSync("templates/index.html", "utf8");
+  const styleCss = fs.readFileSync("static/css/style.css", "utf8");
+
+  const idxSys04 = indexHtml.indexOf('data-project-id="sheets-capacity-sync"');
+  const idxBackbone = indexHtml.indexOf('id="saas-backbone-strip"');
+  const idxSec02End = indexHtml.indexOf("</section>", idxBackbone);
+  const idxServices = indexHtml.indexOf('id="services"');
+
+  assert.ok(idxSys04 > 0 && idxBackbone > idxSys04 && idxSec02End > idxBackbone && idxServices > idxSec02End);
+
+  const backboneHtml = indexHtml.slice(idxBackbone, idxSec02End);
+  assert.ok(backboneHtml.includes("PRODUCTION ENGINE BEHIND SYS-01 – SYS-04"));
+  assert.ok(backboneHtml.includes("Built on the GlennBot Automations SaaS Architecture"));
+  assert.ok(backboneHtml.includes("12-Module Unified SaaS Workspace"));
+  assert.ok(backboneHtml.includes("12 Live Modules"));
+  assert.ok(backboneHtml.includes("Live Analytics &amp; Files Vault"));
+  assert.ok(backboneHtml.includes("2-Way Google Drive Excel Editor"));
+  assert.ok(backboneHtml.includes("Real-Time Python Runtime Logs"));
+
+  assert.ok(backboneHtml.includes("RBAC &amp; Scoped Internal API Keys"));
+  assert.ok(backboneHtml.includes("Zero-Secret Architecture"));
+  assert.ok(backboneHtml.includes("gb_live_*"));
+  assert.ok(backboneHtml.includes("X-API-Key"));
+  assert.ok(backboneHtml.includes("Multi-Role Access Control"));
+  assert.ok(backboneHtml.includes("Server-Side Secret Isolation"));
+
+  assert.ok(backboneHtml.includes("High-Concurrency Thread Pools &amp; Deduplication Locks"));
+  assert.ok(backboneHtml.includes("Zero Duplicate Runs"));
+  assert.ok(backboneHtml.includes("ThreadPoolExecutor"));
+  assert.ok(backboneHtml.includes("Dedicated Worker Pools"));
+  assert.ok(backboneHtml.includes("Atomic Webhook Deduplication"));
+  assert.ok(backboneHtml.includes("PostgreSQL + SQLite Failover"));
+
+  assert.ok(styleCss.includes(".saas-backbone-grid"));
+  assert.ok(styleCss.includes("grid-template-columns: repeat(3, minmax(0, 1fr))"));
+});
+
 
 
