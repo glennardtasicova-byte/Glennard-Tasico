@@ -2219,6 +2219,7 @@ export function buildWorkflowCopySuccessToastMessage(workflowTitle) {
 
 export const CLIENT_CONTACT_LINKS = {
   whatsapp: "https://wa.me/639952601753",
+  email: "mailto:glennardtasico@gmail.com?subject=Automation%20Project%20Inquiry",
   upwork: "https://www.upwork.com/freelancers/~01b1f751cc384842f0",
   linkedin: "https://www.linkedin.com/in/glennard-tasico-8235a312a/",
   facebook: "https://www.facebook.com/glenn.bossun/",
@@ -2278,4 +2279,15 @@ export function buildWhatsAppAuditUrl(data) {
   const brief = formatWorkflowAuditBrief(data);
   return `${CLIENT_CONTACT_LINKS.whatsapp}?text=${encodeURIComponent(brief)}`;
 }
+
+export function buildEmailAuditUrl(data) {
+  const fullName = String(data?.fullName || "").trim();
+  const projectType = String(data?.projectType || "").trim();
+  const brief = formatWorkflowAuditBrief(data);
+  const subject = `Free Automation Blueprint Request — ${projectType} (${fullName})`;
+  return `mailto:glennardtasico@gmail.com?subject=${encodeURIComponent(
+    subject
+  )}&body=${encodeURIComponent(brief)}`;
+}
+
 

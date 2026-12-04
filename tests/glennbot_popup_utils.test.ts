@@ -67,6 +67,7 @@ import {
   validateWorkflowAuditForm,
   formatWorkflowAuditBrief,
   buildWhatsAppAuditUrl,
+  buildEmailAuditUrl,
 } from "../static/js/glennbot_popup_utils.mjs";
 
 const TEST_BASE_URL = getGlennBotBaseUrl();
@@ -1658,8 +1659,8 @@ test("01. Core Tech Stack updates, client-focused top navbar, and subtle footer 
   const mainJs = fs.readFileSync("static/js/main.js", "utf8");
 
   // 1. Cache-busting versions incremented
-  assert.ok(indexHtml.includes('/static/css/style.css?v=79'));
-  assert.ok(indexHtml.includes('/static/js/main.js?v=90'));
+  assert.ok(indexHtml.includes('/static/css/style.css?v=80'));
+  assert.ok(indexHtml.includes('/static/js/main.js?v=91'));
 
   // 2. Top header/navbar has NO Health Check link and retains client-focused navigation
   const headerStart = indexHtml.indexOf('<header class="site-header">');
@@ -1804,6 +1805,65 @@ test("Favicon PNG, 1200x630 OpenGraph/Twitter JPEG banner, and SYS-02 WhatsApp A
   assert.ok(indexHtml.includes("Most single-workflow automations go live within 3 to 7 business days after our workflow audit, while custom full-stack AI dashboards typically take 2 to 4 weeks."));
   assert.ok(indexHtml.includes("Yes. I work seamlessly with international clients via async video walkthroughs, scheduled calls, and direct WhatsApp, Email, or Upwork communication."));
 });
+
+test("Direct business email (glennardtasico@gmail.com) in Hero social bar, Section 06 Contact card, and Workflow Audit Form email dispatch", async () => {
+  const fs = await import("node:fs");
+  const indexHtml = fs.readFileSync("templates/index.html", "utf8");
+  const styleCss = fs.readFileSync("static/css/style.css", "utf8");
+  const mainJs = fs.readFileSync("static/js/main.js", "utf8");
+
+  // 1. Pure helper buildEmailAuditUrl encodes subject & body with all visitor fields
+  const mailtoUrl = buildEmailAuditUrl({
+    fullName: "Maria Santos",
+    workEmail: "maria@acme.io",
+    projectType: "Quick Workflow Automation",
+    message: "Automate PayPal receipts into our Google Sheet daily.",
+  });
+  assert.ok(mailtoUrl.startsWith("mailto:glennardtasico@gmail.com?subject="));
+  const parsedParams = new URLSearchParams(mailtoUrl.split("?")[1]);
+  assert.equal(
+    parsedParams.get("subject"),
+    "Free Automation Blueprint Request — Quick Workflow Automation (Maria Santos)"
+  );
+  const decodedBody = parsedParams.get("body") || "";
+  assert.ok(decodedBody.includes("Name: Maria Santos"));
+  assert.ok(decodedBody.includes("Work Email: maria@acme.io"));
+  assert.ok(decodedBody.includes("Project Type: Quick Workflow Automation"));
+  assert.ok(decodedBody.includes("Automate PayPal receipts into our Google Sheet daily."));
+
+  // 2. Hero social links bar includes Email link right alongside the existing social links
+  const heroStart = indexHtml.indexOf('<div class="hero-social-links ');
+  const heroEnd = indexHtml.indexOf("</div>", heroStart);
+  assert.ok(heroStart > 0 && heroEnd > heroStart);
+  const heroSocialHtml = indexHtml.slice(heroStart, heroEnd);
+  assert.ok(heroSocialHtml.includes('href="mailto:glennardtasico@gmail.com?subject=Automation%20Project%20Inquiry"'));
+  assert.ok(heroSocialHtml.includes('class="hero-social-link social-email"'));
+  assert.ok(heroSocialHtml.includes('title="Email (glennardtasico@gmail.com)"'));
+  assert.ok(heroSocialHtml.includes("Email"));
+
+  // 3. Section 06 Contact card includes Email direct channel and confirmation state includes Email dispatch button
+  const contactStart = indexHtml.indexOf('id="contact"');
+  const contactEnd = indexHtml.indexOf("</section>", contactStart);
+  assert.ok(contactStart > 0 && contactEnd > contactStart);
+  const contactHtml = indexHtml.slice(contactStart, contactEnd);
+
+  assert.ok(contactHtml.includes('id="contact-dispatch-email"'));
+  assert.ok(contactHtml.includes("btn-dispatch btn-dispatch-email"));
+  assert.ok(contactHtml.includes("Send Brief via Email"));
+
+  assert.ok(contactHtml.includes("direct-channel-btn direct-channel-email"));
+  assert.ok(contactHtml.includes('href="mailto:glennardtasico@gmail.com?subject=Automation%20Project%20Inquiry"'));
+  assert.ok(contactHtml.includes('<span class="direct-channel-name">Email</span>'));
+  assert.ok(contactHtml.includes('<span class="direct-channel-detail">glennardtasico@gmail.com</span>'));
+
+  // 4. CSS styles and main.js form dispatch wiring present
+  assert.ok(styleCss.includes(".hero-social-link.social-email"));
+  assert.ok(styleCss.includes(".btn-dispatch-email"));
+  assert.ok(styleCss.includes(".direct-channel-email .direct-channel-icon"));
+  assert.ok(mainJs.includes('document.getElementById("contact-dispatch-email")'));
+  assert.ok(mainJs.includes("mailto:glennardtasico@gmail.com?subject="));
+});
+
 
 
 

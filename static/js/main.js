@@ -6010,6 +6010,7 @@ async def capture_paypal_order_and_sync_sheet(payload: PayPalCaptureRequest):
     const summaryType = document.getElementById("summary-contact-project-type");
     const summaryMessage = document.getElementById("summary-contact-message");
     const whatsappBtn = document.getElementById("contact-dispatch-whatsapp");
+    const emailDispatchBtn = document.getElementById("contact-dispatch-email");
     const copyBtn = document.getElementById("contact-dispatch-copy");
     const copyLabel = document.getElementById("contact-dispatch-copy-label");
     const editBtn = document.getElementById("contact-edit-brief-btn");
@@ -6086,6 +6087,15 @@ async def capture_paypal_order_and_sync_sheet(payload: PayPalCaptureRequest):
         whatsappBtn.setAttribute(
           "href",
           `https://wa.me/639952601753?text=${encodeURIComponent(latestFormattedBrief)}`
+        );
+      }
+      if (emailDispatchBtn) {
+        const emailSubject = `Free Automation Blueprint Request — ${projectType} (${fullName})`;
+        emailDispatchBtn.setAttribute(
+          "href",
+          `mailto:glennardtasico@gmail.com?subject=${encodeURIComponent(
+            emailSubject
+          )}&body=${encodeURIComponent(latestFormattedBrief)}`
         );
       }
 

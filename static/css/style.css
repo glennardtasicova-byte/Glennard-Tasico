@@ -821,6 +821,20 @@ body {
   box-shadow: 0 6px 16px rgba(214, 36, 159, 0.26);
 }
 
+/* Brand Colors: Direct Email (#ea4335) */
+.hero-social-link.social-email {
+  border-color: rgba(234, 67, 53, 0.42);
+  background: linear-gradient(135deg, rgba(234, 67, 53, 0.16), rgba(234, 67, 53, 0.05));
+}
+.hero-social-link.social-email .social-logo-badge {
+  background: #ea4335;
+  box-shadow: 0 2px 8px rgba(234, 67, 53, 0.36);
+}
+.hero-social-link.social-email:hover {
+  border-color: #ea4335;
+  box-shadow: 0 6px 16px rgba(234, 67, 53, 0.25);
+}
+
 /* Canvas Sections (Aligned to Full Hero Banner Width) */
 .canvas-section {
   width: 100%;
@@ -7822,6 +7836,18 @@ html.js-scroll-ready .web-card.scroll-reveal.is-visible:hover {
   transform: translateY(-1px);
 }
 
+.btn-dispatch-email {
+  background-color: var(--bg-btn-secondary);
+  border: 1px solid rgba(234, 67, 53, 0.5);
+  color: var(--text-primary);
+}
+
+.btn-dispatch-email:hover {
+  border-color: #ea4335;
+  color: var(--accent-primary);
+  transform: translateY(-1px);
+}
+
 .btn-dispatch-upwork {
   background-color: var(--bg-btn-secondary);
   border: 1px solid rgba(20, 168, 0, 0.55);
@@ -7924,6 +7950,10 @@ html.js-scroll-ready .web-card.scroll-reveal.is-visible:hover {
 
 .direct-channel-linkedin .direct-channel-icon {
   background-color: #0a66c2;
+}
+
+.direct-channel-email .direct-channel-icon {
+  background-color: #ea4335;
 }
 
 .direct-channel-copy {
