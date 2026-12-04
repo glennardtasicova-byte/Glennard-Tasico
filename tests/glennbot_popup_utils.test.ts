@@ -1795,6 +1795,14 @@ test("Favicon PNG, 1200x630 OpenGraph/Twitter JPEG banner, and SYS-02 WhatsApp A
   // Personal WhatsApp links in Hero & Section 06 remain untouched
   const personalWaMatches = indexHtml.match(/https:\/\/wa\.me\/639952601753/g) || [];
   assert.ok(personalWaMatches.length >= 2);
+
+  // 4. Section 03 & Section 05 copy strictly aligned (no Stripe, Slack, or Loom in templates/index.html)
+  assert.ok(!/\b(stripe|slack|loom)\b/i.test(indexHtml), "templates/index.html must not mention Stripe, Slack, or Loom");
+  assert.ok(indexHtml.includes("PayPal auto-receipts &amp; sheet logging"));
+  assert.ok(indexHtml.includes("Direct WhatsApp, Email &amp; Upwork communication"));
+  assert.ok(indexHtml.includes("Google Workspace (Sheets, Gmail, Calendar, Drive), Meta (Facebook &amp; Instagram), TikTok, YouTube, WhatsApp, PayPal, Google Gemini AI, TextBee SMS, CRMs, webhooks, and any platform with a REST API."));
+  assert.ok(indexHtml.includes("Most single-workflow automations go live within 3 to 7 business days after our workflow audit, while custom full-stack AI dashboards typically take 2 to 4 weeks."));
+  assert.ok(indexHtml.includes("Yes. I work seamlessly with international clients via async video walkthroughs, scheduled calls, and direct WhatsApp, Email, or Upwork communication."));
 });
 
 
