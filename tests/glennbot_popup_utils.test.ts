@@ -79,6 +79,12 @@ import {
   buildPortfolioEmailAuditPrefill,
   buildPortfolioEmailSendPayload,
   formatPortfolioEmailSentMessage,
+  SYS03_DEMO_SENDER_EMAIL,
+  formatSys03VisitorProviderLabel,
+  formatSys03BatchSenderStatusChip,
+  canStartSys03BatchSend,
+  buildSys03BatchStepBPayload,
+  formatSys03BatchCompletionBanner,
 } from "../static/js/glennbot_popup_utils.mjs";
 
 const TEST_BASE_URL = getGlennBotBaseUrl();
@@ -1670,8 +1676,8 @@ test("01. Core Tech Stack updates, client-focused top navbar, and subtle footer 
   const mainJs = fs.readFileSync("static/js/main.js", "utf8");
 
   // 1. Cache-busting versions incremented
-  assert.ok(indexHtml.includes('/static/css/style.css?v=81'));
-  assert.ok(indexHtml.includes('/static/js/main.js?v=92'));
+  assert.ok(indexHtml.includes('/static/css/style.css?v=82'));
+  assert.ok(indexHtml.includes('/static/js/main.js?v=93'));
 
   // 2. Top header/navbar has NO Health Check link and retains client-focused navigation
   const headerStart = indexHtml.indexOf('<header class="site-header">');
@@ -1958,6 +1964,126 @@ test("Interactive Send Direct Email modal (#gb-portfolio-email-modal) replaces m
   assert.ok(mainJs.includes("/send"));
   assert.ok(mainJs.includes("window.openPortfolioEmailModal = openPortfolioEmailModal;"));
 });
+
+test("SYS-03 Batch Email modal supports dual sender options (GlennBot Demo Email vs Visitor Gmail/Outlook OAuth) with fail-closed 401 handling", async () => {
+  const fs = await import("node:fs");
+  const indexHtml = fs.readFileSync("templates/index.html", "utf8");
+  const styleCss = fs.readFileSync("static/css/style.css", "utf8");
+  const mainJs = fs.readFileSync("static/js/main.js", "utf8");
+  const mainPy = fs.readFileSync("main.py", "utf8");
+
+  // 1. Pure helpers for sender label, status chip, start guard, Step B payload, and completion banner
+  assert.equal(SYS03_DEMO_SENDER_EMAIL, "glennard.tasico.va@gmail.com");
+  assert.equal(formatSys03VisitorProviderLabel("microsoft"), "Outlook");
+  assert.equal(formatSys03VisitorProviderLabel("gmail"), "Gmail");
+
+  const outlookSession = {
+    session_token: "tok_outlook_987",
+    provider: "microsoft",
+    email_address: "client@outlook.com",
+  };
+  assert.equal(
+    formatSys03BatchSenderStatusChip(outlookSession),
+    "Sending as: client@outlook.com (Outlook) • Browser-Only Session"
+  );
+  assert.equal(
+    formatSys03BatchSenderStatusChip({
+      session_token: "tok_gm",
+      provider: "gmail",
+      email_address: "client@gmail.com",
+    }),
+    "Sending as: client@gmail.com (Gmail) • Browser-Only Session"
+  );
+
+  // Start button guard: Option A works immediately without login; Option B requires valid session
+  assert.equal(
+    canStartSys03BatchSend({ contactsCount: 2, senderMode: "demo", visitorSession: null, inFlight: false }).allowed,
+    true
+  );
+  assert.equal(
+    canStartSys03BatchSend({ contactsCount: 2, senderMode: "visitor_oauth", visitorSession: null, inFlight: false }).allowed,
+    false
+  );
+  assert.equal(
+    canStartSys03BatchSend({ contactsCount: 2, senderMode: "visitor_oauth", visitorSession: outlookSession, inFlight: false }).allowed,
+    true
+  );
+  assert.equal(
+    canStartSys03BatchSend({ contactsCount: 2, senderMode: "demo", visitorSession: null, inFlight: true }).allowed,
+    false
+  );
+
+  // Step B payload builder: Option A omits visitor_session_token; Option B includes it + sender_mode
+  const demoStepB = buildSys03BatchStepBPayload({
+    batchRowKey: "portfolio_row_s1_0_a@b.com",
+    to: "a@b.com",
+    subject: "Hello",
+    body: "Body text",
+    row: { A: "Done", B: "Alex", F: "a@b.com", H: "Body text", I: "portfolio_row_s1_0_a@b.com" },
+    senderMode: "demo",
+    visitorSessionToken: "",
+  });
+  assert.equal(demoStepB.actionMode, "send_and_mark_done");
+  assert.equal("visitor_session_token" in demoStepB, false);
+  assert.equal("sender_mode" in demoStepB, false);
+
+  const visitorStepB = buildSys03BatchStepBPayload({
+    batchRowKey: "portfolio_row_s1_0_a@b.com",
+    to: "a@b.com",
+    subject: "Hello",
+    body: "Body text",
+    row: { A: "Done", B: "Alex", F: "a@b.com", H: "Body text", I: "portfolio_row_s1_0_a@b.com" },
+    senderMode: "visitor_oauth",
+    visitorSessionToken: "tok_outlook_987",
+  });
+  assert.equal(visitorStepB.sender_mode, "visitor_oauth");
+  assert.equal(visitorStepB.visitor_session_token, "tok_outlook_987");
+
+  // Completion banners clearly indicate exact sender account used
+  const demoBanner = formatSys03BatchCompletionBanner({ count: 3, senderMode: "demo", session: null });
+  assert.ok(demoBanner.includes("dispatched from glennard.tasico.va@gmail.com"));
+  const visitorBanner = formatSys03BatchCompletionBanner({
+    count: 3,
+    senderMode: "visitor_oauth",
+    session: outlookSession,
+  });
+  assert.ok(visitorBanner.includes("from your connected Outlook account (client@outlook.com)"));
+
+  // 2. HTML markup inside #gb-sys03-batch-email-modal
+  const batchModalStart = indexHtml.indexOf('id="gb-sys03-batch-email-modal"');
+  const batchModalEnd = indexHtml.indexOf("<footer", batchModalStart);
+  assert.ok(batchModalStart > 0 && batchModalEnd > batchModalStart);
+  const batchModalHtml = indexHtml.slice(batchModalStart, batchModalEnd);
+  assert.ok(batchModalHtml.includes('id="gb-sys03-sender-panel"'));
+  assert.ok(batchModalHtml.includes('id="gb-sys03-sender-demo"'));
+  assert.ok(batchModalHtml.includes('id="gb-sys03-sender-visitor"'));
+  assert.ok(batchModalHtml.includes("Use GlennBot Demo Email (glennard.tasico.va@gmail.com)"));
+  assert.ok(batchModalHtml.includes("Send From My Own Email (Google Gmail / Microsoft Outlook)"));
+  assert.ok(batchModalHtml.includes('id="gb-sys03-connect-google-btn"'));
+  assert.ok(batchModalHtml.includes('id="gb-sys03-connect-microsoft-btn"'));
+  assert.ok(batchModalHtml.includes('id="gb-sys03-visitor-status-chip-text"'));
+  assert.ok(batchModalHtml.includes('id="gb-sys03-visitor-disconnect-btn"'));
+  assert.ok(batchModalHtml.indexOf('id="gb-sys03-sender-panel"') < batchModalHtml.indexOf('id="gb-sys03-start-batch-send-btn"'));
+
+  // 3. CSS & Frontend JS wiring
+  assert.ok(styleCss.includes(".gb-sys03-sender-panel"));
+  assert.ok(styleCss.includes(".gb-sys03-status-chip"));
+  assert.ok(mainJs.includes("function initSys03SenderAccountSelector()"));
+  assert.ok(mainJs.includes("initSys03SenderAccountSelector();"));
+  assert.ok(mainJs.includes('stepBPayload.sender_mode = "visitor_oauth"'));
+  assert.ok(mainJs.includes("stepBPayload.visitor_session_token = visitorSession.session_token"));
+  assert.ok(mainJs.includes("clearSys03VisitorEmailSession();"));
+  assert.ok(mainJs.includes("gb:portfolio-email-session-changed"));
+
+  // 4. Backend /api/glennbot/sys03/batch-step routes Option B to /api/public/portfolio-email/batch-send and fails closed on 401
+  assert.ok(mainPy.includes("def _resolve_glennbot_portfolio_email_api_base()"));
+  assert.ok(mainPy.includes("async def _dispatch_visitor_oauth_batch_email("));
+  assert.ok(mainPy.includes('/api/public/portfolio-email'));
+  assert.ok(mainPy.includes('/batch-send'));
+  assert.ok(mainPy.includes('"code": "visitor_session_expired"'));
+  assert.ok(mainPy.includes("status_code=401"));
+});
+
 
 
 

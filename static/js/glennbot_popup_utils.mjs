@@ -2428,5 +2428,82 @@ export function formatPortfolioEmailSentMessage(visitorEmail) {
     : `Email sent to ${PORTFOLIO_EMAIL_RECIPIENT}!`;
 }
 
+export const SYS03_DEMO_SENDER_EMAIL = "glennard.tasico.va@gmail.com";
+
+export function formatSys03VisitorProviderLabel(provider) {
+  return String(provider || "").trim().toLowerCase() === "microsoft" ? "Outlook" : "Gmail";
+}
+
+export function formatSys03BatchSenderStatusChip(session) {
+  if (!session || !session.session_token) return "";
+  const email = String(session.email_address || session.display_name || "Connected Account").trim();
+  const providerLabel = formatSys03VisitorProviderLabel(session.provider);
+  return `Sending as: ${email} (${providerLabel}) • Browser-Only Session`;
+}
+
+export function canStartSys03BatchSend({
+  contactsCount = 0,
+  senderMode = "demo",
+  visitorSession = null,
+  inFlight = false,
+} = {}) {
+  if (inFlight) {
+    return { allowed: false, reason: "Batch dispatch is already running." };
+  }
+  if (!contactsCount || contactsCount <= 0) {
+    return { allowed: false, reason: "Import at least one contact before starting batch send." };
+  }
+  if (senderMode === "visitor_oauth") {
+    if (!visitorSession || !visitorSession.session_token || isPortfolioEmailSessionExpired(visitorSession)) {
+      return {
+        allowed: false,
+        reason: "Connect your Google (Gmail) or Microsoft (Outlook) account above to send from your own email.",
+      };
+    }
+  }
+  return { allowed: true, reason: "" };
+}
+
+export function buildSys03BatchStepBPayload({
+  batchRowKey,
+  to,
+  subject,
+  body,
+  row,
+  senderMode = "demo",
+  visitorSessionToken = "",
+}) {
+  const basePayload = {
+    actionMode: "send_and_mark_done",
+    workbook_id: "Compose.xlsx",
+    sheet_name: "Sheet2",
+    match_column: "I",
+    match_value: batchRowKey,
+    batchRowKey,
+    to,
+    subject,
+    body,
+    row,
+  };
+  if (senderMode === "visitor_oauth") {
+    return {
+      ...basePayload,
+      sender_mode: "visitor_oauth",
+      visitor_session_token: String(visitorSessionToken || "").trim(),
+    };
+  }
+  return basePayload;
+}
+
+export function formatSys03BatchCompletionBanner({ count = 0, senderMode = "demo", session = null } = {}) {
+  const total = Number(count) || 0;
+  if (senderMode === "visitor_oauth" && session && session.email_address) {
+    const providerLabel = formatSys03VisitorProviderLabel(session.provider);
+    return `✓ Batch Email Outreach Complete! ${total} personalized email(s) dispatched from your connected ${providerLabel} account (${session.email_address}) and marked 'Done' in Compose.xlsx (Sheet2).`;
+  }
+  return `✓ Batch Email Outreach Complete! All ${total} personalized email(s) dispatched from ${SYS03_DEMO_SENDER_EMAIL} and marked 'Done' in Compose.xlsx (Sheet2).`;
+}
+
+
 
 

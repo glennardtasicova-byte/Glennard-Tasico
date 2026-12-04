@@ -8837,4 +8837,283 @@ html.js-scroll-ready .web-card.scroll-reveal.is-visible:hover {
   }
 }
 
+/* =========================================================
+   SYS-03 Batch Email Sender Account Selector
+   ========================================================= */
+.gb-sys03-sender-panel {
+  margin-bottom: 12px;
+  padding: 12px 15px;
+  border-radius: 12px;
+  background: rgba(15, 23, 42, 0.82);
+  border: 1px solid rgba(148, 163, 184, 0.28);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+[data-theme="light"] .gb-sys03-sender-panel {
+  background: #f8fafc;
+  border-color: #cbd5e1;
+}
+
+.gb-sys03-sender-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.gb-sys03-sender-title {
+  font-size: 0.78rem;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: #38bdf8;
+}
+
+[data-theme="light"] .gb-sys03-sender-title {
+  color: #0369a1;
+}
+
+.gb-sys03-sender-privacy {
+  font-size: 0.72rem;
+  font-weight: 600;
+  color: #34d399;
+}
+
+[data-theme="light"] .gb-sys03-sender-privacy {
+  color: #047857;
+}
+
+.gb-sys03-sender-options {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.gb-sys03-sender-option {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  cursor: pointer;
+  background: rgba(2, 6, 23, 0.55);
+  border: 1px solid rgba(148, 163, 184, 0.25);
+  transition: border-color 150ms ease, background-color 150ms ease, box-shadow 150ms ease;
+}
+
+.gb-sys03-sender-option:hover {
+  border-color: rgba(56, 189, 248, 0.55);
+}
+
+.gb-sys03-sender-option.is-selected {
+  border-color: #38bdf8;
+  background: rgba(14, 165, 233, 0.12);
+  box-shadow: 0 0 0 1px rgba(56, 189, 248, 0.25);
+}
+
+[data-theme="light"] .gb-sys03-sender-option {
+  background: #ffffff;
+  border-color: #cbd5e1;
+}
+
+[data-theme="light"] .gb-sys03-sender-option.is-selected {
+  border-color: #0284c7;
+  background: rgba(14, 165, 233, 0.08);
+}
+
+.gb-sys03-sender-option input[type="radio"] {
+  margin-top: 3px;
+  accent-color: #0ea5e9;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+
+.gb-sys03-sender-option-copy {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.gb-sys03-sender-option-label {
+  font-size: 0.82rem;
+  font-weight: 700;
+  line-height: 1.35;
+  color: #f8fafc;
+}
+
+[data-theme="light"] .gb-sys03-sender-option-label {
+  color: #0f172a;
+}
+
+.gb-sys03-sender-option-sub {
+  font-size: 0.74rem;
+  color: #94a3b8;
+}
+
+[data-theme="light"] .gb-sys03-sender-option-sub {
+  color: #475569;
+}
+
+.gb-sys03-visitor-auth-panel {
+  padding-top: 10px;
+  border-top: 1px solid rgba(148, 163, 184, 0.2);
+}
+
+[data-theme="light"] .gb-sys03-visitor-auth-panel {
+  border-top-color: #e2e8f0;
+}
+
+.gb-sys03-visitor-disconnected {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.gb-sys03-connect-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.gb-sys03-oauth-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 38px;
+  padding: 7px 13px;
+  border-radius: 9px;
+  font-family: inherit;
+  font-size: 0.8rem;
+  font-weight: 700;
+  cursor: pointer;
+  color: #f8fafc;
+  background: rgba(15, 23, 42, 0.95);
+  border: 1px solid rgba(148, 163, 184, 0.35);
+  transition: transform 140ms ease, border-color 140ms ease, background-color 140ms ease;
+}
+
+.gb-sys03-oauth-btn:hover {
+  transform: translateY(-1px);
+  border-color: #38bdf8;
+  background: rgba(30, 41, 59, 0.98);
+}
+
+[data-theme="light"] .gb-sys03-oauth-btn {
+  color: #0f172a;
+  background: #ffffff;
+  border-color: #cbd5e1;
+}
+
+[data-theme="light"] .gb-sys03-oauth-btn:hover {
+  border-color: #0284c7;
+  background: #f1f5f9;
+}
+
+.gb-sys03-oauth-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 17px;
+  height: 17px;
+  flex-shrink: 0;
+}
+
+.gb-sys03-oauth-icon svg {
+  width: 16px;
+  height: 16px;
+}
+
+.gb-sys03-connect-hint {
+  margin: 0;
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: #fbbf24;
+}
+
+[data-theme="light"] .gb-sys03-connect-hint {
+  color: #b45309;
+}
+
+.gb-sys03-visitor-connected {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.gb-sys03-status-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 12px;
+  border-radius: 999px;
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: #6ee7b7;
+  background: rgba(16, 185, 129, 0.14);
+  border: 1px solid rgba(16, 185, 129, 0.38);
+}
+
+[data-theme="light"] .gb-sys03-status-chip {
+  color: #047857;
+  background: rgba(5, 150, 105, 0.1);
+  border-color: rgba(5, 150, 105, 0.34);
+}
+
+.gb-sys03-status-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #10b981;
+  flex-shrink: 0;
+}
+
+.gb-sys03-disconnect-btn {
+  padding: 6px 12px;
+  border-radius: 8px;
+  font-family: inherit;
+  font-size: 0.76rem;
+  font-weight: 700;
+  cursor: pointer;
+  color: #cbd5e1;
+  background: transparent;
+  border: 1px solid rgba(148, 163, 184, 0.35);
+  transition: color 140ms ease, border-color 140ms ease, background-color 140ms ease;
+}
+
+.gb-sys03-disconnect-btn:hover {
+  color: #fca5a5;
+  border-color: rgba(248, 113, 113, 0.5);
+  background: rgba(239, 68, 68, 0.1);
+}
+
+[data-theme="light"] .gb-sys03-disconnect-btn {
+  color: #475569;
+  border-color: #cbd5e1;
+}
+
+[data-theme="light"] .gb-sys03-disconnect-btn:hover {
+  color: #b91c1c;
+  border-color: rgba(220, 38, 38, 0.45);
+}
+
+#gb-sys03-start-batch-send-btn:disabled {
+  opacity: 0.52;
+  cursor: not-allowed;
+  box-shadow: none !important;
+}
+
+@media (max-width: 720px) {
+  .gb-sys03-sender-options {
+    grid-template-columns: 1fr;
+  }
+}
+
+
 

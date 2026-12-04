@@ -2904,6 +2904,212 @@ function renderSys03BatchEmailQueueTable() {
 }
 window.renderSys03BatchEmailQueueTable = renderSys03BatchEmailQueueTable;
 
+const SYS03_DEMO_SENDER_EMAIL = "glennard.tasico.va@gmail.com";
+const SYS03_VISITOR_EMAIL_SESSION_KEY = "gb_portfolio_visitor_email_session_v1";
+
+function formatSys03VisitorProviderLabel(provider) {
+  return String(provider || "").trim().toLowerCase() === "microsoft"
+    ? "Outlook"
+    : "Gmail";
+}
+
+function getSys03VisitorEmailSession() {
+  if (
+    window.__gbVisitorEmailSession &&
+    typeof window.__gbVisitorEmailSession.load === "function"
+  ) {
+    return window.__gbVisitorEmailSession.load();
+  }
+  try {
+    const raw = window.localStorage.getItem(SYS03_VISITOR_EMAIL_SESSION_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw);
+    if (!parsed || typeof parsed !== "object" || !parsed.session_token) {
+      window.localStorage.removeItem(SYS03_VISITOR_EMAIL_SESSION_KEY);
+      return null;
+    }
+    if (parsed.expires_at) {
+      const expMs = Date.parse(parsed.expires_at);
+      if (!Number.isNaN(expMs) && expMs <= Date.now()) {
+        window.localStorage.removeItem(SYS03_VISITOR_EMAIL_SESSION_KEY);
+        return null;
+      }
+    }
+    return parsed;
+  } catch (_) {
+    return null;
+  }
+}
+
+function clearSys03VisitorEmailSession() {
+  if (
+    window.__gbVisitorEmailSession &&
+    typeof window.__gbVisitorEmailSession.clear === "function"
+  ) {
+    window.__gbVisitorEmailSession.clear();
+    return;
+  }
+  try {
+    window.localStorage.removeItem(SYS03_VISITOR_EMAIL_SESSION_KEY);
+  } catch (_) {}
+}
+
+function getSys03SelectedSenderMode() {
+  const visitorRadio = document.getElementById("gb-sys03-sender-visitor");
+  return visitorRadio && visitorRadio.checked ? "visitor_oauth" : "demo";
+}
+
+function syncSys03SenderSelectorUI() {
+  const senderMode = getSys03SelectedSenderMode();
+  const session = getSys03VisitorEmailSession();
+  const hasValidSession = Boolean(session && session.session_token);
+
+  const demoRadio = document.getElementById("gb-sys03-sender-demo");
+  const visitorRadio = document.getElementById("gb-sys03-sender-visitor");
+  const demoOption = document.getElementById("gb-sys03-sender-option-demo");
+  const visitorOption = document.getElementById("gb-sys03-sender-option-visitor");
+  const authPanel = document.getElementById("gb-sys03-visitor-auth-panel");
+  const disconnectedEl = document.getElementById("gb-sys03-visitor-disconnected");
+  const connectedEl = document.getElementById("gb-sys03-visitor-connected");
+  const chipTextEl = document.getElementById("gb-sys03-visitor-status-chip-text");
+  const disconnectBtn = document.getElementById("gb-sys03-visitor-disconnect-btn");
+  const startBtn = document.getElementById("gb-sys03-start-batch-send-btn");
+
+  if (demoOption) {
+    demoOption.classList.toggle("is-selected", senderMode === "demo");
+  }
+  if (visitorOption) {
+    visitorOption.classList.toggle("is-selected", senderMode === "visitor_oauth");
+  }
+  if (demoRadio) demoRadio.disabled = _sys03BatchSendInFlight;
+  if (visitorRadio) visitorRadio.disabled = _sys03BatchSendInFlight;
+  if (disconnectBtn) disconnectBtn.disabled = _sys03BatchSendInFlight;
+
+  if (authPanel) {
+    authPanel.hidden = senderMode !== "visitor_oauth";
+  }
+
+  if (senderMode === "visitor_oauth") {
+    if (hasValidSession) {
+      const providerLabel = formatSys03VisitorProviderLabel(session.provider);
+      const emailDisplay =
+        String(session.email_address || session.display_name || "Connected Account").trim();
+      if (chipTextEl) {
+        chipTextEl.textContent = `Sending as: ${emailDisplay} (${providerLabel}) • Browser-Only Session`;
+      }
+      if (disconnectedEl) disconnectedEl.hidden = true;
+      if (connectedEl) connectedEl.hidden = false;
+    } else {
+      if (disconnectedEl) disconnectedEl.hidden = false;
+      if (connectedEl) connectedEl.hidden = true;
+    }
+  }
+
+  if (startBtn) {
+    const blockedByAuth = senderMode === "visitor_oauth" && !hasValidSession;
+    startBtn.disabled = _sys03BatchSendInFlight || blockedByAuth;
+    startBtn.setAttribute("aria-disabled", startBtn.disabled ? "true" : "false");
+    startBtn.title = blockedByAuth
+      ? "Connect your Google (Gmail) or Microsoft (Outlook) account above to start batch sending."
+      : "";
+  }
+}
+window.syncSys03SenderSelectorUI = syncSys03SenderSelectorUI;
+
+function initSys03SenderAccountSelector() {
+  const demoRadio = document.getElementById("gb-sys03-sender-demo");
+  const visitorRadio = document.getElementById("gb-sys03-sender-visitor");
+  const connectGoogleBtn = document.getElementById("gb-sys03-connect-google-btn");
+  const connectMicrosoftBtn = document.getElementById("gb-sys03-connect-microsoft-btn");
+  const disconnectBtn = document.getElementById("gb-sys03-visitor-disconnect-btn");
+
+  const handleModeChange = () => {
+    syncSys03SenderSelectorUI();
+    if (getSys03SelectedSenderMode() === "visitor_oauth") {
+      const cached = getSys03VisitorEmailSession();
+      if (
+        cached &&
+        window.__gbVisitorEmailSession &&
+        typeof window.__gbVisitorEmailSession.verifyStatus === "function"
+      ) {
+        window.__gbVisitorEmailSession.verifyStatus(cached);
+      }
+    }
+  };
+
+  if (demoRadio) {
+    demoRadio.addEventListener("change", handleModeChange);
+  }
+  if (visitorRadio) {
+    visitorRadio.addEventListener("change", handleModeChange);
+  }
+
+  const triggerVisitorOAuth = (provider) => {
+    if (
+      window.__gbVisitorEmailSession &&
+      typeof window.__gbVisitorEmailSession.openOAuthPopup === "function"
+    ) {
+      const opened = window.__gbVisitorEmailSession.openOAuthPopup(provider, {
+        onPopupBlocked: (msg) => setSys03BatchBanner(msg, "error"),
+      });
+      if (opened) {
+        setSys03BatchBanner(
+          `Waiting for ${formatSys03VisitorProviderLabel(provider)} authorization in the popup window...`,
+          "info"
+        );
+      }
+    }
+  };
+
+  if (connectGoogleBtn) {
+    connectGoogleBtn.addEventListener("click", () => triggerVisitorOAuth("gmail"));
+  }
+  if (connectMicrosoftBtn) {
+    connectMicrosoftBtn.addEventListener("click", () => triggerVisitorOAuth("microsoft"));
+  }
+
+  if (disconnectBtn) {
+    disconnectBtn.addEventListener("click", () => {
+      if (
+        window.__gbVisitorEmailSession &&
+        typeof window.__gbVisitorEmailSession.disconnect === "function"
+      ) {
+        window.__gbVisitorEmailSession.disconnect();
+      } else {
+        clearSys03VisitorEmailSession();
+      }
+      syncSys03SenderSelectorUI();
+      setSys03BatchBanner(
+        "Disconnected your browser-only email session. Connect Gmail or Outlook above to send from your own account, or switch back to the GlennBot Demo Email.",
+        "info"
+      );
+    });
+  }
+
+  window.addEventListener("gb:portfolio-email-session-changed", () => {
+    syncSys03SenderSelectorUI();
+    const modal = document.getElementById("gb-sys03-batch-email-modal");
+    if (modal && !modal.hidden && !_sys03BatchSendInFlight) {
+      const session = getSys03VisitorEmailSession();
+      if (getSys03SelectedSenderMode() === "visitor_oauth" && session && session.session_token) {
+        const providerLabel = formatSys03VisitorProviderLabel(session.provider);
+        setSys03BatchBanner(
+          `Connected ${providerLabel} account (${session.email_address || "ready"}) in your browser-only session. Ready to start batch send.`,
+          "done"
+        );
+      }
+    }
+  });
+
+  window.addEventListener("storage", (e) => {
+    if (e && e.key === SYS03_VISITOR_EMAIL_SESSION_KEY) {
+      syncSys03SenderSelectorUI();
+    }
+  });
+
+  syncSys03SenderSelectorUI();
+}
+
 function openSys03SendBatchEmailModal(triggerBtn) {
   if (triggerBtn && typeof triggerBtn.blur === "function") {
     try {
@@ -2931,6 +3137,17 @@ function openSys03SendBatchEmailModal(triggerBtn) {
   }
 
   renderSys03BatchEmailQueueTable();
+  syncSys03SenderSelectorUI();
+  if (getSys03SelectedSenderMode() === "visitor_oauth") {
+    const cachedSession = getSys03VisitorEmailSession();
+    if (
+      cachedSession &&
+      window.__gbVisitorEmailSession &&
+      typeof window.__gbVisitorEmailSession.verifyStatus === "function"
+    ) {
+      window.__gbVisitorEmailSession.verifyStatus(cachedSession);
+    }
+  }
   modal.hidden = false;
   return modal;
 }
@@ -2990,11 +3207,25 @@ async function startSys03BatchEmailSend() {
     return;
   }
 
+  const senderMode = getSys03SelectedSenderMode();
+  const visitorSession =
+    senderMode === "visitor_oauth" ? getSys03VisitorEmailSession() : null;
+
+  if (senderMode === "visitor_oauth" && (!visitorSession || !visitorSession.session_token)) {
+    syncSys03SenderSelectorUI();
+    setSys03BatchBanner(
+      "Please connect your Google (Gmail) or Microsoft (Outlook) account above before starting batch send.",
+      "error"
+    );
+    return;
+  }
+
   _sys03BatchSendInFlight = true;
   const startBtn = document.getElementById("gb-sys03-start-batch-send-btn");
   const startLabel = document.getElementById("gb-sys03-start-batch-send-label");
   if (startBtn) startBtn.disabled = true;
   if (startLabel) startLabel.textContent = "Dispatching Batch Emails...";
+  syncSys03SenderSelectorUI();
 
   // Generate sessionId ONCE at the start of the batch run for deterministic batchRowKeys
   const sessionId = Date.now().toString(36);
@@ -3140,7 +3371,7 @@ async function startSys03BatchEmailSend() {
         await stepAResp.json().catch(() => ({}));
       } catch (_) {}
 
-      // Step B: Send Personalized Email via GlennBot + Update Compose.xlsx (Sheet2) to "Done"
+      // Step B: Send Personalized Email + Update Compose.xlsx (Sheet2) to "Done"
       const stepBRow = {
         A: "Done",
         B: fields.firstName,
@@ -3152,6 +3383,23 @@ async function startSys03BatchEmailSend() {
         H: resolvedBody,
         I: batchRowKey,
       };
+      const stepBPayload = {
+        actionMode: "send_and_mark_done",
+        workbook_id: "Compose.xlsx",
+        sheet_name: "Sheet2",
+        match_column: "I",
+        match_value: batchRowKey,
+        batchRowKey,
+        to: fields.emailAddress,
+        subject: resolvedSubject,
+        body: resolvedBody,
+        row: stepBRow,
+      };
+      if (senderMode === "visitor_oauth" && visitorSession && visitorSession.session_token) {
+        stepBPayload.sender_mode = "visitor_oauth";
+        stepBPayload.visitor_session_token = visitorSession.session_token;
+      }
+
       try {
         const stepBResp = await fetch("/api/glennbot/sys03/batch-step", {
           method: "POST",
@@ -3159,35 +3407,81 @@ async function startSys03BatchEmailSend() {
             "Content-Type": "application/json",
             Accept: "application/json",
           },
-          body: JSON.stringify({
-            actionMode: "send_and_mark_done",
-            workbook_id: "Compose.xlsx",
-            sheet_name: "Sheet2",
-            match_column: "I",
-            match_value: batchRowKey,
-            batchRowKey,
-            to: fields.emailAddress,
-            subject: resolvedSubject,
-            body: resolvedBody,
-            row: stepBRow,
-          }),
+          body: JSON.stringify(stepBPayload),
         });
-        await stepBResp.json().catch(() => ({}));
-      } catch (_) {}
+        const stepBData = await stepBResp.json().catch(() => ({}));
+
+        if (senderMode === "visitor_oauth") {
+          if (
+            stepBResp.status === 401 ||
+            stepBResp.status === 403 ||
+            stepBData.code === "visitor_session_expired"
+          ) {
+            queuedContacts[i].batch_status = "Waiting";
+            saveClientCachedContacts(queuedContacts);
+            renderSys03BatchEmailQueueTable();
+            clearSys03VisitorEmailSession();
+            setSys03BatchBanner(
+              "Your connected email session expired. Batch dispatch stopped without using the demo account — please reconnect Gmail or Outlook above and try again.",
+              "error"
+            );
+            return;
+          }
+
+          if (
+            !stepBResp.ok ||
+            stepBData.status === "error" ||
+            stepBData.email_sent === false
+          ) {
+            queuedContacts[i].batch_status = "Waiting";
+            saveClientCachedContacts(queuedContacts);
+            renderSys03BatchEmailQueueTable();
+            const errDetail = String(
+              stepBData.detail ||
+                stepBData.error ||
+                stepBData.message ||
+                "Failed to send email from your connected account. Batch dispatch stopped."
+            ).trim();
+            setSys03BatchBanner(errDetail, "error");
+            return;
+          }
+        }
+      } catch (_) {
+        if (senderMode === "visitor_oauth") {
+          queuedContacts[i].batch_status = "Waiting";
+          saveClientCachedContacts(queuedContacts);
+          renderSys03BatchEmailQueueTable();
+          setSys03BatchBanner(
+            "Network error while sending from your connected email account. Batch dispatch stopped cleanly — please try again.",
+            "error"
+          );
+          return;
+        }
+      }
 
       queuedContacts[i].batch_status = "Done";
       saveClientCachedContacts(queuedContacts);
       renderSys03BatchEmailQueueTable();
     }
 
-    setSys03BatchBanner(
-      `✓ Batch Email Outreach Complete! All ${queuedContacts.length} personalized email(s) dispatched and marked 'Done' in Compose.xlsx (Sheet2).`,
-      "done"
-    );
+    if (senderMode === "visitor_oauth" && visitorSession) {
+      const providerLabel = formatSys03VisitorProviderLabel(visitorSession.provider);
+      const senderEmail = String(visitorSession.email_address || "").trim();
+      const accountSuffix = senderEmail ? ` (${senderEmail})` : "";
+      setSys03BatchBanner(
+        `✓ Batch Email Outreach Complete! Dispatched ${queuedContacts.length} personalized email(s) from your connected ${providerLabel} account${accountSuffix} and marked 'Done' in Compose.xlsx (Sheet2).`,
+        "done"
+      );
+    } else {
+      setSys03BatchBanner(
+        `✓ Batch Email Outreach Complete! Dispatched ${queuedContacts.length} personalized email(s) from ${SYS03_DEMO_SENDER_EMAIL} and marked 'Done' in Compose.xlsx (Sheet2).`,
+        "done"
+      );
+    }
   } finally {
     _sys03BatchSendInFlight = false;
-    if (startBtn) startBtn.disabled = false;
     if (startLabel) startLabel.textContent = "Start Batch Email Send";
+    syncSys03SenderSelectorUI();
   }
 }
 window.startSys03BatchEmailSend = startSys03BatchEmailSend;
@@ -6254,6 +6548,18 @@ async def capture_paypal_order_and_sync_sheet(payload: PayPalCaptureRequest):
       }
     }
 
+    function notifySessionChanged(sessionObj) {
+      try {
+        window.dispatchEvent(
+          new CustomEvent("gb:portfolio-email-session-changed", {
+            detail: { session: sessionObj || null },
+          })
+        );
+      } catch (_) {
+        // ignore event dispatch errors
+      }
+    }
+
     function saveStoredSession(sessionObj) {
       currentSession = sessionObj;
       try {
@@ -6261,6 +6567,7 @@ async def capture_paypal_order_and_sync_sheet(payload: PayPalCaptureRequest):
       } catch (_) {
         // ignore storage quota errors
       }
+      notifySessionChanged(sessionObj);
     }
 
     function clearStoredSession() {
@@ -6270,6 +6577,7 @@ async def capture_paypal_order_and_sync_sheet(payload: PayPalCaptureRequest):
       } catch (_) {
         // ignore storage errors
       }
+      notifySessionChanged(null);
     }
 
     function showAuthError(msg) {
@@ -6392,7 +6700,7 @@ async def capture_paypal_order_and_sync_sheet(payload: PayPalCaptureRequest):
       }
     }
 
-    function openOAuthPopup(provider) {
+    function openOAuthPopup(provider, options = {}) {
       showAuthError("");
       const normalizedProvider = provider === "microsoft" ? "microsoft" : "gmail";
       const callbackOrigin = window.location.origin;
@@ -6412,17 +6720,52 @@ async def capture_paypal_order_and_sync_sheet(payload: PayPalCaptureRequest):
       const features = `width=${width},height=${height},left=${left},top=${top},menubar=no,toolbar=no,location=yes,status=no,resizable=yes,scrollbars=yes`;
       const popup = window.open(oauthUrl, `GlennBotPortfolioEmailOAuth_${normalizedProvider}`, features);
       if (!popup) {
-        showAuthError(
-          "Your browser blocked the sign-in popup. Please allow popups for this site and try again."
-        );
-        return;
+        const blockedMsg =
+          "Your browser blocked the sign-in popup. Please allow popups for this site and try again.";
+        if (options && typeof options.onPopupBlocked === "function") {
+          options.onPopupBlocked(blockedMsg);
+        } else {
+          showAuthError(blockedMsg);
+        }
+        return false;
       }
       try {
         popup.focus();
       } catch (_) {
         // ignore cross-origin focus restrictions
       }
+      return true;
     }
+
+    function disconnectSession() {
+      const activeSession = currentSession || loadStoredSession();
+      const tokenToRevoke = activeSession ? activeSession.session_token : "";
+      clearStoredSession();
+      renderAuthState();
+      if (tokenToRevoke) {
+        fetch(`${GLENNBOT_EMAIL_API}/disconnect`, {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            Accept: "application/json",
+          },
+          body: JSON.stringify({ session_token: tokenToRevoke }),
+        }).catch(() => {
+          // Local session is already cleared
+        });
+      }
+    }
+
+    window.__gbVisitorEmailSession = {
+      storageKey: SESSION_STORAGE_KEY,
+      apiBase: GLENNBOT_EMAIL_API,
+      load: loadStoredSession,
+      save: saveStoredSession,
+      clear: clearStoredSession,
+      openOAuthPopup,
+      disconnect: disconnectSession,
+      verifyStatus: verifySessionSilently,
+    };
 
     function openPortfolioEmailModal(prefill) {
       lastTriggerEl = document.activeElement;
@@ -6582,37 +6925,29 @@ async def capture_paypal_order_and_sync_sheet(payload: PayPalCaptureRequest):
         };
         saveStoredSession(nextSession);
         renderComposeState(nextSession);
-        if (subjectInput && !subjectInput.value.trim()) {
-          subjectInput.focus();
-        } else if (bodyInput) {
-          bodyInput.focus();
+        if (!modal.hidden) {
+          if (subjectInput && !subjectInput.value.trim()) {
+            subjectInput.focus();
+          } else if (bodyInput) {
+            bodyInput.focus();
+          }
         }
       } else {
         const errMsg = String(
           data.error || data.message || "Sign-in was cancelled or failed. Please try again."
         ).trim();
         renderAuthState(errMsg);
+        const sys03Modal = document.getElementById("gb-sys03-batch-email-modal");
+        if (sys03Modal && !sys03Modal.hidden) {
+          setSys03BatchBanner(errMsg, "error");
+        }
       }
     });
 
     // Disconnect button
     if (disconnectBtn) {
       disconnectBtn.addEventListener("click", () => {
-        const tokenToRevoke = currentSession ? currentSession.session_token : "";
-        clearStoredSession();
-        renderAuthState();
-        if (tokenToRevoke) {
-          fetch(`${GLENNBOT_EMAIL_API}/disconnect`, {
-            method: "POST",
-            headers: {
-              "Content-Type": "application/json",
-              Accept: "application/json",
-            },
-            body: JSON.stringify({ session_token: tokenToRevoke }),
-          }).catch(() => {
-            // Local session is already cleared
-          });
-        }
+        disconnectSession();
       });
     }
 
@@ -6774,6 +7109,7 @@ async def capture_paypal_order_and_sync_sheet(payload: PayPalCaptureRequest):
     initSys02Sys03WorkflowBubbleMenu();
     initClientAcquisitionSections();
     initPortfolioEmailComposerModal();
+    initSys03SenderAccountSelector();
     initFooterApiHealthStatus();
   }
 

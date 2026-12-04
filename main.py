@@ -4734,6 +4734,97 @@ async def _dispatch_glennbot_single_email(
     return False, {}
 
 
+_GLENNBOT_PORTFOLIO_EMAIL_DEFAULT_ORIGIN = "https://glennbot.2.29.196.54.sslip.io"
+_GLENNBOT_LEGACY_RENDER_ORIGIN = "https://glennbotautomations-3wq8.onrender.com"
+
+
+def _resolve_glennbot_portfolio_email_api_base() -> str:
+    """
+    Resolves the trusted server-side GlennBot public portfolio-email API base URL.
+    Honors a custom non-legacy GLENNBOT_BASE_URL when configured, otherwise
+    defaults to the live Hetzner GlennBot origin.
+    """
+    clean_base = str(GLENNBOT_BASE_URL or "").strip().rstrip("/")
+    origin = (
+        clean_base
+        if clean_base and clean_base != _GLENNBOT_LEGACY_RENDER_ORIGIN
+        else _GLENNBOT_PORTFOLIO_EMAIL_DEFAULT_ORIGIN
+    )
+    return f"{origin}/api/public/portfolio-email"
+
+
+async def _dispatch_visitor_oauth_batch_email(
+    visitor_session_token: str,
+    to_email: str,
+    subject: str,
+    body_text: str,
+) -> tuple[int, bool, dict]:
+    """
+    Dispatches a single SYS-03 batch email from the visitor's own connected
+    Google Gmail or Microsoft Outlook account via GlennBot's isolated
+    POST /api/public/portfolio-email/batch-send endpoint.
+
+    Returns (http_status_code, sent_ok, response_dict). Never logs or echoes
+    visitor_session_token and never falls back to the demo Gmail account.
+    """
+    clean_token = str(visitor_session_token or "").strip()
+    clean_to = str(to_email or "").strip()
+    if not clean_token:
+        return 401, False, {
+            "status": "error",
+            "detail": "Visitor email session token is missing or expired.",
+        }
+    if not clean_to:
+        return 400, False, {
+            "status": "error",
+            "detail": "Recipient email address is required.",
+        }
+
+    clean_subject = str(subject or "").strip() or "Automated Outreach from GlennBot Automations"
+    clean_body = str(body_text or "").strip()
+    target_url = f"{_resolve_glennbot_portfolio_email_api_base()}/batch-send"
+
+    payload = {
+        "session_token": clean_token,
+        "to": clean_to,
+        "subject": clean_subject,
+        "body": clean_body,
+    }
+    headers = {
+        "Content-Type": "application/json",
+        "Accept": "application/json",
+    }
+
+    try:
+        async with httpx.AsyncClient(
+            timeout=httpx.Timeout(GLENNBOT_TIMEOUT_SECONDS, connect=10.0),
+            follow_redirects=False,
+        ) as client:
+            resp = await client.post(target_url, headers=headers, json=payload)
+
+        try:
+            data = resp.json()
+            if not isinstance(data, dict):
+                data = {"status": "success" if resp.is_success else "error"}
+        except Exception:
+            data = {"status": "success" if resp.is_success else "error"}
+
+        # Ensure sensitive token is never echoed back
+        data.pop("session_token", None)
+
+        if resp.status_code in (401, 403):
+            return 401, False, data
+        if resp.status_code in (200, 201) and data.get("success") is not False and data.get("status") != "error":
+            return resp.status_code, True, data
+        return resp.status_code, False, data
+    except Exception:
+        return 502, False, {
+            "status": "error",
+            "detail": "Unable to reach the visitor email dispatch service. Please try again.",
+        }
+
+
+
 @app.post("/api/glennbot/sys03/save-custom-message")
 async def glennbot_sys03_save_custom_message(request: Request):
     """
@@ -4948,17 +5039,79 @@ async def glennbot_sys03_batch_step(request: Request):
             status_code=400,
         )
 
+    sender_mode = str(
+        payload.get("sender_mode") or payload.get("senderMode") or "demo"
+    ).strip().lower()
+    visitor_session_token = str(payload.get("visitor_session_token") or "").strip()
+    use_visitor_oauth = bool(visitor_session_token) or sender_mode == "visitor_oauth"
+    effective_sender_mode = "visitor_oauth" if use_visitor_oauth else "demo"
+
     email_sent = False
     email_resp: dict = {}
-    if action_mode == "send_and_mark_done" and email_addr:
-        recipient_display = " ".join(p for p in (first_name, middle_name, last_name) if p).strip()
-        email_sent, email_resp = await _dispatch_glennbot_single_email(
-            session_token=session_token,
-            to_email=email_addr,
-            subject=subject_text,
-            body_text=personalized_msg,
-            recipient_name=recipient_display,
-        )
+    if action_mode == "send_and_mark_done":
+        if use_visitor_oauth:
+            if not visitor_session_token:
+                return JSONResponse(
+                    content={
+                        "status": "error",
+                        "code": "visitor_session_expired",
+                        "sender_mode": "visitor_oauth",
+                        "detail": "Your connected email session expired. Please reconnect Gmail or Outlook and try again.",
+                        "sheet_synced": False,
+                        "email_sent": False,
+                    },
+                    status_code=401,
+                )
+            if email_addr:
+                upstream_status, email_sent, email_resp = await _dispatch_visitor_oauth_batch_email(
+                    visitor_session_token=visitor_session_token,
+                    to_email=email_addr,
+                    subject=subject_text,
+                    body_text=personalized_msg,
+                )
+                if upstream_status in (401, 403):
+                    return JSONResponse(
+                        content={
+                            "status": "error",
+                            "code": "visitor_session_expired",
+                            "sender_mode": "visitor_oauth",
+                            "detail": str(
+                                email_resp.get("detail")
+                                or email_resp.get("error")
+                                or "Your connected email session expired. Please reconnect Gmail or Outlook and try again."
+                            ),
+                            "sheet_synced": False,
+                            "email_sent": False,
+                        },
+                        status_code=401,
+                    )
+                if not email_sent:
+                    err_status = upstream_status if 400 <= upstream_status < 600 else 502
+                    return JSONResponse(
+                        content={
+                            "status": "error",
+                            "code": "visitor_send_failed",
+                            "sender_mode": "visitor_oauth",
+                            "detail": str(
+                                email_resp.get("detail")
+                                or email_resp.get("error")
+                                or email_resp.get("message")
+                                or "Failed to send email from your connected account. Please try again."
+                            ),
+                            "sheet_synced": False,
+                            "email_sent": False,
+                        },
+                        status_code=err_status,
+                    )
+        elif email_addr:
+            recipient_display = " ".join(p for p in (first_name, middle_name, last_name) if p).strip()
+            email_sent, email_resp = await _dispatch_glennbot_single_email(
+                session_token=session_token,
+                to_email=email_addr,
+                subject=subject_text,
+                body_text=personalized_msg,
+                recipient_name=recipient_display,
+            )
 
     sheet2_payload = {
         "workbook_id": "Compose.xlsx",
@@ -4977,6 +5130,7 @@ async def glennbot_sys03_batch_step(request: Request):
         content={
             "status": "success",
             "actionMode": action_mode,
+            "sender_mode": effective_sender_mode,
             "workbook_id": "Compose.xlsx",
             "sheet_name": "Sheet2",
             "match_column": "I",
