@@ -1676,7 +1676,7 @@ test("01. Core Tech Stack updates, client-focused top navbar, and subtle footer 
   const mainJs = fs.readFileSync("static/js/main.js", "utf8");
 
   // 1. Cache-busting versions incremented
-  assert.ok(indexHtml.includes('/static/css/style.css?v=82'));
+  assert.ok(indexHtml.includes('/static/css/style.css?v=83'));
   assert.ok(indexHtml.includes('/static/js/main.js?v=93'));
 
   // 2. Top header/navbar has NO Health Check link and retains client-focused navigation
@@ -1955,6 +1955,10 @@ test("Interactive Send Direct Email modal (#gb-portfolio-email-modal) replaces m
   assert.ok(styleCss.includes(".gb-pe-dialog"));
   assert.ok(styleCss.includes(".gb-pe-oauth-grid"));
   assert.ok(styleCss.includes(".gb-pe-success-card"));
+  assert.ok(styleCss.includes(".gb-pe-success-card[hidden]"));
+  assert.ok(styleCss.includes(".gb-pe-form[hidden]"));
+  assert.ok(styleCss.includes(".gb-pe-prefill-banner[hidden]"));
+  assert.ok(styleCss.includes(".gb-pe-spinner[hidden]"));
   assert.ok(mainJs.includes("gb_portfolio_visitor_email_session_v1"));
   assert.ok(mainJs.includes("GLENNBOT_PORTFOLIO_EMAIL_OAUTH_DONE"));
   assert.ok(mainJs.includes("/api/public/portfolio-email"));
@@ -2068,6 +2072,8 @@ test("SYS-03 Batch Email modal supports dual sender options (GlennBot Demo Email
   // 3. CSS & Frontend JS wiring
   assert.ok(styleCss.includes(".gb-sys03-sender-panel"));
   assert.ok(styleCss.includes(".gb-sys03-status-chip"));
+  assert.ok(styleCss.includes(".gb-sys03-visitor-disconnected[hidden]"));
+  assert.ok(styleCss.includes(".gb-sys03-visitor-connected[hidden]"));
   assert.ok(mainJs.includes("function initSys03SenderAccountSelector()"));
   assert.ok(mainJs.includes("initSys03SenderAccountSelector();"));
   assert.ok(mainJs.includes('stepBPayload.sender_mode = "visitor_oauth"'));

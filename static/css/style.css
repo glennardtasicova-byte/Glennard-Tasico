@@ -9109,6 +9109,20 @@ html.js-scroll-ready .web-card.scroll-reveal.is-visible:hover {
   box-shadow: none !important;
 }
 
+.gb-pe-backdrop[hidden],
+.gb-pe-state-auth[hidden],
+.gb-pe-state-compose[hidden],
+.gb-pe-prefill-banner[hidden],
+.gb-pe-error[hidden],
+.gb-pe-form[hidden],
+.gb-pe-spinner[hidden],
+.gb-pe-success-card[hidden],
+.gb-sys03-visitor-auth-panel[hidden],
+.gb-sys03-visitor-disconnected[hidden],
+.gb-sys03-visitor-connected[hidden] {
+  display: none !important;
+}
+
 @media (max-width: 720px) {
   .gb-sys03-sender-options {
     grid-template-columns: 1fr;
