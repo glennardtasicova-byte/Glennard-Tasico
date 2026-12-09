@@ -312,9 +312,8 @@ templates = Jinja2Templates(directory=TEMPLATES_DIR)
 # ==============================================================================
 # ROUTES
 # ==============================================================================
-@app.api_route("/", methods=["GET", "HEAD"], response_class=HTMLResponse)
-async def index(request: Request):
-    """Serves the main Blank Canvas Portfolio/CV page (templates/index.html)."""
+def _render_portfolio_index(request: Request, upwork_mode: bool = False):
+    """Renders templates/index.html with server-side Upwork-Safe Mode flag."""
     if request.method == "HEAD":
         return HTMLResponse(content="", status_code=200)
 
@@ -324,6 +323,7 @@ async def index(request: Request):
         "glennbot_configured": bool(GLENNBOT_INTERNAL_API_KEY or DASHBOARD_USER_ID),
         "glennbot_base_url": GLENNBOT_BASE_URL,
         "glennbot_api_base_url": GLENNBOT_API_BASE_URL,
+        "upwork_mode": bool(upwork_mode),
     }
     try:
         return templates.TemplateResponse(
@@ -333,6 +333,19 @@ async def index(request: Request):
         )
     except TypeError:
         return templates.TemplateResponse("index.html", context)
+
+
+@app.api_route("/", methods=["GET", "HEAD"], response_class=HTMLResponse)
+async def index(request: Request):
+    """Serves the main Portfolio/CV page (templates/index.html), or Upwork-Safe Mode via ?mode=upwork."""
+    upwork_mode = request.query_params.get("mode", "").strip().lower() == "upwork"
+    return _render_portfolio_index(request, upwork_mode=upwork_mode)
+
+
+@app.api_route("/upwork", methods=["GET", "HEAD"], response_class=HTMLResponse)
+async def upwork_portfolio_index(request: Request):
+    """Serves the Upwork-Safe Mode portfolio page with zero off-platform contact details."""
+    return _render_portfolio_index(request, upwork_mode=True)
 
 
 

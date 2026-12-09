@@ -1676,8 +1676,8 @@ test("01. Core Tech Stack updates, client-focused top navbar, and subtle footer 
   const mainJs = fs.readFileSync("static/js/main.js", "utf8");
 
   // 1. Cache-busting versions incremented
-  assert.ok(indexHtml.includes('/static/css/style.css?v=83'));
-  assert.ok(indexHtml.includes('/static/js/main.js?v=93'));
+  assert.ok(indexHtml.includes('/static/css/style.css?v=84'));
+  assert.ok(indexHtml.includes('/static/js/main.js?v=94'));
 
   // 2. Top header/navbar has NO Health Check link and retains client-focused navigation
   const headerStart = indexHtml.indexOf('<header class="site-header">');
@@ -2089,6 +2089,34 @@ test("SYS-03 Batch Email modal supports dual sender options (GlennBot Demo Email
   assert.ok(mainPy.includes('"code": "visitor_session_expired"'));
   assert.ok(mainPy.includes("status_code=401"));
 });
+
+test("Upwork-Safe Mode (/?mode=upwork and /upwork) omits off-platform contact info server-side while keeping / unchanged", async () => {
+  const fs = await import("node:fs");
+  const mainPy = fs.readFileSync("main.py", "utf8");
+  const indexHtml = fs.readFileSync("templates/index.html", "utf8");
+  const styleCss = fs.readFileSync("static/css/style.css", "utf8");
+  const mainJs = fs.readFileSync("static/js/main.js", "utf8");
+
+  // 1. Backend routes & template context
+  assert.ok(mainPy.includes("def _render_portfolio_index(request: Request, upwork_mode: bool = False):"));
+  assert.ok(mainPy.includes('request.query_params.get("mode", "").strip().lower() == "upwork"'));
+  assert.ok(mainPy.includes('@app.api_route("/upwork", methods=["GET", "HEAD"], response_class=HTMLResponse)'));
+  assert.ok(mainPy.includes('"upwork_mode": bool(upwork_mode)'));
+
+  // 2. Template exposes window.__UPWORK_MODE__ and contains Upwork-Only CTA Card & Upwork copy
+  assert.ok(indexHtml.includes("window.__UPWORK_MODE__ = {{ 'true' if upwork_mode else 'false' }};"));
+  assert.ok(indexHtml.includes("Hire Me on Upwork"));
+  assert.ok(indexHtml.includes('id="upwork-only-cta-card"'));
+  assert.ok(indexHtml.includes("Message or Invite Me on Upwork"));
+  assert.ok(indexHtml.includes("Direct Upwork Messages &amp; scheduled calls"));
+  assert.ok(indexHtml.includes("For hiring inquiries, please message me directly on"));
+
+  // 3. CSS & JS guard
+  assert.ok(styleCss.includes(".upwork-only-cta-card"));
+  assert.ok(styleCss.includes(".btn-upwork-primary-cta"));
+  assert.ok(mainJs.includes("if (window.__UPWORK_MODE__ === true) return;"));
+});
+
 
 
 

@@ -6518,7 +6518,9 @@ async def capture_paypal_order_and_sync_sheet(payload: PayPalCaptureRequest):
     const sendAnotherBtn = document.getElementById("gb-pe-send-another-btn");
     const closeSuccessBtn = document.getElementById("gb-pe-close-success-btn");
 
-    if (!modal || !stateAuth || !stateCompose || !composeForm) return;
+    const hasPortfolioEmailModalDom = Boolean(
+      !window.__UPWORK_MODE__ && modal && stateAuth && stateCompose && composeForm
+    );
 
     let currentSession = null;
     let activeMeta = { senderName: "", projectType: "" };
@@ -6618,6 +6620,7 @@ async def capture_paypal_order_and_sync_sheet(payload: PayPalCaptureRequest):
     }
 
     function renderAuthState(errorMsg = "") {
+      if (!stateAuth || !stateCompose || !composeForm) return;
       stateAuth.hidden = false;
       stateCompose.hidden = true;
       if (stateSuccess) stateSuccess.hidden = true;
@@ -6628,6 +6631,7 @@ async def capture_paypal_order_and_sync_sheet(payload: PayPalCaptureRequest):
     }
 
     function renderComposeState(sessionObj) {
+      if (!stateAuth || !stateCompose || !composeForm) return;
       if (!sessionObj || !sessionObj.session_token) {
         renderAuthState();
         return;
@@ -6690,7 +6694,7 @@ async def capture_paypal_order_and_sync_sheet(payload: PayPalCaptureRequest):
               expires_at: data.expires_at || sessionObj.expires_at || "",
             };
             saveStoredSession(refreshed);
-            if (!modal.hidden && !stateCompose.hidden) {
+            if (modal && stateCompose && !modal.hidden && !stateCompose.hidden) {
               renderComposeState(refreshed);
             }
           }
@@ -6768,6 +6772,10 @@ async def capture_paypal_order_and_sync_sheet(payload: PayPalCaptureRequest):
     };
 
     function openPortfolioEmailModal(prefill) {
+      if (window.__UPWORK_MODE__ === true) return;
+      if (!hasPortfolioEmailModalDom || !modal || !stateAuth || !stateCompose || !composeForm) {
+        return;
+      }
       lastTriggerEl = document.activeElement;
       showAuthError("");
       showSendError("");
@@ -6813,6 +6821,7 @@ async def capture_paypal_order_and_sync_sheet(payload: PayPalCaptureRequest):
     }
 
     function closePortfolioEmailModal() {
+      if (!modal) return;
       modal.hidden = true;
       document.body.classList.remove("modal-open");
       if (lastTriggerEl && typeof lastTriggerEl.focus === "function") {
@@ -6826,6 +6835,48 @@ async def capture_paypal_order_and_sync_sheet(payload: PayPalCaptureRequest):
 
     window.openPortfolioEmailModal = openPortfolioEmailModal;
     window.closePortfolioEmailModal = closePortfolioEmailModal;
+
+    // OAuth Popup postMessage listener (always active so SYS-03 Option B works in all modes)
+    window.addEventListener("message", (event) => {
+      if (!allowedOrigins.has(event.origin)) return;
+      const data = event.data;
+      if (!data || typeof data !== "object") return;
+      if (data.type !== "GLENNBOT_PORTFOLIO_EMAIL_OAUTH_DONE") return;
+
+      const status = String(data.status || "").trim().toLowerCase();
+      if (status === "success" && data.session_token) {
+        const nextSession = {
+          session_token: String(data.session_token),
+          provider:
+            String(data.provider || "").trim().toLowerCase() === "microsoft"
+              ? "microsoft"
+              : "gmail",
+          email_address: String(data.email_address || "").trim(),
+          display_name: String(data.display_name || "").trim(),
+          expires_at: data.expires_at ? String(data.expires_at) : "",
+        };
+        saveStoredSession(nextSession);
+        renderComposeState(nextSession);
+        if (modal && !modal.hidden) {
+          if (subjectInput && !subjectInput.value.trim()) {
+            subjectInput.focus();
+          } else if (bodyInput) {
+            bodyInput.focus();
+          }
+        }
+      } else {
+        const errMsg = String(
+          data.error || data.message || "Sign-in was cancelled or failed. Please try again."
+        ).trim();
+        renderAuthState(errMsg);
+        const sys03Modal = document.getElementById("gb-sys03-batch-email-modal");
+        if (sys03Modal && !sys03Modal.hidden) {
+          setSys03BatchBanner(errMsg, "error");
+        }
+      }
+    });
+
+    if (!hasPortfolioEmailModalDom) return;
 
     // Wire Hero & Section 06 Direct Contact triggers
     const directTriggers = document.querySelectorAll("[data-portfolio-email-trigger]");
@@ -6903,46 +6954,6 @@ async def capture_paypal_order_and_sync_sheet(payload: PayPalCaptureRequest):
         }, 2200);
       });
     }
-
-    // OAuth Popup postMessage listener
-    window.addEventListener("message", (event) => {
-      if (!allowedOrigins.has(event.origin)) return;
-      const data = event.data;
-      if (!data || typeof data !== "object") return;
-      if (data.type !== "GLENNBOT_PORTFOLIO_EMAIL_OAUTH_DONE") return;
-
-      const status = String(data.status || "").trim().toLowerCase();
-      if (status === "success" && data.session_token) {
-        const nextSession = {
-          session_token: String(data.session_token),
-          provider:
-            String(data.provider || "").trim().toLowerCase() === "microsoft"
-              ? "microsoft"
-              : "gmail",
-          email_address: String(data.email_address || "").trim(),
-          display_name: String(data.display_name || "").trim(),
-          expires_at: data.expires_at ? String(data.expires_at) : "",
-        };
-        saveStoredSession(nextSession);
-        renderComposeState(nextSession);
-        if (!modal.hidden) {
-          if (subjectInput && !subjectInput.value.trim()) {
-            subjectInput.focus();
-          } else if (bodyInput) {
-            bodyInput.focus();
-          }
-        }
-      } else {
-        const errMsg = String(
-          data.error || data.message || "Sign-in was cancelled or failed. Please try again."
-        ).trim();
-        renderAuthState(errMsg);
-        const sys03Modal = document.getElementById("gb-sys03-batch-email-modal");
-        if (sys03Modal && !sys03Modal.hidden) {
-          setSys03BatchBanner(errMsg, "error");
-        }
-      }
-    });
 
     // Disconnect button
     if (disconnectBtn) {
