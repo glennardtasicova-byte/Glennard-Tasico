@@ -2117,9 +2117,27 @@ test("Upwork-Safe Mode (/?mode=upwork and /upwork) omits off-platform contact in
   assert.ok(mainJs.includes("if (window.__UPWORK_MODE__ === true) return;"));
 });
 
+test("SYS-01 upload reliability: 120s schedule proxy timeout, 504 on failed non-GET proxy calls, and Close Window upload guard", async () => {
+  const fs = await import("node:fs");
+  const mainPy = fs.readFileSync("main.py", "utf8");
 
+  // 1. 120s timeout for /api/schedule and /api/schedule/*
+  assert.ok(mainPy.includes('elif clean_path == "schedule" or clean_path.startswith("schedule/"):'));
+  assert.ok(mainPy.includes("req_timeout = 120.0"));
 
+  // 2. Non-GET proxy failures return HTTP 504 instead of fake 200 success
+  assert.ok(mainPy.includes("except Exception as exc:"));
+  assert.ok(mainPy.includes('if method_upper in ("POST", "PUT", "PATCH", "DELETE"):'));
+  assert.ok(mainPy.includes('f"Upstream GlennBot request failed or timed out: {exc}"'));
+  assert.ok(mainPy.includes("status_code=504"));
 
-
-
-
+  // 3. Close Window button guard during active local uploads in /glennbot-popout
+  assert.ok(mainPy.includes("function _installPopoutCloseUploadGuard()"));
+  assert.ok(mainPy.includes("typeof window.hasActiveLocalUploads==='function'"));
+  assert.ok(
+    mainPy.includes(
+      "Local media upload is still in progress \\\\u2014 please wait until the progress bar reaches 100% before closing this window."
+    )
+  );
+  assert.ok(mainPy.includes("gb-upload-close-guard-toast"));
+});

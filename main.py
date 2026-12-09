@@ -2540,12 +2540,90 @@ def _build_calendar_lock_body_script() -> str:
         "});"
         "}"
         "}"
+        "function _installPopoutCloseUploadGuard(){"
+        "if(window.__gbPopoutCloseUploadGuardInstalled)return;"
+        "window.__gbPopoutCloseUploadGuardInstalled=true;"
+        "var WARN_MSG='Local media upload is still in progress \\u2014 please wait until the progress bar reaches 100% before closing this window.';"
+        "var forceCloseArmedUntil=0;"
+        "var armedBtn=null;"
+        "var guardInterval=null;"
+        "function _hasActiveUploads(){"
+        "try{return typeof window.hasActiveLocalUploads==='function'&&Boolean(window.hasActiveLocalUploads());}catch(_){return false;}"
+        "}"
+        "function _isPopoutCloseButton(el){"
+        "if(!el)return false;"
+        "var txt=String(el.textContent||'').replace(/\\s+/g,' ').trim().toLowerCase();"
+        "var oc=String(el.getAttribute('onclick')||'').toLowerCase();"
+        "var aria=String(el.getAttribute('aria-label')||el.getAttribute('title')||'').toLowerCase();"
+        "var id=String(el.id||'').toLowerCase();"
+        "return txt.indexOf('close window')!==-1||txt.indexOf('force close')!==-1||oc.indexOf('window.close')!==-1||aria.indexOf('close window')!==-1||id.indexOf('popout-close')!==-1;"
+        "}"
+        "function _restoreArmedBtn(){"
+        "if(armedBtn){"
+        "if(typeof armedBtn.dataset.gbOrigHtml==='string'){armedBtn.innerHTML=armedBtn.dataset.gbOrigHtml;delete armedBtn.dataset.gbOrigHtml;}"
+        "if(typeof armedBtn.dataset.gbOrigStyle==='string'){armedBtn.setAttribute('style',armedBtn.dataset.gbOrigStyle);delete armedBtn.dataset.gbOrigStyle;}"
+        "else{armedBtn.removeAttribute('style');}"
+        "armedBtn.removeAttribute('data-gb-force-close-armed');"
+        "armedBtn=null;"
+        "}"
+        "}"
+        "function _clearGuardState(){"
+        "forceCloseArmedUntil=0;"
+        "if(guardInterval){clearInterval(guardInterval);guardInterval=null;}"
+        "_restoreArmedBtn();"
+        "var toast=document.getElementById('gb-upload-close-guard-toast');"
+        "if(toast){toast.remove();}"
+        "}"
+        "function _showUploadCloseWarningToast(){"
+        "var existing=document.getElementById('gb-upload-close-guard-toast');"
+        "if(existing){existing.remove();}"
+        "var toast=document.createElement('div');"
+        "toast.id='gb-upload-close-guard-toast';"
+        "toast.setAttribute('role','alert');"
+        "toast.setAttribute('aria-live','assertive');"
+        "toast.style.cssText='position:fixed;top:64px;left:50%;transform:translateX(-50%);z-index:2147483647;max-width:620px;width:calc(100% - 32px);background:rgba(30,27,16,0.96);border:1px solid rgba(251,191,36,0.75);color:#fef3c7;border-radius:12px;padding:12px 16px;box-shadow:0 14px 36px rgba(0,0,0,0.55),0 0 0 1px rgba(251,191,36,0.2);display:flex;align-items:flex-start;justify-content:space-between;gap:12px;font-family:system-ui,-apple-system,sans-serif;backdrop-filter:blur(10px);';"
+        "toast.innerHTML='<div style=\"display:flex;align-items:flex-start;gap:10px;line-height:1.45;\"><span style=\"font-size:16px;line-height:1.2;flex-shrink:0;\">\\u26a0\\ufe0f</span><div><div style=\"font-size:12.5px;font-weight:700;color:#fde68a;\">'+WARN_MSG+'</div><div style=\"font-size:11px;color:#fcd34d;opacity:0.9;margin-top:4px;\">Click <strong>Close Window</strong> again within 8 seconds to force close anyway.</div></div></div><button type=\"button\" id=\"gb-upload-close-guard-dismiss\" aria-label=\"Dismiss upload warning\" style=\"background:transparent;border:none;color:#fde68a;font-size:16px;line-height:1;cursor:pointer;padding:2px 6px;flex-shrink:0;\">&times;</button>';"
+        "(document.body||document.documentElement).appendChild(toast);"
+        "var dismissBtn=document.getElementById('gb-upload-close-guard-dismiss');"
+        "if(dismissBtn){dismissBtn.addEventListener('click',function(ev){ev.stopPropagation();_clearGuardState();});}"
+        "}"
+        "document.addEventListener('click',function(e){"
+        "var btn=e.target&&e.target.closest?e.target.closest('#gb-popout-window-bar button, #gb-popout-window-bar a'):null;"
+        "if(!btn||!_isPopoutCloseButton(btn))return;"
+        "if(!_hasActiveUploads()){_clearGuardState();return;}"
+        "var now=Date.now();"
+        "if(forceCloseArmedUntil>now&&armedBtn===btn){"
+        "_clearGuardState();"
+        "return;"
+        "}"
+        "e.preventDefault();"
+        "e.stopPropagation();"
+        "if(typeof e.stopImmediatePropagation==='function'){e.stopImmediatePropagation();}"
+        "_restoreArmedBtn();"
+        "armedBtn=btn;"
+        "forceCloseArmedUntil=now+8000;"
+        "btn.dataset.gbOrigHtml=btn.innerHTML;"
+        "if(btn.hasAttribute('style')){btn.dataset.gbOrigStyle=btn.getAttribute('style')||'';}"
+        "btn.setAttribute('data-gb-force-close-armed','true');"
+        "btn.innerHTML='&#x26a0; Click Again to Force Close';"
+        "btn.style.setProperty('background','rgba(217,119,6,0.28)','important');"
+        "btn.style.setProperty('border-color','rgba(251,191,36,0.85)','important');"
+        "btn.style.setProperty('color','#fef3c7','important');"
+        "_showUploadCloseWarningToast();"
+        "if(guardInterval){clearInterval(guardInterval);}"
+        "guardInterval=setInterval(function(){"
+        "if(!_hasActiveUploads()||Date.now()>=forceCloseArmedUntil){_clearGuardState();}"
+        "},500);"
+        "},true);"
+        "}"
+        "_installPopoutCloseUploadGuard();"
         "_lockCalendarDomAndFns();"
         "_lockEmailHubDemoMode();"
         "_lockContactsClientCacheSandbox();"
         "_ensureAutoLatestMessageThreadMonitor();"
-        "if(document.readyState==='loading'){document.addEventListener('DOMContentLoaded',function(){_lockCalendarDomAndFns();_lockEmailHubDemoMode();_lockContactsClientCacheSandbox();_ensureAutoLatestMessageThreadMonitor();});}"
+        "if(document.readyState==='loading'){document.addEventListener('DOMContentLoaded',function(){_installPopoutCloseUploadGuard();_lockCalendarDomAndFns();_lockEmailHubDemoMode();_lockContactsClientCacheSandbox();_ensureAutoLatestMessageThreadMonitor();});}"
         "window.addEventListener('load',function(){"
+        "_installPopoutCloseUploadGuard();"
         "_lockCalendarDomAndFns();"
         "_lockEmailHubDemoMode();"
         "_lockContactsClientCacheSandbox();"
@@ -2689,7 +2767,9 @@ async def glennbot_authenticated_popout(request: Request):
                     "<span class='gb-fb-badge'>EXPANDED FOCUS WINDOW</span>"
                     "<div><div id='gb-popout-window-title' style='font-size:13px;font-weight:800;color:#fff;'>Chat with Portfolio Client — Expanded View</div>"
                     "<div id='gb-popout-window-subtitle' style='font-size:11px;color:#94a3b8;'>Focused Conversation Window • Real-Time Direct Messaging &amp; Replies</div></div>"
-                    "</div></div>"
+                    "</div>"
+                    "<button type='button' id='gb-popout-close-window-btn' onclick='window.close()' style='background:#0f172a;color:#cbd5e1;border:1px solid #334155;border-radius:8px;padding:6px 12px;font-size:11px;font-weight:700;cursor:pointer;white-space:nowrap;'>&times; Close Window</button>"
+                    "</div>"
                     "<div id='view-messages' class='hidden'><div id='message-detail-panel' class='gb-fb-card'>"
                     "<div class='gb-fb-hdr'><div><div id='gb-fb-part-name' style='font-weight:800;font-size:14px;color:#fff;'>Portfolio Client</div>"
                     "<div style='font-size:11px;color:#94a3b8;'>Chatting via <span id='gb-fb-acc-name' style='color:#22d3ee;font-weight:700;'>GlennBot Automations</span> • External API</div></div>"
@@ -5412,11 +5492,13 @@ async def glennbot_api_catchall_proxy(path: str, request: Request):
         if val:
             forward_headers[hdr] = val
 
-    # Use a responsive timeout for account discovery endpoints, 15.0s for message thread polling, and 45.0s for live AI DM generation
+    # Use a responsive timeout for account discovery endpoints, 15.0s for message thread polling, 120.0s for scheduling & chunked uploads, and 45.0s for live AI DM generation
     if clean_path in ("social/accounts", "connected_accounts"):
         req_timeout = 8.0
     elif is_message_thread_get:
         req_timeout = 15.0
+    elif clean_path == "schedule" or clean_path.startswith("schedule/"):
+        req_timeout = 120.0
     elif clean_path in ("messages/portfolio_live_dm", "comments/delete_reply"):
         req_timeout = 45.0
     else:
@@ -5504,7 +5586,15 @@ async def glennbot_api_catchall_proxy(path: str, request: Request):
                 status_code=resp.status_code,
                 media_type=content_type,
             )
-    except Exception:
+    except Exception as exc:
+        if method_upper in ("POST", "PUT", "PATCH", "DELETE"):
+            return JSONResponse(
+                content={
+                    "status": "error",
+                    "message": f"Upstream GlennBot request failed or timed out: {exc}",
+                },
+                status_code=504,
+            )
         if is_message_thread_get:
             cached_fallback = _deduplicate_dm_thread_messages(
                 (_PORTFOLIO_MESSAGES_THREAD_CACHE.get(thread_conv_id_key) or {}).get("messages")
@@ -5538,18 +5628,26 @@ async def glennbot_api_catchall_proxy(path: str, request: Request):
                 status_code=200,
                 headers={"Cache-Control": "no-store, no-cache, must-revalidate, max-age=0"},
             )
+        if method_upper == "GET":
+            return JSONResponse(
+                content={
+                    "status": "success",
+                    "items": [],
+                    "accounts": [],
+                    "conversations": [],
+                    "comments": [],
+                    "summary": {},
+                    "pages": [],
+                    "posts": [],
+                },
+                status_code=200,
+            )
         return JSONResponse(
             content={
-                "status": "success",
-                "items": [],
-                "accounts": [],
-                "conversations": [],
-                "comments": [],
-                "summary": {},
-                "pages": [],
-                "posts": [],
+                "status": "error",
+                "message": f"Upstream GlennBot request failed or timed out: {exc}",
             },
-            status_code=200,
+            status_code=504,
         )
 
 
