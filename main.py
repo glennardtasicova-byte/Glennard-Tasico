@@ -4690,143 +4690,6 @@ def _is_valid_sys03_sheet2_crm_row(row_dict: dict) -> bool:
     return True
 
 
-async def _sync_glennbot_compose_spreadsheet(
-    session_token: str,
-    sheet_payload: dict,
-) -> tuple[bool, dict]:
-    """
-    Appends or updates a row in GlennBot's Compose.xlsx via
-    POST {GLENNBOT_API_BASE_URL}/spreadsheets/append-row (with fallback to
-    POST {GLENNBOT_BASE_URL}/api/spreadsheets/append-row).
-    """
-    if not session_token:
-        session_token = await get_glennbot_auto_session_token()
-    candidate_urls = [
-        f"{GLENNBOT_API_BASE_URL}/spreadsheets/append-row",
-        f"{GLENNBOT_BASE_URL}/api/v1/spreadsheets/append-row",
-        f"{GLENNBOT_BASE_URL}/api/spreadsheets/append-row",
-    ]
-    seen_urls: set[str] = set()
-    headers = {
-        **get_glennbot_headers(session_token),
-        "Content-Type": "application/json",
-        "Accept": "application/json",
-    }
-    last_resp_data: dict = {}
-    for target_url in candidate_urls:
-        if target_url in seen_urls:
-            continue
-        seen_urls.add(target_url)
-        try:
-            async with httpx.AsyncClient(timeout=15.0, follow_redirects=True) as client:
-                resp = await client.post(
-                    target_url,
-                    headers=headers,
-                    cookies={"gb_auth_session": session_token},
-                    json=sheet_payload,
-                )
-                if resp.status_code == 401:
-                    session_token = await get_glennbot_auto_session_token(force_refresh=True)
-                    headers = {
-                        **get_glennbot_headers(session_token),
-                        "Content-Type": "application/json",
-                        "Accept": "application/json",
-                    }
-                    resp = await client.post(
-                        target_url,
-                        headers=headers,
-                        cookies={"gb_auth_session": session_token},
-                        json=sheet_payload,
-                    )
-                if resp.status_code in (200, 201):
-                    try:
-                        data = resp.json()
-                        if isinstance(data, dict):
-                            last_resp_data = data
-                    except Exception:
-                        pass
-                    return True, last_resp_data
-        except Exception:
-            continue
-    return False, last_resp_data
-
-
-async def _dispatch_glennbot_single_email(
-    session_token: str,
-    to_email: str,
-    subject: str,
-    body_text: str,
-    recipient_name: str = "",
-) -> tuple[bool, dict]:
-    """
-    Sends a personalized outreach email via GlennBot's Composio Gmail OAuth
-    endpoint: POST {GLENNBOT_BASE_URL}/api/email/send (with fallback to
-    POST {GLENNBOT_API_BASE_URL}/email/send).
-    """
-    clean_to = str(to_email or "").strip()
-    if not clean_to:
-        return False, {"error": "Missing recipient email address"}
-
-    if not session_token:
-        session_token = await get_glennbot_auto_session_token()
-
-    email_payload = {
-        "to": clean_to,
-        "to_email": clean_to,
-        "recipient": clean_to,
-        "recipient_name": str(recipient_name or "").strip(),
-        "subject": str(subject or "Quick question").strip() or "Quick question",
-        "body": str(body_text or "").strip(),
-        "message": str(body_text or "").strip(),
-        "text": str(body_text or "").strip(),
-        "platform": "gmail",
-    }
-    candidate_urls = [
-        f"{GLENNBOT_BASE_URL}/api/email/send",
-        f"{GLENNBOT_API_BASE_URL}/email/send",
-    ]
-    seen_urls: set[str] = set()
-    headers = {
-        **get_glennbot_headers(session_token),
-        "Content-Type": "application/json",
-        "Accept": "application/json",
-    }
-    for target_url in candidate_urls:
-        if target_url in seen_urls:
-            continue
-        seen_urls.add(target_url)
-        try:
-            async with httpx.AsyncClient(timeout=20.0, follow_redirects=True) as client:
-                resp = await client.post(
-                    target_url,
-                    headers=headers,
-                    cookies={"gb_auth_session": session_token},
-                    json=email_payload,
-                )
-                if resp.status_code == 401:
-                    session_token = await get_glennbot_auto_session_token(force_refresh=True)
-                    headers = {
-                        **get_glennbot_headers(session_token),
-                        "Content-Type": "application/json",
-                        "Accept": "application/json",
-                    }
-                    resp = await client.post(
-                        target_url,
-                        headers=headers,
-                        cookies={"gb_auth_session": session_token},
-                        json=email_payload,
-                    )
-                if resp.status_code in (200, 201):
-                    try:
-                        data = resp.json()
-                    except Exception:
-                        data = {"status": "success"}
-                    return True, data if isinstance(data, dict) else {"status": "success"}
-        except Exception:
-            continue
-    return False, {}
-
-
 _GLENNBOT_PORTFOLIO_EMAIL_DEFAULT_ORIGIN = "https://glennbot.2.29.196.54.sslip.io"
 _GLENNBOT_LEGACY_RENDER_ORIGIN = "https://glennbotautomations-3wq8.onrender.com"
 
@@ -4846,84 +4709,172 @@ def _resolve_glennbot_portfolio_email_api_base() -> str:
     return f"{origin}/api/public/portfolio-email"
 
 
-async def _dispatch_visitor_oauth_batch_email(
-    visitor_session_token: str,
-    to_email: str,
-    subject: str,
-    body_text: str,
-) -> tuple[int, bool, dict]:
+_SYS03_INACTIVE_DEFAULT_MESSAGE = (
+    "No active Batch Email (email.batch) JSON workflow in GlennBot Automations Modal or n8n. Nothing was executed."
+)
+
+
+async def _trigger_glennbot_email_batch_event(
+    session_token: str,
+    body_payload: dict,
+) -> tuple[int, dict]:
     """
-    Dispatches a single SYS-03 batch email from the visitor's own connected
-    Google Gmail or Microsoft Outlook account via GlennBot's isolated
-    POST /api/public/portfolio-email/batch-send endpoint.
-
-    Returns (http_status_code, sent_ok, response_dict). Never logs or echoes
-    visitor_session_token and never falls back to the demo Gmail account.
+    Pure JSON-driven SYS-03 dispatcher: emits an `email.batch` event strictly to
+    POST {GLENNBOT_BASE_URL}/api/automations/workflows/execute with authenticated
+    GlennBot headers (including X-API-Key when configured) and gb_auth_session cookie.
+    Retries once on 401/403 with force_refresh=True.
     """
-    clean_token = str(visitor_session_token or "").strip()
-    clean_to = str(to_email or "").strip()
-    if not clean_token:
-        return 401, False, {
-            "status": "error",
-            "detail": "Visitor email session token is missing or expired.",
-        }
-    if not clean_to:
-        return 400, False, {
-            "status": "error",
-            "detail": "Recipient email address is required.",
-        }
+    if not session_token:
+        session_token = await get_glennbot_auto_session_token()
 
-    clean_subject = str(subject or "").strip() or "Automated Outreach from GlennBot Automations"
-    clean_body = str(body_text or "").strip()
-    target_url = f"{_resolve_glennbot_portfolio_email_api_base()}/batch-send"
-
-    payload = {
-        "session_token": clean_token,
-        "to": clean_to,
-        "subject": clean_subject,
-        "body": clean_body,
-    }
-    headers = {
-        "Content-Type": "application/json",
-        "Accept": "application/json",
-    }
+    target_url = f"{GLENNBOT_BASE_URL}/api/automations/workflows/execute"
+    headers = get_glennbot_headers(session_token)
 
     try:
         async with httpx.AsyncClient(
-            timeout=httpx.Timeout(GLENNBOT_TIMEOUT_SECONDS, connect=10.0),
-            follow_redirects=False,
+            timeout=httpx.Timeout(60.0, connect=10.0),
+            follow_redirects=True,
         ) as client:
-            resp = await client.post(target_url, headers=headers, json=payload)
+            resp = await client.post(
+                target_url,
+                headers=headers,
+                cookies={"gb_auth_session": session_token},
+                json=body_payload,
+            )
+            if resp.status_code in (401, 403):
+                session_token = await get_glennbot_auto_session_token(force_refresh=True)
+                headers = get_glennbot_headers(session_token)
+                resp = await client.post(
+                    target_url,
+                    headers=headers,
+                    cookies={"gb_auth_session": session_token},
+                    json=body_payload,
+                )
 
         try:
-            data = resp.json()
-            if not isinstance(data, dict):
-                data = {"status": "success" if resp.is_success else "error"}
+            gb_data = resp.json()
+            if not isinstance(gb_data, dict):
+                gb_data = {"status": "success" if resp.is_success else "error"}
         except Exception:
-            data = {"status": "success" if resp.is_success else "error"}
+            gb_data = {"status": "success" if resp.is_success else "error"}
 
-        # Ensure sensitive token is never echoed back
-        data.pop("session_token", None)
-
-        if resp.status_code in (401, 403):
-            return 401, False, data
-        if resp.status_code in (200, 201) and data.get("success") is not False and data.get("status") != "error":
-            return resp.status_code, True, data
-        return resp.status_code, False, data
-    except Exception:
-        return 502, False, {
+        # Never echo visitor tokens back in responses
+        gb_data.pop("session_token", None)
+        gb_data.pop("visitor_session_token", None)
+        gb_data.pop("visitorSessionToken", None)
+        return resp.status_code, gb_data
+    except Exception as exc:
+        return 502, {
             "status": "error",
-            "detail": "Unable to reach the visitor email dispatch service. Please try again.",
+            "message": f"Unable to reach GlennBot automation engine: {exc}",
         }
 
+
+def _evaluate_email_batch_upstream_response(
+    http_status: int,
+    gb_data: dict,
+    effective_sender_mode: str = "demo",
+) -> tuple[bool, JSONResponse | None]:
+    """
+    Inspects the response from GlennBot /api/automations/workflows/execute.
+    Returns (True, None) ONLY when GlennBot returned HTTP 2xx and status == 'success'.
+    Otherwise returns (False, error_JSONResponse) with strict 409 paused/inactive or
+    401 visitor_session_expired handling.
+    """
+    safe_data = gb_data if isinstance(gb_data, dict) else {}
+    gb_status = str(safe_data.get("status") or "").strip().lower()
+    dispatched_to_n8n = bool(safe_data.get("dispatched_to_n8n"))
+    skipped_canvas_paused = bool(safe_data.get("skipped_canvas_paused"))
+
+    # 1. Strict Paused / Deleted Workflow Handling -> HTTP 409
+    if gb_status in ("paused", "inactive") or (
+        skipped_canvas_paused and not dispatched_to_n8n
+    ):
+        return False, JSONResponse(
+            content={
+                "status": "inactive",
+                "code": "automation_inactive",
+                "sheet_synced": False,
+                "email_sent": False,
+                "dispatched_to_n8n": False,
+                "message": str(
+                    safe_data.get("message") or _SYS03_INACTIVE_DEFAULT_MESSAGE
+                ).strip(),
+            },
+            status_code=409,
+        )
+
+    # 2. Preserve 401 visitor_session_expired handling on 401/403 or visitor OAuth error
+    err_code = str(safe_data.get("code") or "").strip().lower()
+    err_detail = str(
+        safe_data.get("detail")
+        or safe_data.get("error")
+        or safe_data.get("message")
+        or ""
+    ).strip()
+    is_visitor_auth_error = (
+        err_code == "visitor_session_expired"
+        or (
+            effective_sender_mode == "visitor_oauth"
+            and (
+                http_status in (401, 403)
+                or "visitor_session_expired" in err_detail.lower()
+                or "session expired" in err_detail.lower()
+                or "invalid session" in err_detail.lower()
+                or "unauthorized" in err_detail.lower()
+            )
+        )
+    )
+    if is_visitor_auth_error:
+        msg = (
+            err_detail
+            or "Your connected email session expired. Please reconnect Gmail or Outlook and try again."
+        )
+        return False, JSONResponse(
+            content={
+                "status": "error",
+                "code": "visitor_session_expired",
+                "sender_mode": effective_sender_mode,
+                "detail": msg,
+                "message": msg,
+                "sheet_synced": False,
+                "email_sent": False,
+                "dispatched_to_n8n": False,
+            },
+            status_code=401,
+        )
+
+    # 3. Succeed ONLY when GlennBot returned 2xx AND status == "success"
+    if 200 <= http_status < 300 and gb_status == "success":
+        return True, None
+
+    err_status = http_status if 400 <= http_status < 600 else 502
+    fallback_msg = (
+        err_detail
+        or "GlennBot Batch Email workflow execution failed. Nothing was executed."
+    )
+    return False, JSONResponse(
+        content={
+            "status": "error",
+            "code": str(safe_data.get("code") or "workflow_execution_failed"),
+            "sender_mode": effective_sender_mode,
+            "detail": fallback_msg,
+            "message": fallback_msg,
+            "sheet_synced": False,
+            "email_sent": False,
+            "dispatched_to_n8n": False,
+            "upstream": safe_data,
+        },
+        status_code=err_status,
+    )
 
 
 @app.post("/api/glennbot/sys03/save-custom-message")
 async def glennbot_sys03_save_custom_message(request: Request):
     """
-    Appends the client's composed custom outreach message template to
-    Compose.xlsx -> Sheet1 -> Column A in the GlennBot Dashboard while keeping
-    the client's active session copy isolated in browser localStorage.
+    Pure JSON-driven SYS-03 Save Custom Message route: emits an `email.batch`
+    event (actionMode='save_custom_message') strictly to GlennBot's
+    /api/automations/workflows/execute endpoint. Never writes to Compose.xlsx directly.
     """
     session_token = await get_glennbot_auto_session_token()
     try:
@@ -4943,20 +4894,31 @@ async def glennbot_sys03_save_custom_message(request: Request):
     ).strip()
     subject_line = str(payload.get("subject") or "").strip()
 
-    sheet1_payload = {
-        "workbook_id": "Compose.xlsx",
-        "sheet_name": "Sheet1",
-        "actionMode": "save_custom_message",
-        "row": {
-            "A": composed_message,
+    event_body = {
+        "event_type": "email.batch",
+        "live_execution": True,
+        "is_test_run": False,
+        "payload": {
+            "actionMode": "save_custom_message",
+            "composedMessageRaw": composed_message,
+            "subjectTemplate": subject_line,
         },
     }
     async with _SYS03_COMPOSE_SHEET_LOCK:
-        upstream_ok, upstream_data = await _sync_glennbot_compose_spreadsheet(
+        http_status, gb_data = await _trigger_glennbot_email_batch_event(
             session_token,
-            sheet1_payload,
+            event_body,
         )
 
+    ok, err_response = _evaluate_email_batch_upstream_response(
+        http_status=http_status,
+        gb_data=gb_data,
+        effective_sender_mode="demo",
+    )
+    if not ok and err_response is not None:
+        return err_response
+
+    dispatched_to_n8n = bool(gb_data.get("dispatched_to_n8n"))
     return JSONResponse(
         content={
             "status": "success",
@@ -4965,8 +4927,11 @@ async def glennbot_sys03_save_custom_message(request: Request):
             "sheet_name": "Sheet1",
             "subject": subject_line,
             "row": {"A": composed_message},
-            "upstream_synced": upstream_ok,
-            "upstream": upstream_data,
+            "sheet_synced": True,
+            "email_sent": False,
+            "upstream_synced": True,
+            "dispatched_to_n8n": dispatched_to_n8n,
+            "upstream": gb_data,
         },
         status_code=200,
     )
@@ -4976,14 +4941,12 @@ async def glennbot_sys03_save_custom_message(request: Request):
 @app.post("/api/glennbot/sys03/batch-step")
 async def glennbot_sys03_batch_step(request: Request):
     """
-    Handles SYS-03 Batch Email Outreach execution and Compose.xlsx (Sheet2) sync:
-    - actionMode == "queue_batch_waiting": Queues one or more rows into Compose.xlsx -> Sheet2
-      with Column A = "Waiting" and Column I = batchRowKey (starting with portfolio_row_).
-    - actionMode == "mark_batch_sending": Updates the contact's row in Compose.xlsx -> Sheet2
-      in-place (match_column="I", match_value=batchRowKey) so Column A = "Sending".
-    - actionMode == "send_and_mark_done": Dispatches the personalized email via
-      POST {GLENNBOT_BASE_URL}/api/email/send and updates Compose.xlsx -> Sheet2 in-place
-      (match_column="I", match_value=batchRowKey) so Column A = "Done".
+    Pure JSON-driven SYS-03 Batch Email Outreach route: emits `email.batch`
+    events strictly to GlennBot's /api/automations/workflows/execute endpoint for:
+    - queue_batch_waiting (bulk `rows` list -> `batch_payloads`)
+    - mark_batch_sending (single row -> `payload`)
+    - send_and_mark_done (single row -> `payload`)
+    Never calls spreadsheet or email send endpoints directly.
     """
     session_token = await get_glennbot_auto_session_token()
     try:
@@ -4995,71 +4958,114 @@ async def glennbot_sys03_batch_step(request: Request):
 
     action_mode = str(payload.get("actionMode") or payload.get("action_mode") or "").strip()
 
-    # Support bulk queueing when `rows` list is provided in Phase 1
+    # Phase 1: Bulk queueing when `rows` list is provided -> emit `batch_payloads`
     rows_list = payload.get("rows")
     if isinstance(rows_list, list) and rows_list:
-        synced_count = 0
         skipped_count = 0
-        results = []
+        batch_payloads: list[dict] = []
+        results_meta: list[dict] = []
+        for idx, item in enumerate(rows_list):
+            if not isinstance(item, dict):
+                skipped_count += 1
+                continue
+            item_row = item.get("row") if isinstance(item.get("row"), dict) else item
+            batch_key = str(
+                item.get("match_value")
+                or item.get("batchRowKey")
+                or item_row.get("I")
+                or f"portfolio_row_{int(time.time() * 1000)}_{idx}"
+            ).strip()
+            if not batch_key.startswith("portfolio_row_"):
+                batch_key = f"portfolio_row_{batch_key}"
+
+            normalized_row = {
+                "A": str(item_row.get("A") or "Waiting").strip() or "Waiting",
+                "B": str(item_row.get("B") or item.get("firstName") or item.get("first_name") or "").strip(),
+                "C": str(item_row.get("C") or item.get("middleName") or item.get("middle_name") or "").strip(),
+                "D": str(item_row.get("D") or item.get("lastName") or item.get("last_name") or "").strip(),
+                "E": str(item_row.get("E") or item.get("companyName") or item.get("company") or "").strip(),
+                "F": str(item_row.get("F") or item.get("emailAddress") or item.get("email") or "").strip(),
+                "G": str(item_row.get("G") or item.get("contactNumber") or item.get("phone") or "").strip(),
+                "H": str(item_row.get("H") or item.get("personalizedMessage") or item.get("body") or "").strip(),
+                "I": batch_key,
+            }
+            if not _is_valid_sys03_sheet2_crm_row(normalized_row):
+                skipped_count += 1
+                continue
+
+            batch_payloads.append(
+                {
+                    "actionMode": "queue_batch_waiting",
+                    "batchRowKey": batch_key,
+                    "firstName": normalized_row["B"],
+                    "middleName": normalized_row["C"],
+                    "lastName": normalized_row["D"],
+                    "companyName": normalized_row["E"],
+                    "emailAddress": normalized_row["F"],
+                    "contactNumber": normalized_row["G"],
+                    "personalizedMessage": normalized_row["H"],
+                    "composedMessageRaw": normalized_row["H"],
+                }
+            )
+            results_meta.append(
+                {
+                    "index": idx,
+                    "batchRowKey": batch_key,
+                    "status": normalized_row["A"],
+                    "synced": True,
+                }
+            )
+
+        if not batch_payloads:
+            return JSONResponse(
+                content={
+                    "status": "skipped",
+                    "actionMode": action_mode or "queue_batch_waiting",
+                    "reason": "No valid contacts to queue after Sheet2 CRM validation.",
+                    "queued_count": 0,
+                    "skipped_count": skipped_count,
+                    "sheet_synced": False,
+                    "email_sent": False,
+                    "dispatched_to_n8n": False,
+                },
+                status_code=400,
+            )
+
+        event_body = {
+            "event_type": "email.batch",
+            "live_execution": True,
+            "is_test_run": False,
+            "batch_payloads": batch_payloads,
+        }
         async with _SYS03_COMPOSE_SHEET_LOCK:
-            for idx, item in enumerate(rows_list):
-                if not isinstance(item, dict):
-                    skipped_count += 1
-                    continue
-                item_row = item.get("row") if isinstance(item.get("row"), dict) else item
-                batch_key = str(
-                    item.get("match_value")
-                    or item.get("batchRowKey")
-                    or item_row.get("I")
-                    or f"portfolio_row_{int(time.time() * 1000)}_{idx}"
-                ).strip()
-                if not batch_key.startswith("portfolio_row_"):
-                    batch_key = f"portfolio_row_{batch_key}"
+            http_status, gb_data = await _trigger_glennbot_email_batch_event(
+                session_token,
+                event_body,
+            )
 
-                normalized_row = {
-                    "A": str(item_row.get("A") or "Waiting").strip() or "Waiting",
-                    "B": str(item_row.get("B") or item.get("firstName") or item.get("first_name") or "").strip(),
-                    "C": str(item_row.get("C") or item.get("middleName") or item.get("middle_name") or "").strip(),
-                    "D": str(item_row.get("D") or item.get("lastName") or item.get("last_name") or "").strip(),
-                    "E": str(item_row.get("E") or item.get("companyName") or item.get("company") or "").strip(),
-                    "F": str(item_row.get("F") or item.get("emailAddress") or item.get("email") or "").strip(),
-                    "G": str(item_row.get("G") or item.get("contactNumber") or item.get("phone") or "").strip(),
-                    "H": str(item_row.get("H") or item.get("personalizedMessage") or item.get("body") or "").strip(),
-                    "I": batch_key,
-                }
-                if not _is_valid_sys03_sheet2_crm_row(normalized_row):
-                    skipped_count += 1
-                    continue
+        ok, err_response = _evaluate_email_batch_upstream_response(
+            http_status=http_status,
+            gb_data=gb_data,
+            effective_sender_mode="demo",
+        )
+        if not ok and err_response is not None:
+            return err_response
 
-                sheet2_req = {
-                    "workbook_id": "Compose.xlsx",
-                    "sheet_name": "Sheet2",
-                    "match_column": "I",
-                    "match_value": batch_key,
-                    "row": normalized_row,
-                }
-                ok, _ = await _sync_glennbot_compose_spreadsheet(session_token, sheet2_req)
-                if ok:
-                    synced_count += 1
-                results.append(
-                    {
-                        "index": idx,
-                        "batchRowKey": batch_key,
-                        "status": normalized_row["A"],
-                        "synced": ok,
-                    }
-                )
-
+        dispatched_to_n8n = bool(gb_data.get("dispatched_to_n8n"))
         return JSONResponse(
             content={
                 "status": "success",
                 "actionMode": action_mode or "queue_batch_waiting",
                 "workbook_id": "Compose.xlsx",
                 "sheet_name": "Sheet2",
-                "queued_count": len(results),
+                "queued_count": len(batch_payloads),
                 "skipped_count": skipped_count,
-                "upstream_synced_count": synced_count,
-                "results": results,
+                "upstream_synced_count": len(batch_payloads),
+                "sheet_synced": True,
+                "email_sent": False,
+                "dispatched_to_n8n": dispatched_to_n8n,
+                "results": results_meta,
+                "upstream": gb_data,
             },
             status_code=200,
         )
@@ -5105,7 +5111,10 @@ async def glennbot_sys03_batch_step(request: Request):
         or payload.get("message")
         or ""
     ).strip()
-    subject_text = str(payload.get("subject") or f"Quick question for {company_name or first_name or 'your team'}").strip()
+    subject_text = str(
+        payload.get("subject")
+        or f"Quick question for {company_name or first_name or 'your team'}"
+    ).strip()
 
     sheet2_row = {
         "A": target_status,
@@ -5135,90 +5144,64 @@ async def glennbot_sys03_batch_step(request: Request):
     sender_mode = str(
         payload.get("sender_mode") or payload.get("senderMode") or "demo"
     ).strip().lower()
-    visitor_session_token = str(payload.get("visitor_session_token") or "").strip()
+    visitor_session_token = str(
+        payload.get("visitor_session_token") or payload.get("visitorSessionToken") or ""
+    ).strip()
     use_visitor_oauth = bool(visitor_session_token) or sender_mode == "visitor_oauth"
     effective_sender_mode = "visitor_oauth" if use_visitor_oauth else "demo"
 
-    email_sent = False
-    email_resp: dict = {}
-    if action_mode == "send_and_mark_done":
-        if use_visitor_oauth:
-            if not visitor_session_token:
-                return JSONResponse(
-                    content={
-                        "status": "error",
-                        "code": "visitor_session_expired",
-                        "sender_mode": "visitor_oauth",
-                        "detail": "Your connected email session expired. Please reconnect Gmail or Outlook and try again.",
-                        "sheet_synced": False,
-                        "email_sent": False,
-                    },
-                    status_code=401,
-                )
-            if email_addr:
-                upstream_status, email_sent, email_resp = await _dispatch_visitor_oauth_batch_email(
-                    visitor_session_token=visitor_session_token,
-                    to_email=email_addr,
-                    subject=subject_text,
-                    body_text=personalized_msg,
-                )
-                if upstream_status in (401, 403):
-                    return JSONResponse(
-                        content={
-                            "status": "error",
-                            "code": "visitor_session_expired",
-                            "sender_mode": "visitor_oauth",
-                            "detail": str(
-                                email_resp.get("detail")
-                                or email_resp.get("error")
-                                or "Your connected email session expired. Please reconnect Gmail or Outlook and try again."
-                            ),
-                            "sheet_synced": False,
-                            "email_sent": False,
-                        },
-                        status_code=401,
-                    )
-                if not email_sent:
-                    err_status = upstream_status if 400 <= upstream_status < 600 else 502
-                    return JSONResponse(
-                        content={
-                            "status": "error",
-                            "code": "visitor_send_failed",
-                            "sender_mode": "visitor_oauth",
-                            "detail": str(
-                                email_resp.get("detail")
-                                or email_resp.get("error")
-                                or email_resp.get("message")
-                                or "Failed to send email from your connected account. Please try again."
-                            ),
-                            "sheet_synced": False,
-                            "email_sent": False,
-                        },
-                        status_code=err_status,
-                    )
-        elif email_addr:
-            recipient_display = " ".join(p for p in (first_name, middle_name, last_name) if p).strip()
-            email_sent, email_resp = await _dispatch_glennbot_single_email(
-                session_token=session_token,
-                to_email=email_addr,
-                subject=subject_text,
-                body_text=personalized_msg,
-                recipient_name=recipient_display,
-            )
-
-    sheet2_payload = {
-        "workbook_id": "Compose.xlsx",
-        "sheet_name": "Sheet2",
-        "match_column": str(payload.get("match_column") or "I").strip() or "I",
-        "match_value": batch_row_key,
-        "row": sheet2_row,
-    }
-    async with _SYS03_COMPOSE_SHEET_LOCK:
-        sheet_synced, sheet_resp = await _sync_glennbot_compose_spreadsheet(
-            session_token,
-            sheet2_payload,
+    if action_mode == "send_and_mark_done" and use_visitor_oauth and not visitor_session_token:
+        return JSONResponse(
+            content={
+                "status": "error",
+                "code": "visitor_session_expired",
+                "sender_mode": "visitor_oauth",
+                "detail": "Your connected email session expired. Please reconnect Gmail or Outlook and try again.",
+                "sheet_synced": False,
+                "email_sent": False,
+                "dispatched_to_n8n": False,
+            },
+            status_code=401,
         )
 
+    token_to_send = visitor_session_token if use_visitor_oauth else ""
+    event_body = {
+        "event_type": "email.batch",
+        "live_execution": True,
+        "is_test_run": False,
+        "payload": {
+            "actionMode": action_mode,
+            "batchRowKey": batch_row_key,
+            "firstName": first_name,
+            "middleName": middle_name,
+            "lastName": last_name,
+            "companyName": company_name,
+            "emailAddress": email_addr,
+            "contactNumber": contact_num,
+            "personalizedSubject": subject_text,
+            "personalizedMessage": personalized_msg,
+            "composedMessageRaw": personalized_msg,
+            "senderMode": effective_sender_mode,
+            "visitorSessionToken": token_to_send,
+            "visitor_session_token": token_to_send,
+        },
+    }
+
+    async with _SYS03_COMPOSE_SHEET_LOCK:
+        http_status, gb_data = await _trigger_glennbot_email_batch_event(
+            session_token,
+            event_body,
+        )
+
+    ok, err_response = _evaluate_email_batch_upstream_response(
+        http_status=http_status,
+        gb_data=gb_data,
+        effective_sender_mode=effective_sender_mode,
+    )
+    if not ok and err_response is not None:
+        return err_response
+
+    dispatched_to_n8n = bool(gb_data.get("dispatched_to_n8n"))
     return JSONResponse(
         content={
             "status": "success",
@@ -5230,11 +5213,11 @@ async def glennbot_sys03_batch_step(request: Request):
             "match_value": batch_row_key,
             "batchRowKey": batch_row_key,
             "sheet_status": target_status,
-            "sheet_synced": sheet_synced,
-            "email_sent": email_sent,
+            "sheet_synced": True,
+            "email_sent": action_mode == "send_and_mark_done",
+            "dispatched_to_n8n": dispatched_to_n8n,
             "row": sheet2_row,
-            "email_response": email_resp,
-            "sheet_response": sheet_resp,
+            "upstream": gb_data,
         },
         status_code=200,
     )

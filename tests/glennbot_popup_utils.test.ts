@@ -1677,7 +1677,7 @@ test("01. Core Tech Stack updates, client-focused top navbar, and subtle footer 
 
   // 1. Cache-busting versions incremented
   assert.ok(indexHtml.includes('/static/css/style.css?v=84'));
-  assert.ok(indexHtml.includes('/static/js/main.js?v=94'));
+  assert.ok(indexHtml.includes('/static/js/main.js?v=95'));
 
   // 2. Top header/navbar has NO Health Check link and retains client-focused navigation
   const headerStart = indexHtml.indexOf('<header class="site-header">');
@@ -2081,11 +2081,12 @@ test("SYS-03 Batch Email modal supports dual sender options (GlennBot Demo Email
   assert.ok(mainJs.includes("clearSys03VisitorEmailSession();"));
   assert.ok(mainJs.includes("gb:portfolio-email-session-changed"));
 
-  // 4. Backend /api/glennbot/sys03/batch-step routes Option B to /api/public/portfolio-email/batch-send and fails closed on 401
+  // 4. Backend /api/glennbot/sys03/batch-step forwards Option B fields via pure email.batch event and fails closed on 401
   assert.ok(mainPy.includes("def _resolve_glennbot_portfolio_email_api_base()"));
-  assert.ok(mainPy.includes("async def _dispatch_visitor_oauth_batch_email("));
-  assert.ok(mainPy.includes('/api/public/portfolio-email'));
-  assert.ok(mainPy.includes('/batch-send'));
+  assert.ok(mainPy.includes("async def _trigger_glennbot_email_batch_event("));
+  assert.ok(mainPy.includes('"senderMode": effective_sender_mode'));
+  assert.ok(mainPy.includes('"visitorSessionToken": token_to_send'));
+  assert.ok(mainPy.includes('"visitor_session_token": token_to_send'));
   assert.ok(mainPy.includes('"code": "visitor_session_expired"'));
   assert.ok(mainPy.includes("status_code=401"));
 });
@@ -2141,3 +2142,63 @@ test("SYS-01 upload reliability: 120s schedule proxy timeout, 504 on failed non-
   );
   assert.ok(mainPy.includes("gb-upload-close-guard-toast"));
 });
+
+test("SYS-03 pure JSON-driven email.batch architecture removes hardcoded spreadsheet/email bypasses and enforces HTTP 409 on paused/deleted workflows", async () => {
+  const fs = await import("node:fs");
+  const mainPy = fs.readFileSync("main.py", "utf8");
+  const mainJs = fs.readFileSync("static/js/main.js", "utf8");
+  const indexHtml = fs.readFileSync("templates/index.html", "utf8");
+
+  // 1. Removed hardcoded SYS-03 direct bypass helpers
+  assert.ok(!mainPy.includes("async def _sync_glennbot_compose_spreadsheet("));
+  assert.ok(!mainPy.includes("async def _dispatch_glennbot_single_email("));
+  assert.ok(!mainPy.includes("async def _dispatch_visitor_oauth_batch_email("));
+
+  // Extract SYS-03 backend region from _trigger_glennbot_email_batch_event through end of glennbot_sys03_batch_step
+  const sys03Start = mainPy.indexOf("async def _trigger_glennbot_email_batch_event(");
+  const sys03End = mainPy.indexOf("async def glennbot_api_catchall_proxy(", sys03Start);
+  assert.ok(sys03Start > 0 && sys03End > sys03Start, "SYS-03 backend block should exist before catchall proxy");
+  const sys03Region = mainPy.slice(sys03Start, sys03End);
+
+  // Zero direct calls to spreadsheet append or email send endpoints inside SYS-03 routes
+  assert.ok(!sys03Region.includes("/spreadsheets/append-row"), "SYS-03 routes must not call /spreadsheets/append-row directly");
+  assert.ok(!sys03Region.includes("/api/email/send"), "SYS-03 routes must not call /api/email/send directly");
+  assert.ok(!sys03Region.includes("/batch-send"), "SYS-03 routes must not call /batch-send directly");
+
+  // 2. Pure email.batch event dispatch to /api/automations/workflows/execute with 401/403 retry and strict 409 inactive handling
+  assert.ok(sys03Region.includes('f"{GLENNBOT_BASE_URL}/api/automations/workflows/execute"'));
+  assert.ok(sys03Region.includes('"event_type": "email.batch"'));
+  assert.ok(sys03Region.includes('"live_execution": True'));
+  assert.ok(sys03Region.includes('"is_test_run": False'));
+  assert.ok(sys03Region.includes("force_refresh=True"));
+  assert.ok(sys03Region.includes('if gb_status in ("paused", "inactive") or ('));
+  assert.ok(sys03Region.includes("skipped_canvas_paused and not dispatched_to_n8n"));
+  assert.ok(sys03Region.includes('"code": "automation_inactive"'));
+  assert.ok(sys03Region.includes("status_code=409"));
+  assert.ok(sys03Region.includes('"actionMode": "save_custom_message"'));
+  assert.ok(sys03Region.includes('"actionMode": "queue_batch_waiting"'));
+  assert.ok(sys03Region.includes('"batch_payloads": batch_payloads'));
+
+  // 3. Frontend handles 409 / automation_inactive cleanly in saveSys03CustomMessage & startSys03BatchEmailSend
+  const saveFnStart = mainJs.indexOf("async function saveSys03CustomMessage()");
+  const saveFnEnd = mainJs.indexOf("window.saveSys03CustomMessage = saveSys03CustomMessage;", saveFnStart);
+  assert.ok(saveFnStart > 0 && saveFnEnd > saveFnStart);
+  const saveFnBody = mainJs.slice(saveFnStart, saveFnEnd);
+  assert.ok(saveFnBody.includes('saveData.status === "inactive"'));
+  assert.ok(saveFnBody.includes('saveData.status === "paused"'));
+  assert.ok(saveFnBody.includes('saveData.code === "automation_inactive"'));
+
+  const batchFnStart = mainJs.indexOf("async function startSys03BatchEmailSend()");
+  const batchFnEnd = mainJs.indexOf("window.startSys03BatchEmailSend = startSys03BatchEmailSend;", batchFnStart);
+  assert.ok(batchFnStart > 0 && batchFnEnd > batchFnStart);
+  const batchFnBody = mainJs.slice(batchFnStart, batchFnEnd);
+  assert.ok(batchFnBody.includes("const isAutomationInactive = (resp, data) =>"));
+  assert.ok(batchFnBody.includes("isAutomationInactive(phase1Resp, phase1Data)"));
+  assert.ok(batchFnBody.includes("isAutomationInactive(stepAResp, stepAData)"));
+  assert.ok(batchFnBody.includes("isAutomationInactive(stepBResp, stepBData)"));
+  assert.ok(batchFnBody.includes('queuedContacts[i].batch_status = "Waiting"'));
+
+  // 4. Cache-buster bumped
+  assert.ok(indexHtml.includes('/static/js/main.js?v=95'));
+});
+

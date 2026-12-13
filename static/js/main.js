@@ -2781,9 +2781,9 @@ async function saveSys03CustomMessage() {
       '<i class="fas fa-circle-notch fa-spin"></i> <span>Saving custom message to browser session &amp; syncing Compose.xlsx (Sheet1 Col A)...</span>';
   }
 
-  // 2. Simultaneously append to Compose.xlsx -> Sheet1 -> Column A via backend proxy
+  // 2. Emit email.batch (save_custom_message) via backend proxy
   try {
-    await fetch("/api/glennbot/sys03/save-custom-message", {
+    const saveResp = await fetch("/api/glennbot/sys03/save-custom-message", {
       method: "POST",
       headers: {
         "Content-Type": "application/json",
@@ -2800,7 +2800,40 @@ async function saveSys03CustomMessage() {
         },
       }),
     });
-  } catch (_) {}
+    const saveData = await saveResp.json().catch(() => ({}));
+    if (
+      !saveResp.ok ||
+      saveResp.status === 409 ||
+      saveData.status === "inactive" ||
+      saveData.status === "paused" ||
+      saveData.status === "error" ||
+      saveData.code === "automation_inactive"
+    ) {
+      if (saveBtn) saveBtn.disabled = false;
+      const errMsg = String(
+        saveData.message ||
+          saveData.detail ||
+          "Batch Email automation is paused or deleted in GlennBot. Message was NOT synced to Compose.xlsx."
+      ).trim();
+      if (badgeEl) {
+        badgeEl.style.display = "flex";
+        badgeEl.style.borderColor = "rgba(248, 113, 113, 0.5)";
+        badgeEl.style.color = "#fca5a5";
+        badgeEl.innerHTML = `<i class="fas fa-exclamation-circle"></i> <span>${escapeDmHtml(errMsg)}</span>`;
+      }
+      return null;
+    }
+  } catch (_) {
+    if (saveBtn) saveBtn.disabled = false;
+    if (badgeEl) {
+      badgeEl.style.display = "flex";
+      badgeEl.style.borderColor = "rgba(248, 113, 113, 0.5)";
+      badgeEl.style.color = "#fca5a5";
+      badgeEl.innerHTML =
+        '<i class="fas fa-exclamation-circle"></i> <span>Unable to reach GlennBot automation engine. Message was NOT synced to Compose.xlsx.</span>';
+    }
+    return null;
+  }
 
   if (saveBtn) saveBtn.disabled = false;
   if (badgeEl) {
@@ -3286,6 +3319,15 @@ async function startSys03BatchEmailSend() {
       })
       .filter((item) => isValidSys03Sheet2Row(item.row));
 
+    const isAutomationInactive = (resp, data) =>
+      Boolean(
+        (resp && resp.status === 409) ||
+          (data &&
+            (data.status === "inactive" ||
+              data.status === "paused" ||
+              data.code === "automation_inactive"))
+      );
+
     // Wait for Phase 1 to 100% resolve before entering the Phase 2 loop
     try {
       const phase1Resp = await fetch("/api/glennbot/sys03/batch-progress", {
@@ -3301,8 +3343,38 @@ async function startSys03BatchEmailSend() {
           rows: waitingSheetRows,
         }),
       });
-      await phase1Resp.json().catch(() => ({}));
-    } catch (_) {}
+      const phase1Data = await phase1Resp.json().catch(() => ({}));
+      if (isAutomationInactive(phase1Resp, phase1Data)) {
+        renderSys03BatchEmailQueueTable();
+        setSys03BatchBanner(
+          String(
+            phase1Data.message ||
+              "Batch Email automation is paused or deleted in GlennBot."
+          ).trim(),
+          "error"
+        );
+        return;
+      }
+      if (!phase1Resp.ok || phase1Data.status === "error") {
+        renderSys03BatchEmailQueueTable();
+        setSys03BatchBanner(
+          String(
+            phase1Data.message ||
+              phase1Data.detail ||
+              "Failed to queue batch rows in GlennBot. Batch dispatch stopped."
+          ).trim(),
+          "error"
+        );
+        return;
+      }
+    } catch (_) {
+      renderSys03BatchEmailQueueTable();
+      setSys03BatchBanner(
+        "Network error while queueing batch emails in GlennBot. Batch dispatch stopped.",
+        "error"
+      );
+      return;
+    }
 
     // =========================================================================
     // PHASE 2: Sequential Live Dispatch (Waiting -> Sending -> Done)
@@ -3368,8 +3440,44 @@ async function startSys03BatchEmailSend() {
             row: stepARow,
           }),
         });
-        await stepAResp.json().catch(() => ({}));
-      } catch (_) {}
+        const stepAData = await stepAResp.json().catch(() => ({}));
+        if (isAutomationInactive(stepAResp, stepAData)) {
+          queuedContacts[i].batch_status = "Waiting";
+          saveClientCachedContacts(queuedContacts);
+          renderSys03BatchEmailQueueTable();
+          setSys03BatchBanner(
+            String(
+              stepAData.message ||
+                "Batch Email automation is paused or deleted in GlennBot."
+            ).trim(),
+            "error"
+          );
+          return;
+        }
+        if (!stepAResp.ok || stepAData.status === "error") {
+          queuedContacts[i].batch_status = "Waiting";
+          saveClientCachedContacts(queuedContacts);
+          renderSys03BatchEmailQueueTable();
+          setSys03BatchBanner(
+            String(
+              stepAData.message ||
+                stepAData.detail ||
+                "Failed to update row to Sending in GlennBot. Batch dispatch stopped."
+            ).trim(),
+            "error"
+          );
+          return;
+        }
+      } catch (_) {
+        queuedContacts[i].batch_status = "Waiting";
+        saveClientCachedContacts(queuedContacts);
+        renderSys03BatchEmailQueueTable();
+        setSys03BatchBanner(
+          "Network error while updating batch status in GlennBot. Batch dispatch stopped.",
+          "error"
+        );
+        return;
+      }
 
       // Step B: Send Personalized Email + Update Compose.xlsx (Sheet2) to "Done"
       const stepBRow = {
@@ -3411,52 +3519,67 @@ async function startSys03BatchEmailSend() {
         });
         const stepBData = await stepBResp.json().catch(() => ({}));
 
-        if (senderMode === "visitor_oauth") {
-          if (
-            stepBResp.status === 401 ||
-            stepBResp.status === 403 ||
-            stepBData.code === "visitor_session_expired"
-          ) {
-            queuedContacts[i].batch_status = "Waiting";
-            saveClientCachedContacts(queuedContacts);
-            renderSys03BatchEmailQueueTable();
-            clearSys03VisitorEmailSession();
-            setSys03BatchBanner(
-              "Your connected email session expired. Batch dispatch stopped without using the demo account — please reconnect Gmail or Outlook above and try again.",
-              "error"
-            );
-            return;
-          }
-
-          if (
-            !stepBResp.ok ||
-            stepBData.status === "error" ||
-            stepBData.email_sent === false
-          ) {
-            queuedContacts[i].batch_status = "Waiting";
-            saveClientCachedContacts(queuedContacts);
-            renderSys03BatchEmailQueueTable();
-            const errDetail = String(
-              stepBData.detail ||
-                stepBData.error ||
-                stepBData.message ||
-                "Failed to send email from your connected account. Batch dispatch stopped."
-            ).trim();
-            setSys03BatchBanner(errDetail, "error");
-            return;
-          }
-        }
-      } catch (_) {
-        if (senderMode === "visitor_oauth") {
+        if (isAutomationInactive(stepBResp, stepBData)) {
           queuedContacts[i].batch_status = "Waiting";
           saveClientCachedContacts(queuedContacts);
           renderSys03BatchEmailQueueTable();
           setSys03BatchBanner(
-            "Network error while sending from your connected email account. Batch dispatch stopped cleanly — please try again.",
+            String(
+              stepBData.message ||
+                "Batch Email automation is paused or deleted in GlennBot."
+            ).trim(),
             "error"
           );
           return;
         }
+
+        if (
+          senderMode === "visitor_oauth" &&
+          (stepBResp.status === 401 ||
+            stepBResp.status === 403 ||
+            stepBData.code === "visitor_session_expired")
+        ) {
+          queuedContacts[i].batch_status = "Waiting";
+          saveClientCachedContacts(queuedContacts);
+          renderSys03BatchEmailQueueTable();
+          clearSys03VisitorEmailSession();
+          setSys03BatchBanner(
+            "Your connected email session expired. Batch dispatch stopped without using the demo account — please reconnect Gmail or Outlook above and try again.",
+            "error"
+          );
+          return;
+        }
+
+        if (
+          !stepBResp.ok ||
+          stepBData.status === "error" ||
+          stepBData.email_sent === false
+        ) {
+          queuedContacts[i].batch_status = "Waiting";
+          saveClientCachedContacts(queuedContacts);
+          renderSys03BatchEmailQueueTable();
+          const errDetail = String(
+            stepBData.detail ||
+              stepBData.error ||
+              stepBData.message ||
+              (senderMode === "visitor_oauth"
+                ? "Failed to send email from your connected account. Batch dispatch stopped."
+                : "Failed to dispatch batch email via GlennBot. Batch dispatch stopped.")
+          ).trim();
+          setSys03BatchBanner(errDetail, "error");
+          return;
+        }
+      } catch (_) {
+        queuedContacts[i].batch_status = "Waiting";
+        saveClientCachedContacts(queuedContacts);
+        renderSys03BatchEmailQueueTable();
+        setSys03BatchBanner(
+          senderMode === "visitor_oauth"
+            ? "Network error while sending from your connected email account. Batch dispatch stopped cleanly — please try again."
+            : "Network error while dispatching batch email via GlennBot. Batch dispatch stopped cleanly — please try again.",
+          "error"
+        );
+        return;
       }
 
       queuedContacts[i].batch_status = "Done";
