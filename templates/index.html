@@ -4,10 +4,10 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Glennard Tasico — AI Automation Specialist & Full-Stack Web Developer</title>
-  <meta name="description" content="AI Automation Specialist & Full-Stack Web Developer combining 11+ years of Industrial Engineering & Kaizen discipline with Python (FastAPI), Google Gemini AI, and n8n workflow orchestration. Explore live interactive automation demos powered by GlennBot Automations." />
+  <meta name="description" content="AI Automation Specialist & Full-Stack Web Developer combining 11+ years of Industrial Engineering & Kaizen discipline with Python (FastAPI), self-hosted PostgreSQL + pgvector, Google Gemini AI (Hybrid RAG), and n8n workflow orchestration. Explore live interactive automation demos powered by GlennBot Automations." />
   <meta property="og:type" content="website" />
   <meta property="og:title" content="Glennard Tasico — AI Automation Specialist & Web App Developer" />
-  <meta property="og:description" content="Explore live AI automation demos, custom FastAPI dashboards, n8n workflows, omnichannel auto-responders, and automated PayPal & CRM pipelines built by Glennard Tasico." />
+  <meta property="og:description" content="Explore live AI automation demos, custom FastAPI dashboards, Hybrid RAG (PostgreSQL + pgvector), n8n workflows, omnichannel auto-responders, and automated PayPal & CRM pipelines built by Glennard Tasico." />
   <meta property="og:url" content="https://glennard-tasico.2.29.196.54.sslip.io{{ '/upwork' if upwork_mode else '/' }}" />
   <meta property="og:image" content="https://glennard-tasico.2.29.196.54.sslip.io/static/images/og-cover.jpg?v=1" />
   <meta property="og:image:type" content="image/jpeg" />
@@ -16,7 +16,7 @@
   <meta property="og:image:alt" content="GlennBot Automations — Eliminate Manual Work, Scale With Automation" />
   <meta name="twitter:card" content="summary_large_image" />
   <meta name="twitter:title" content="Glennard Tasico — AI Automation Specialist & Web App Developer" />
-  <meta name="twitter:description" content="Live AI & n8n automation portfolio powered by Python (FastAPI), Google Gemini AI, and GlennBot Automations." />
+  <meta name="twitter:description" content="Live AI & n8n automation portfolio powered by Python (FastAPI), self-hosted PostgreSQL + pgvector, Google Gemini AI, and GlennBot Automations." />
   <meta name="twitter:image" content="https://glennard-tasico.2.29.196.54.sslip.io/static/images/og-cover.jpg?v=1" />
 
   <!-- Favicon & Apple Touch Icon -->
@@ -925,22 +925,17 @@
                   </li>
                   <li>
                     <span class="stack-item-logo" aria-hidden="true">
-                      <!-- PostgreSQL / Supabase Logo -->
+                      <!-- Self-Hosted PostgreSQL + pgvector HNSW Emblem -->
                       <svg viewBox="0 0 24 24" fill="none">
-                        <path d="M13.5 2.5 5 13.2h6.4l-.9 8.3L19 10.8h-6.4l.9-8.3z" fill="#3ECF8E" stroke="#336791" stroke-width="1.1" stroke-linejoin="round"/>
+                        <ellipse cx="12" cy="5.5" rx="7.5" ry="2.8" fill="#336791"/>
+                        <path d="M4.5 5.5v11.5c0 1.55 3.36 2.8 7.5 2.8s7.5-1.25 7.5-2.8V5.5" stroke="#336791" stroke-width="1.8"/>
+                        <path d="M8.5 11.2 12 9.4l3.5 1.8M12 9.4v5.6M8.5 13.8l3.5 1.2 3.5-1.2" stroke="#38BDF8" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+                        <circle cx="8.5" cy="11.2" r="1.2" fill="#38BDF8"/>
+                        <circle cx="15.5" cy="11.2" r="1.2" fill="#38BDF8"/>
+                        <circle cx="12" cy="15" r="1.2" fill="#00D69B"/>
                       </svg>
                     </span>
-                    <span>PostgreSQL (Supabase)</span>
-                  </li>
-                  <li>
-                    <span class="stack-item-logo" aria-hidden="true">
-                      <!-- Official Cloudinary Cloud Logo -->
-                      <svg viewBox="0 0 24 24" fill="none">
-                        <path d="M17.5 18H7a4.5 4.5 0 0 1-.4-8.98A6 6 0 0 1 18.2 7.5a4.25 4.25 0 0 1-.7 8.45" fill="#3448C5"/>
-                        <path d="M10 18v-4m2.5 4v-5.5M15 18v-3" stroke="#F59E0B" stroke-width="1.7" stroke-linecap="round"/>
-                      </svg>
-                    </span>
-                    <span>Cloudinary</span>
+                    <span>Self-Hosted PostgreSQL + pgvector (HNSW Semantic Search)</span>
                   </li>
                   <li>
                     <span class="stack-item-logo" aria-hidden="true">
@@ -1055,13 +1050,27 @@
                   </li>
                   <li>
                     <span class="stack-item-logo" aria-hidden="true">
+                      <!-- Hybrid RAG Vector + Keyword Search Emblem -->
+                      <svg viewBox="0 0 24 24" fill="none">
+                        <circle cx="10.5" cy="10.5" r="6.5" stroke="#8B5CF6" stroke-width="2"/>
+                        <path d="m15.5 15.5 4.5 4.5" stroke="#38BDF8" stroke-width="2.2" stroke-linecap="round"/>
+                        <circle cx="8.5" cy="9.5" r="1.2" fill="#00D69B"/>
+                        <circle cx="12.8" cy="8.8" r="1.2" fill="#38BDF8"/>
+                        <circle cx="10.8" cy="12.8" r="1.2" fill="#A78BFA"/>
+                        <path d="M9.4 9.3 11.8 9M9.1 10.4l1.2 1.6M12.3 9.8l-1 2.1" stroke="#CBD5E1" stroke-width="1.1"/>
+                      </svg>
+                    </span>
+                    <span>Hybrid RAG (pgvector cosine + keyword)</span>
+                  </li>
+                  <li>
+                    <span class="stack-item-logo" aria-hidden="true">
                       <!-- REST APIs Brackets & Gear Emblem -->
                       <svg viewBox="0 0 24 24" fill="none">
                         <path d="M8 5 3 12l5 7M16 5l5 7-5 7" stroke="#00D69B" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/>
                         <circle cx="12" cy="12" r="2.2" fill="#38BDF8"/>
                       </svg>
                     </span>
-                    <span>REST APIs</span>
+                    <span>Custom REST APIs</span>
                   </li>
                   <li>
                     <span class="stack-item-logo" aria-hidden="true">
@@ -1112,7 +1121,19 @@
                         <path d="M5.8 19.2 8.6 14.3h12.4l-2.8 4.9H5.8z" fill="#0066DA"/>
                       </svg>
                     </span>
-                    <span>Google Drive API</span>
+                    <span>Google Drive API v3 (Media Vault)</span>
+                  </li>
+                  <li>
+                    <span class="stack-item-logo" aria-hidden="true">
+                      <!-- Social Media APIs & Media Cloud (Zernio) Hub Logo -->
+                      <svg viewBox="0 0 24 24" fill="none">
+                        <circle cx="6" cy="12" r="3" fill="#38BDF8"/>
+                        <circle cx="18" cy="6" r="3" fill="#EC4899"/>
+                        <circle cx="18" cy="18" r="3" fill="#A855F7"/>
+                        <path d="M8.7 10.6 15.3 7.4M8.7 13.4l6.6 3.2" stroke="#94A3B8" stroke-width="1.8" stroke-linecap="round"/>
+                      </svg>
+                    </span>
+                    <span>Zernio Social APIs &amp; Media Cloud</span>
                   </li>
                   <li>
                     <span class="stack-item-logo" aria-hidden="true">
@@ -1133,19 +1154,7 @@
                         <path d="M8 8h8M8 11.2h5.5" stroke="#0F172A" stroke-width="1.9" stroke-linecap="round"/>
                       </svg>
                     </span>
-                    <span>TextBee SMS</span>
-                  </li>
-                  <li>
-                    <span class="stack-item-logo" aria-hidden="true">
-                      <!-- Social Media APIs (Zernio) Hub Logo -->
-                      <svg viewBox="0 0 24 24" fill="none">
-                        <circle cx="6" cy="12" r="3" fill="#38BDF8"/>
-                        <circle cx="18" cy="6" r="3" fill="#EC4899"/>
-                        <circle cx="18" cy="18" r="3" fill="#A855F7"/>
-                        <path d="M8.7 10.6 15.3 7.4M8.7 13.4l6.6 3.2" stroke="#94A3B8" stroke-width="1.8" stroke-linecap="round"/>
-                      </svg>
-                    </span>
-                    <span>Social Media APIs (Zernio)</span>
+                    <span>TextBee SMS Gateway</span>
                   </li>
                   <li>
                     <span class="stack-item-logo" aria-hidden="true">
@@ -1159,6 +1168,16 @@
                   </li>
                   <li>
                     <span class="stack-item-logo" aria-hidden="true">
+                      <!-- Official Hetzner Cloud Red Logo -->
+                      <svg viewBox="0 0 24 24" fill="none">
+                        <rect x="3" y="3" width="18" height="18" rx="4" fill="#D50C2D"/>
+                        <path d="M7.5 7v10M16.5 7v10M7.5 12h9" stroke="#ffffff" stroke-width="2.4" stroke-linecap="round"/>
+                      </svg>
+                    </span>
+                    <span>Hetzner Cloud (Self-Hosted)</span>
+                  </li>
+                  <li>
+                    <span class="stack-item-logo" aria-hidden="true">
                       <!-- Official Render Cloud Emerald Mark -->
                       <svg viewBox="0 0 24 24" fill="none">
                         <path d="M12 3a9 9 0 0 1 9 9h-5a4 4 0 0 0-4-4V3z" fill="#46E3B7"/>
@@ -1167,16 +1186,6 @@
                       </svg>
                     </span>
                     <span>Render</span>
-                  </li>
-                  <li>
-                    <span class="stack-item-logo" aria-hidden="true">
-                      <!-- Official Hetzner Cloud Red Logo -->
-                      <svg viewBox="0 0 24 24" fill="none">
-                        <rect x="3" y="3" width="18" height="18" rx="4" fill="#D50C2D"/>
-                        <path d="M7.5 7v10M16.5 7v10M7.5 12h9" stroke="#ffffff" stroke-width="2.4" stroke-linecap="round"/>
-                      </svg>
-                    </span>
-                    <span>Hetzner</span>
                   </li>
                 </ul>
               </article>
@@ -1243,9 +1252,9 @@
                   </svg>
                 </div>
                 <div class="build-card-body">
-                  <h4 class="web-card-title">AI Integration</h4>
+                  <h4 class="web-card-title">AI Integration &amp; Hybrid RAG</h4>
                   <p class="web-card-desc">
-                    Context-aware caption generators, smart inbox auto-replies, and AI workflow architects powered by the Google Gemini API.
+                    Context-aware caption generators, smart inbox auto-replies, and Hybrid RAG retrieval (pgvector cosine embeddings + keyword scoring) powered by the Google Gemini API.
                   </p>
                 </div>
               </article>
@@ -1263,7 +1272,7 @@
                 <div class="build-card-body">
                   <h4 class="web-card-title">Omnichannel Social, Comms &amp; Cloud Sync</h4>
                   <p class="web-card-desc">
-                    Multi-platform social scheduling &amp; inbox (FB, IG, TikTok, YouTube), Email (IMAP/SMTP), SMS (TextBee), Calendar booking, and Google Drive / Spreadsheet sync.
+                    Multi-platform social scheduling &amp; inbox (FB, IG, TikTok, YouTube via Zernio Media Cloud), Email (IMAP/SMTP), SMS (TextBee), Calendar booking, and Google Drive API v3 (Media Vault) / Spreadsheet sync.
                   </p>
                 </div>
               </article>
@@ -1337,8 +1346,8 @@
               <span>FastAPI</span>
               <span>Gemini 3.5 Flash</span>
               <span>Zernio API</span>
-              <span>PostgreSQL</span>
-              <span>Cloudinary &amp; GDrive</span>
+              <span>PostgreSQL + pgvector</span>
+              <span>GDrive Vault &amp; Zernio Media</span>
               <span>APScheduler</span>
             </div>
           </div>
@@ -1436,13 +1445,14 @@
             </div>
 
             <p class="project-card-desc">
-              Unifies social comments (Facebook, Instagram, TikTok), Direct Messages (Facebook Messenger, Instagram DM, WhatsApp, Mock Chat Sandbox), and Gmail OAuth into a real-time Gemini 3.5 Flash + Google Drive Excel (Script.xlsx &amp; Conversations.xlsx) + n8n auto-responder.
+              Unifies social comments (Facebook, Instagram, TikTok), Direct Messages (Facebook Messenger, Instagram DM, WhatsApp, Mock Chat Sandbox), and Gmail OAuth into a real-time Gemini 3.5 Flash + Hybrid RAG (pgvector &amp; Google Drive Excel) + n8n auto-responder.
             </p>
 
             <!-- 3. Compact Tech Stack Row -->
             <div class="project-stack-pills">
               <span>FastAPI</span>
               <span>Gemini 3.5 Flash</span>
+              <span>Hybrid RAG (pgvector)</span>
               <span>n8n Webhooks</span>
               <span>Zernio API</span>
               <span>Composio Gmail OAuth</span>
@@ -1564,7 +1574,7 @@
               <span>Apollo CSV Import</span>
               <span>Composio Gmail OAuth</span>
               <span>n8n Webhooks</span>
-              <span>PostgreSQL</span>
+              <span>PostgreSQL + pgvector</span>
             </div>
           </div>
 
@@ -1739,7 +1749,7 @@
           <span class="saas-backbone-eyebrow">PRODUCTION ENGINE BEHIND SYS-01 – SYS-04</span>
           <h3 id="saas-backbone-heading" class="saas-backbone-title">Built on the GlennBot Automations SaaS Architecture</h3>
           <p class="saas-backbone-subtitle">
-            Every live widget above runs on a custom-engineered, production FastAPI platform built for security, concurrency, and full operational visibility.
+            Every live widget above runs on a custom-engineered, self-hosted Hetzner Cloud FastAPI + PostgreSQL (pgvector HNSW) platform built for security, concurrency, and full operational visibility.
           </p>
         </div>
 
@@ -2033,7 +2043,7 @@
           </h3>
           <div id="faq-panel-1" class="faq-panel" role="region" aria-labelledby="faq-trigger-1" hidden>
             <p class="faq-answer">
-              Yes. Everything I build—n8n workflows, Python/FastAPI scripts, and custom dashboards—runs on your accounts or dedicated server with zero vendor lock-in.
+              Yes. Everything I build—n8n workflows, Python/FastAPI scripts, self-hosted PostgreSQL + pgvector databases on Hetzner Cloud, and custom dashboards—runs on your accounts or dedicated server with zero vendor lock-in.
             </p>
           </div>
         </div>
@@ -2055,7 +2065,7 @@
           </h3>
           <div id="faq-panel-2" class="faq-panel" role="region" aria-labelledby="faq-trigger-2" hidden>
             <p class="faq-answer">
-              Google Workspace (Sheets, Gmail, Calendar, Drive), Meta (Facebook &amp; Instagram), TikTok, YouTube, WhatsApp, PayPal, Google Gemini AI, TextBee SMS, CRMs, webhooks, and any platform with a REST API.
+              Google Workspace (Sheets, Gmail, Calendar, Drive API v3 Media Vault), Self-Hosted PostgreSQL + pgvector on Hetzner Cloud, Meta (Facebook &amp; Instagram), TikTok, YouTube, WhatsApp, Zernio Social &amp; Media Cloud, PayPal, Google Gemini AI (Hybrid RAG), TextBee SMS, CRMs, webhooks, and any platform with a REST API.
             </p>
           </div>
         </div>
@@ -3413,7 +3423,7 @@
         id="gb-sys03-privacy-notice-badge"
         style="margin: 0 0 14px 0; padding: 10px 14px; border-radius: 10px; background: rgba(16, 185, 129, 0.12); border: 1px solid rgba(16, 185, 129, 0.4); color: #a7f3d0; font-size: 12px; line-height: 1.5; font-weight: 600;"
       >
-        🔒 Data Privacy Protected: Imported contacts are stored ONLY in your browser cache (<code style="color:#34d399; font-weight:700;">localStorage</code>) for this live demo and are never saved to GlennBot's database or Cloudinary.
+        🔒 Data Privacy Protected: Imported contacts are stored ONLY in your browser cache (<code style="color:#34d399; font-weight:700;">localStorage</code>) for this live demo and are never saved to GlennBot's self-hosted PostgreSQL database or Google Drive Media Vault.
       </div>
 
       <p class="gb-comment-chooser-subtitle" style="margin-bottom: 14px;">
@@ -3446,7 +3456,7 @@
               <strong class="gb-comment-choice-name">Import Google Contacts</strong>
               <span class="gb-comment-choice-badge">Google OAuth 2.0 Sandbox</span>
             </div>
-            <p class="gb-comment-choice-desc">Authenticate via Google OAuth 2.0 to preview your contacts in an isolated browser-cache session (never saved to GlennBot's server or Cloudinary).</p>
+            <p class="gb-comment-choice-desc">Authenticate via Google OAuth 2.0 to preview your contacts in an isolated browser-cache session (never saved to GlennBot's server or cloud storage).</p>
           </div>
           <span class="gb-comment-choice-arrow" aria-hidden="true">Connect &rarr;</span>
         </button>
@@ -4377,6 +4387,6 @@
   </footer>
 
   <!-- Custom Script -->
-  <script src="/static/js/main.js?v=96"></script>
+  <script src="/static/js/main.js?v=97"></script>
 </body>
 </html>

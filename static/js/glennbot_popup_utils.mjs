@@ -396,8 +396,8 @@ export const SYS01_PROJECT_SPEC = {
     "FastAPI",
     "Gemini 3.5 Flash",
     "Zernio API",
-    "PostgreSQL",
-    "Cloudinary & GDrive",
+    "PostgreSQL + pgvector",
+    "GDrive Vault & Zernio Media",
     "APScheduler",
   ],
   sourceFile: "routers/ai_routes.py • routers/scheduler_routes.py (GlennBot Automations)",
@@ -1355,7 +1355,7 @@ export const SYS03_IMPORT_CONTACTS_CONFIG = {
   modalId: "gb-sys03-import-contacts-modal",
   title: "Import Contacts — Client Sandbox",
   privacyBadge:
-    "🔒 Data Privacy Protected: Imported contacts are stored ONLY in your browser cache (localStorage) for this live demo and are never saved to GlennBot's database or Cloudinary.",
+    "🔒 Data Privacy Protected: Imported contacts are stored ONLY in your browser cache (localStorage) for this live demo and are never saved to GlennBot's self-hosted PostgreSQL database or Google Drive Media Vault.",
   cacheKey: CLIENT_CONTACTS_CACHE_KEY,
   popupUrl:
     "/glennbot-popout?popout_mode=workspace_view&tab=contacts&client_cache_only=1",
@@ -1919,7 +1919,7 @@ export const SYS03_PROJECT_SPEC = {
   bottleneck:
     "Sales and operations teams waste hours manually cleaning Apollo CSV exports, copy-pasting prospect names and company details into repetitive outreach emails, and losing track of which leads are Waiting, Sending, or Done across spreadsheets—while demo users hesitate to test live CRM tools if their uploaded contact lists are permanently stored on a public server.",
   solution:
-    "Engineered a 3-stage privacy-first CRM & Batch Email Outreach pipeline powered by FastAPI, Composio Gmail OAuth2, n8n workflows, and Google Drive Excel sync. Stage 1 ('Import Contacts') ingests leads via Google Contacts OAuth or a 20-column Apollo CSV parser strictly into the client's browser cache (localStorage) with 0% server/Cloudinary retention. Stage 2 ('Create Custom Message') provides a dynamic template composer with clickable [[First Name]], [[Middle Name]], [[Last Name]], [[Company Name]], [[Email Address]], and [[Contact Number]] merge chips—isolating the active template in the client's browser while logging templates to Compose.xlsx (Sheet1, Column A). Stage 3 ('Send Batch Email') executes a sequential FIFO batch queue that resolves [[Attributes]] per contact, dispatches personalized emails via Composio Gmail OAuth, and updates status badges in-place from Waiting -> Sending -> Done in both the live UI and Compose.xlsx (Sheet2).",
+    "Engineered a 3-stage privacy-first CRM & Batch Email Outreach pipeline powered by FastAPI, Composio Gmail OAuth2, n8n workflows, and Google Drive Excel sync. Stage 1 ('Import Contacts') ingests leads via Google Contacts OAuth or a 20-column Apollo CSV parser strictly into the client's browser cache (localStorage) with 0% server/cloud retention. Stage 2 ('Create Custom Message') provides a dynamic template composer with clickable [[First Name]], [[Middle Name]], [[Last Name]], [[Company Name]], [[Email Address]], and [[Contact Number]] merge chips—isolating the active template in the client's browser while logging templates to Compose.xlsx (Sheet1, Column A). Stage 3 ('Send Batch Email') executes a sequential FIFO batch queue that resolves [[Attributes]] per contact, dispatches personalized emails via Composio Gmail OAuth, and updates status badges in-place from Waiting -> Sending -> Done in both the live UI and Compose.xlsx (Sheet2).",
   architectureSteps: [
     "📥 Import Contacts (Client Sandbox): Authenticates Google Contacts OAuth 2.0 or parses 20-column Apollo.io CSV exports (First/Last Name, Col E Company, Col F Email, Col T Phone) strictly into browser localStorage (gb_portfolio_client_contacts_v1) and auto-opens the isolated Contacts CRM view",
     "✍️ Create Custom Message ([[Attributes]] Engine): Composes outreach templates using clickable [[First Name]], [[Middle Name]], [[Last Name]], [[Company Name]], [[Email Address]], and [[Contact Number]] chips—cached locally per client and appended to Compose.xlsx -> Sheet1 (Column A)",

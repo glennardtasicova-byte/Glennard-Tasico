@@ -1,5 +1,5 @@
 {
   "name": "AI Automation Specialist & Tech VA Portfolio",
-  "description": "AI Automation Specialist & Full-Stack Web Developer combining 11+ years of Industrial Engineering & Kaizen discipline with Python (FastAPI), Google Gemini AI, and n8n workflow orchestration. Explore live interactive automation demos powered by GlennBot Automations.",
+  "description": "AI Automation Specialist & Full-Stack Web Developer combining 11+ years of Industrial Engineering & Kaizen discipline with Python (FastAPI), self-hosted PostgreSQL + pgvector, Google Gemini AI (Hybrid RAG), and n8n workflow orchestration. Explore live interactive automation demos powered by GlennBot Automations.",
   "requestFramePermissions": []
 }

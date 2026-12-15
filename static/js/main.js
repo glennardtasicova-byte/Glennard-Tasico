@@ -4217,13 +4217,13 @@ window.startSys03BatchEmailSend = startSys03BatchEmailSend;
         architectureSteps: [
           "**📝 Create Post (`#view-scheduler`)**: Generates platform-tailored viral titles, captions & hashtags via `POST /api/ai/ask` (`Gemini 3.5 Flash`) and attaches media via chunked streaming (`POST /api/schedule/chunked/init`, `POST /api/schedule/chunked/zernio-presign` / `/api/schedule/chunked/part-url`, and `POST /api/schedule/chunked/complete`) or Google Drive Vault (`/api/files`).",
           "**Zero-RAM Media Pipeline (`routers/scheduler_routes.py`)**: Streams video/image uploads directly to **Zernio Presigned Media Cloud** or **Google Drive Vault (`1f_3d1208297331d7315be76821c07867`)** without buffering large files in server RAM.",
-          "**⏳ Queue (`#view-queue` / `GET /api/scheduled`)**: Persists jobs in PostgreSQL (`glennbot_scheduled_posts`), registers exact execution timers in **APScheduler** (`post_to_facebook`, `post_to_instagram`, `post_to_tiktok`, `post_to_youtube`), and auto-reconciles live publish status with Zernio API (`sync_single_scheduled_row_with_zernio`).",
+          "**⏳ Queue (`#view-queue` / `GET /api/scheduled`)**: Persists jobs in self-hosted **PostgreSQL + pgvector** (`glennbot_scheduled_posts`) on Hetzner Cloud, registers exact execution timers in **APScheduler** (`post_to_facebook`, `post_to_instagram`, `post_to_tiktok`, `post_to_youtube`), and auto-reconciles live publish status with Zernio API (`sync_single_scheduled_row_with_zernio`).",
           "**📅 Calendar (`#view-calendar`)**: Visualizes all queued, scheduled, and published posts across the 4 connected showcase accounts (**Facebook: GlennBot Automations**, **Instagram: @glennard.tasico.va**, **TikTok: @glennbot.automation**, **YouTube: glennardtasico**).",
         ],
         metrics: [
           { value: "85% Faster", label: "Content Production" },
           { value: "4 Channels", label: "FB • IG • TikTok • YT" },
-          { value: "24/7 Queue", label: "APScheduler + PostgreSQL" },
+          { value: "24/7 Queue", label: "APScheduler + PostgreSQL (pgvector)" },
         ],
         sourceFile: "routers/ai_routes.py • routers/scheduler_routes.py (GlennBot Automations)",
         sourceCode: `# glennbot_automations/routers/ai_routes.py & routers/scheduler_routes.py
@@ -4396,7 +4396,7 @@ def get_scheduled_posts(month: Optional[int] = None, year: Optional[int] = None)
           },
           {
             label: "AI & KNOWLEDGE BASE",
-            title: "Gemini 3.5 Flash (/api/v1/ai/ask) + Google Drive Script.xlsx & Conversations.xlsx + n8n",
+            title: "Gemini 3.5 Flash + Hybrid RAG (pgvector cosine + keyword) + Google Drive Script.xlsx & n8n",
             accent: true,
           },
           {
@@ -4408,7 +4408,7 @@ def get_scheduled_posts(month: Optional[int] = None, year: Optional[int] = None)
         bottleneck:
           "Inbound leads and customer inquiries arrive simultaneously across Facebook, Instagram, and TikTok comments, Messenger/Instagram/WhatsApp DMs, and Gmail—leading to slow manual replies, missed messages, and fragmented conversation tracking.",
         solution:
-          "Engineered an event-driven FastAPI + n8n + **Gemini 3.5 Flash** omnichannel auto-responder (`routers/ai_routes.py`, `routers/webhooks_routes.py`, `routers/internal_api_routes.py`, `routers/automations_routes.py`, and `routers/email_accounts_routes.py`) grounded on live **Google Drive Excel sync (`Script.xlsx` & `Conversations.xlsx`)** and directly powering the 3 live interactive buttons below:",
+          "Engineered an event-driven FastAPI + n8n + **Gemini 3.5 Flash** omnichannel auto-responder (`routers/ai_routes.py`, `routers/webhooks_routes.py`, `routers/internal_api_routes.py`, `routers/automations_routes.py`, and `routers/email_accounts_routes.py`) powered by **Hybrid RAG (pgvector cosine embeddings + keyword scoring)** on self-hosted PostgreSQL (Hetzner Cloud) alongside live **Google Drive Excel sync (`Script.xlsx` & `Conversations.xlsx`)**, directly powering the 3 live interactive buttons below:",
         architectureSteps: [
           "**💬 Post a Comment (`openCommentPlatformChooser` • `?popout_mode=comment_thread`)**: Visitors comment live on **Facebook (`GlennBot Automations`)**, **Instagram (`@glennard.tasico.va`)**, or **TikTok (`@glennbot.automation`)**. Zernio webhook (`POST /webhooks`) triggers `_notify_n8n_new_comment` (`comment.received`) -> **Gemini 3.5 Flash** (`POST /api/v1/ai/ask` with Google Drive **`Script.xlsx` Sheet1** keyword/answer lookup, **`Conversations.xlsx`** history, and live web search) -> posts the reply via `POST /api/v1/comments/reply`.",
           "**✉️ Send a DM (`openDmPlatformChooser` • `?popout_mode=message_thread`)**: Opens the 4-option DM Chooser (**Facebook (`GlennBot Automations`)**, **Instagram (`@glennard.tasico.va`)**, **WhatsApp (`GlennBot AI Demo Line (+1 555 320 3003) • Automated Chatbot Test`)**, and **Mock Chat Test** Split-Screen Sandbox). Zernio webhook (`POST /webhooks`) triggers `_notify_n8n_new_message` (`message.received`) -> **Gemini 3.5 Flash** (`POST /api/v1/ai/ask` synced with Google Drive **`Script.xlsx`** & **`Conversations.xlsx`**) -> dispatches the auto-reply via `POST /api/v1/messages/send` and syncs the thread in `/api/messages/conversations`.",
@@ -4580,7 +4580,7 @@ async def api_get_single_account_emails(
         bottleneck:
           "Sales and operations teams waste hours manually cleaning Apollo CSV exports, copy-pasting prospect names and company details into repetitive outreach emails, and losing track of which leads are Waiting, Sending, or Done across spreadsheets—while demo users hesitate to test live CRM tools if their uploaded contact lists are permanently stored on a public server.",
         solution:
-          "Engineered a 3-stage privacy-first CRM & Batch Email Outreach pipeline powered by FastAPI, Composio Gmail OAuth2, n8n workflows, and Google Drive Excel sync. Stage 1 ('Import Contacts') ingests leads via Google Contacts OAuth or a 20-column Apollo CSV parser strictly into the client's browser cache (localStorage) with 0% server/Cloudinary retention. Stage 2 ('Create Custom Message') provides a dynamic template composer with clickable [[First Name]], [[Middle Name]], [[Last Name]], [[Company Name]], [[Email Address]], and [[Contact Number]] merge chips—isolating the active template in the client's browser while logging templates to Compose.xlsx (Sheet1, Column A). Stage 3 ('Send Batch Email') executes a sequential FIFO batch queue that resolves [[Attributes]] per contact, dispatches personalized emails via Composio Gmail OAuth, and updates status badges in-place from Waiting -> Sending -> Done in both the live UI and Compose.xlsx (Sheet2).",
+          "Engineered a 3-stage privacy-first CRM & Batch Email Outreach pipeline powered by FastAPI, Composio Gmail OAuth2, n8n workflows, and Google Drive Excel sync. Stage 1 ('Import Contacts') ingests leads via Google Contacts OAuth or a 20-column Apollo CSV parser strictly into the client's browser cache (localStorage) with 0% server/cloud retention. Stage 2 ('Create Custom Message') provides a dynamic template composer with clickable [[First Name]], [[Middle Name]], [[Last Name]], [[Company Name]], [[Email Address]], and [[Contact Number]] merge chips—isolating the active template in the client's browser while logging templates to Compose.xlsx (Sheet1, Column A). Stage 3 ('Send Batch Email') executes a sequential FIFO batch queue that resolves [[Attributes]] per contact, dispatches personalized emails via Composio Gmail OAuth, and updates status badges in-place from Waiting -> Sending -> Done in both the live UI and Compose.xlsx (Sheet2).",
         architectureSteps: [
           "📥 Import Contacts (Client Sandbox): Authenticates Google Contacts OAuth 2.0 or parses 20-column Apollo.io CSV exports (First/Last Name, Col E Company, Col F Email, Col T Phone) strictly into browser localStorage (gb_portfolio_client_contacts_v1) and auto-opens the isolated Contacts CRM view",
           "✍️ Create Custom Message ([[Attributes]] Engine): Composes outreach templates using clickable [[First Name]], [[Middle Name]], [[Last Name]], [[Company Name]], [[Email Address]], and [[Contact Number]] chips—cached locally per client and appended to Compose.xlsx -> Sheet1 (Column A)",

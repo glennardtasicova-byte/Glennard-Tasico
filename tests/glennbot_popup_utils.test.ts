@@ -253,8 +253,8 @@ test("SYS01_PROJECT_SPEC and formatInlineMarkdown match production GlennBot Auto
     "FastAPI",
     "Gemini 3.5 Flash",
     "Zernio API",
-    "PostgreSQL",
-    "Cloudinary & GDrive",
+    "PostgreSQL + pgvector",
+    "GDrive Vault & Zernio Media",
     "APScheduler",
   ]);
   assert.equal(
@@ -1677,7 +1677,7 @@ test("01. Core Tech Stack updates, client-focused top navbar, and subtle footer 
 
   // 1. Cache-busting versions incremented
   assert.ok(indexHtml.includes('/static/css/style.css?v=84'));
-  assert.ok(indexHtml.includes('/static/js/main.js?v=96'));
+  assert.ok(indexHtml.includes('/static/js/main.js?v=97'));
 
   // 2. Top header/navbar has NO Health Check link and retains client-focused navigation
   const headerStart = indexHtml.indexOf('<header class="site-header">');
@@ -1818,7 +1818,7 @@ test("Favicon PNG, 1200x630 OpenGraph/Twitter JPEG banner, and SYS-02 WhatsApp A
   assert.ok(!/\b(stripe|slack|loom)\b/i.test(indexHtml), "templates/index.html must not mention Stripe, Slack, or Loom");
   assert.ok(indexHtml.includes("PayPal auto-receipts &amp; sheet logging"));
   assert.ok(indexHtml.includes("Direct WhatsApp, Email &amp; Upwork communication"));
-  assert.ok(indexHtml.includes("Google Workspace (Sheets, Gmail, Calendar, Drive), Meta (Facebook &amp; Instagram), TikTok, YouTube, WhatsApp, PayPal, Google Gemini AI, TextBee SMS, CRMs, webhooks, and any platform with a REST API."));
+  assert.ok(indexHtml.includes("Google Workspace (Sheets, Gmail, Calendar, Drive API v3 Media Vault), Self-Hosted PostgreSQL + pgvector on Hetzner Cloud, Meta (Facebook &amp; Instagram), TikTok, YouTube, WhatsApp, Zernio Social &amp; Media Cloud, PayPal, Google Gemini AI (Hybrid RAG), TextBee SMS, CRMs, webhooks, and any platform with a REST API."));
   assert.ok(indexHtml.includes("Most single-workflow automations go live within 3 to 7 business days after our workflow audit, while custom full-stack AI dashboards typically take 2 to 4 weeks."));
   assert.ok(indexHtml.includes("Yes. I work seamlessly with international clients via async video walkthroughs, scheduled calls, and direct WhatsApp, Email, or Upwork communication."));
 });
@@ -2199,7 +2199,7 @@ test("SYS-03 pure JSON-driven email.batch architecture removes hardcoded spreads
   assert.ok(batchFnBody.includes('queuedContacts[i].batch_status = "Waiting"'));
 
   // 4. Cache-buster bumped
-  assert.ok(indexHtml.includes('/static/js/main.js?v=96'));
+  assert.ok(indexHtml.includes('/static/js/main.js?v=97'));
 });
 
 test("SYS-02 WhatsApp DM sender migrated to +1 555 320 3003 (wa.me/15553203003) with empty account_id auto-bind and untouched personal mobile contact", async () => {
@@ -2253,4 +2253,60 @@ test("SYS-02 WhatsApp DM sender migrated to +1 555 320 3003 (wa.me/15553203003) 
   assert.ok(indexHtml.includes("+63 995 260 1753"));
 });
 
+test("Portfolio fully migrated off Supabase & Cloudinary to Self-Hosted PostgreSQL + pgvector (Hetzner Cloud), Hybrid RAG, and GDrive Vault & Zernio Media Cloud", async () => {
+  const fs = await import("node:fs");
+  const files: Array<[string, string]> = [
+    ["templates/index.html", fs.readFileSync("templates/index.html", "utf8")],
+    ["templates/cv.html", fs.readFileSync("templates/cv.html", "utf8")],
+    ["main.py", fs.readFileSync("main.py", "utf8")],
+    ["static/js/main.js", fs.readFileSync("static/js/main.js", "utf8")],
+    ["static/js/glennbot_popup_utils.mjs", fs.readFileSync("static/js/glennbot_popup_utils.mjs", "utf8")],
+    ["metadata.json", fs.readFileSync("metadata.json", "utf8")],
+  ];
 
+  // 1. Zero stray mentions of Supabase or Cloudinary anywhere in production codebase
+  for (const [label, src] of files) {
+    assert.ok(!/supabase/i.test(src), `${label} must not contain any mention of Supabase`);
+    assert.ok(!/cloudinary/i.test(src), `${label} must not contain any mention of Cloudinary`);
+  }
+
+  const indexHtml = files[0][1];
+  const cvHtml = files[1][1];
+  const mainPy = files[2][1];
+
+  // 2. All 3 new production stack pillars present in index.html & cv.html
+  assert.ok(indexHtml.includes("Self-Hosted PostgreSQL + pgvector (HNSW Semantic Search)"));
+  assert.ok(indexHtml.includes("Hybrid RAG (pgvector cosine + keyword)"));
+  assert.ok(indexHtml.includes("Hybrid RAG retrieval (pgvector cosine embeddings + keyword scoring)"));
+  assert.ok(indexHtml.includes("Google Drive API v3 (Media Vault)"));
+  assert.ok(indexHtml.includes("Zernio Social APIs &amp; Media Cloud"));
+  assert.ok(indexHtml.includes("Hetzner Cloud (Self-Hosted)"));
+
+  assert.ok(cvHtml.includes("Self-Hosted PostgreSQL + pgvector (HNSW Semantic Search) on Hetzner Cloud"));
+  assert.ok(cvHtml.includes("Hybrid RAG (pgvector cosine embeddings + keyword scoring)"));
+  assert.ok(cvHtml.includes("Google Drive API v3 (Media Vault)"));
+  assert.ok(cvHtml.includes("Zernio Media Cloud"));
+
+  assert.ok(mainPy.includes("Self-Hosted PostgreSQL + pgvector (HNSW) on Hetzner Cloud"));
+  assert.ok(mainPy.includes("Unified Google Drive API v3 (Media Vault) & Zernio Media Cloud Asset Manager"));
+
+  // 3. Existing core technologies remain intact
+  for (const tech of [
+    "Python",
+    "FastAPI",
+    "SQLAlchemy",
+    "APScheduler",
+    "n8n",
+    "Custom REST APIs",
+    "Composio (Gmail OAuth / Calendar / Meet)",
+    "TextBee SMS Gateway",
+    "PayPal REST API v2",
+    "JavaScript (ES6+)",
+    "HTML5",
+    "Tailwind CSS",
+    "Jinja2 Templates",
+    "openpyxl (2-Way Excel Engine)",
+  ]) {
+    assert.ok(indexHtml.includes(tech), `templates/index.html must retain ${tech}`);
+  }
+});

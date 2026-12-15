@@ -359,17 +359,17 @@ def _build_cv_pdf_bytes() -> bytes:
         ("F1", 8.8, 42, 692, "Results-driven AI Automation Specialist, Full-Stack Web Builder, and Industrial Engineer with 11+ years of experience"),
         ("F1", 8.8, 42, 680, "eliminating operational bottlenecks, automating data workflows, and leading cross-functional engineering teams at"),
         ("F1", 8.8, 42, 668, "EPSON Precision. Creator of GlennBot Automations - a full-stack operations platform built with Python (FastAPI),"),
-        ("F1", 8.8, 42, 656, "JavaScript, PostgreSQL, Google Gemini AI, and n8n webhooks. Combines Kaizen continuous-improvement methodology"),
-        ("F1", 8.8, 42, 644, "with modern API orchestration to replace manual spreadsheet and communication tasks with 24/7 automated systems."),
+        ("F1", 8.8, 42, 656, "JavaScript, self-hosted PostgreSQL + pgvector (Hetzner Cloud), Google Gemini AI (Hybrid RAG), and n8n webhooks."),
+        ("F1", 8.8, 42, 644, "Combines Kaizen methodology with modern API orchestration to replace manual tasks with 24/7 automated systems."),
         ("F2", 10.5, 42, 622, "FEATURED TECHNICAL PROJECT"),
         ("F2", 9.2, 42, 608, "Creator & Lead System Architect - GlennBot Automations (Oct 2026 - Present)"),
         ("F1", 8.6, 52, 595, "- Architected and deployed a full-stack operations and automation platform using Python (FastAPI), SQLAlchemy,"),
-        ("F1", 8.6, 60, 584, "PostgreSQL (Supabase), and Tailwind CSS."),
+        ("F1", 8.6, 60, 584, "self-hosted PostgreSQL + pgvector (HNSW Semantic Search) on Hetzner Cloud, and Tailwind CSS."),
         ("F1", 8.6, 52, 572, "- Engineered custom REST API (/api/v1) and webhook pipelines integrated with n8n for 24/7 automated lead capture,"),
         ("F1", 8.6, 60, 561, "task scheduling, and multi-channel notifications."),
-        ("F1", 8.6, 52, 549, "- Integrated Google Gemini AI for context-aware social caption generation, smart inbox auto-replies, and AI workflows."),
-        ("F1", 8.6, 52, 537, "- Built unified omnichannel modules connecting Social Media APIs (FB, IG, TikTok, YouTube), Email (IMAP/SMTP),"),
-        ("F1", 8.6, 60, 526, "TextBee SMS, Calendar/Meet booking (Composio), and two-way Google Drive / Spreadsheet sync."),
+        ("F1", 8.6, 52, 549, "- Integrated Google Gemini AI + Hybrid RAG (pgvector cosine + keyword) for captions, auto-replies, and workflows."),
+        ("F1", 8.6, 52, 537, "- Built unified omnichannel modules connecting Zernio Social APIs & Media Cloud (FB, IG, TikTok, YouTube), Email,"),
+        ("F1", 8.6, 60, 526, "TextBee SMS, Calendar/Meet booking (Composio), and Google Drive API v3 (Media Vault) / 2-Way Excel sync."),
         ("F2", 10.5, 42, 504, "PROFESSIONAL EXPERIENCE"),
         ("F2", 9.2, 42, 490, "EPSON Precision (Philippines) Inc. - Supervisor, Mold Control Group (Nov 2020 - Present)"),
         ("F1", 8.6, 52, 477, "- Initiated process automation projects by deploying custom automated workflows and reporting matrices, streamlining"),
@@ -386,8 +386,8 @@ def _build_cv_pdf_bytes() -> bytes:
         ("F1", 8.6, 52, 320, "- KAIZEN Coordinator (Apr 2019 - Apr 2020): Recognized as one of the top Kaizen Coordinators in the company."),
         ("F1", 8.6, 52, 308, "- ISO 14001 Coordinator (Apr 2023 - Apr 2025): Implemented data-driven strategies to reduce waste & optimize resources."),
         ("F2", 10.5, 42, 286, "CORE TECH STACK & EDUCATION"),
-        ("F1", 8.6, 52, 272, "- Backend & DB: Python, FastAPI, SQLAlchemy, PostgreSQL (Supabase), Cloudinary | Frontend: JS (ES6+), HTML5, Tailwind"),
-        ("F1", 8.6, 52, 260, "- AI & Integrations: n8n, Google Gemini API, REST APIs, Webhooks, APScheduler, Google Drive, Composio, TextBee, Zernio"),
+        ("F1", 8.6, 52, 272, "- Backend & DB: Python, FastAPI, SQLAlchemy, Self-Hosted PostgreSQL + pgvector (HNSW) on Hetzner Cloud, openpyxl"),
+        ("F1", 8.6, 52, 260, "- AI & Cloud: Gemini API + Hybrid RAG, n8n, REST APIs, APScheduler, GDrive Media Vault, Zernio, Composio, TextBee, PayPal"),
         ("F2", 9.0, 42, 242, "Bachelor of Science in Industrial Engineering (2010 - 2015) - First Asia Institute of Technology and Humanities (FAITH)"),
     ]
     stream_cmds = ["BT"]
@@ -539,9 +539,9 @@ async def demo_ai_caption(request: Request):
         "youtube_description": (
             f"{base_caption}\n\n"
             f"🔧 Architecture Stack:\n"
-            f"• Backend: Python (FastAPI) + SQLAlchemy + Supabase PostgreSQL\n"
-            f"• AI Engine: Google Gemini 3.5 Flash\n"
-            f"• Orchestration: n8n Webhooks + Zernio Social API + APScheduler\n\n"
+            f"• Backend: Python (FastAPI) + SQLAlchemy + Self-Hosted PostgreSQL + pgvector (Hetzner Cloud)\n"
+            f"• AI Engine: Google Gemini 3.5 Flash + Hybrid RAG (pgvector cosine + keyword)\n"
+            f"• Orchestration: n8n Webhooks + Zernio Social & Media Cloud + APScheduler\n\n"
             f"{hashtag_str}"
         ),
         "hashtags": hashtags,
@@ -624,7 +624,7 @@ async def launch_social_scheduler_batch(request: Request):
         "latency_ms": elapsed_ms,
         "scheduled_count": len(posts),
         "post_type": post_type,
-        "storage": f"Synced with {GLENNBOT_BASE_URL} (Supabase PostgreSQL)",
+        "storage": f"Synced with {GLENNBOT_BASE_URL} (Self-Hosted PostgreSQL + pgvector on Hetzner Cloud)",
         "items": posts,
     }
 
@@ -1016,7 +1016,7 @@ _GLENNBOT_WORKSPACE_VIEW_META: dict[str, dict[str, str]] = {
     },
     "contacts": {
         "title": "CRM Contacts Database — Expanded View",
-        "subtitle": "🔒 Saved in Your Browser Cache Only (Client Demo) • Zero Server/Cloudinary Persistence",
+        "subtitle": "🔒 Saved in Your Browser Cache Only (Client Demo) • Zero Server/Cloud Persistence",
         "icon": "fa-address-book",
     },
     "automations": {
@@ -1041,7 +1041,7 @@ _GLENNBOT_WORKSPACE_VIEW_META: dict[str, dict[str, str]] = {
     },
     "files": {
         "title": "Cloud Media & Files Vault — Expanded View",
-        "subtitle": "Unified Google Drive & Cloudinary Asset Manager",
+        "subtitle": "Unified Google Drive API v3 (Media Vault) & Zernio Media Cloud Asset Manager",
         "icon": "fa-folder-open",
     },
     "spreadsheet": {
@@ -1532,9 +1532,10 @@ def _apply_instant_popout_dom_transforms(
         "Connect a Gmail, Microsoft, or IMAP account",
         "Loading sent emails for glennard.tasico.va@gmail.com...",
     )
-    html_text = html_text.replace(
-        "Synced to DB + Cloudinary",
+    html_text = re.sub(
+        r"Synced to DB(?:\s*\+\s*[^<\"']+)?",
         "🔒 Saved in Your Browser Cache Only (Client Demo)",
+        html_text,
     )
 
     return html_text
@@ -2534,7 +2535,7 @@ def _build_calendar_lock_body_script() -> str:
         "vc.querySelectorAll('span, div, p, small').forEach(function(el){"
         "if(el.children&&el.children.length>0)return;"
         "var txt=String(el.textContent||'').trim();"
-        "if(txt.indexOf('Synced to DB + Cloudinary')!==-1||txt.indexOf('Synced to DB')!==-1){"
+        "if(txt.indexOf('Synced to DB')!==-1){"
         "el.textContent='\\ud83d\\udd12 Saved in Your Browser Cache Only (Client Demo)';"
         "}"
         "});"
@@ -4284,7 +4285,7 @@ async def glennbot_dm_test_state(request: Request):
 def _parse_apollo_csv_bytes_ephemeral(raw_bytes: bytes) -> list[dict]:
     """
     Parses an Apollo.io CSV export strictly in memory (ephemeral=True, client_cache_only=True)
-    and never persists any contact to PostgreSQL or Cloudinary.
+    and never persists any contact to PostgreSQL or external cloud storage.
     Extracts First Name, Last Name, Column E (index 4) Company, Column F (index 5) Email,
     and Column T (index 19) Contact Number.
     """
@@ -4375,7 +4376,7 @@ async def glennbot_ephemeral_apollo_csv_import(request: Request):
     """
     Ephemeral Apollo CSV parser for SYS-03 Client Sandbox.
     Parses the uploaded CSV in memory and returns the contacts list for client browser
-    localStorage without saving anything to GlennBot's database or Cloudinary.
+    localStorage without saving anything to GlennBot's self-hosted PostgreSQL database or Google Drive Media Vault.
     """
     raw_bytes = b""
     try:
@@ -4466,7 +4467,7 @@ async def glennbot_ephemeral_google_contacts_import(request: Request):
        to capture contacts as soon as the OAuth callback finishes.
     3. Immediately purges those exact crm_gcontacts_* contact IDs from upstream GlennBot via
        POST {GLENNBOT_BASE_URL}/api/contacts/bulk-delete so zero client contacts remain stored
-       in GlennBot's database or Cloudinary.
+       in GlennBot's self-hosted PostgreSQL database or Google Drive Media Vault.
     """
     session_token = await get_glennbot_auto_session_token()
     try:
@@ -5251,7 +5252,7 @@ async def glennbot_api_catchall_proxy(path: str, request: Request):
     method_upper = request.method.upper()
 
     # Layer 1: Strict Client Browser Cache-Only Privacy for CRM Contacts
-    # Never proxy raw /api/contacts or /api/contacts/sync to upstream GlennBot DB/Cloudinary
+    # Never proxy raw /api/contacts or /api/contacts/sync to upstream GlennBot DB/cloud storage
     if clean_path == "contacts" or clean_path.startswith("contacts/"):
         return JSONResponse(
             content={
