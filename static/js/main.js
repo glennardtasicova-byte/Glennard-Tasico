@@ -435,22 +435,22 @@ const DM_SPLIT_PLATFORMS = {
     key: "whatsapp",
     label: "WhatsApp Messenger",
     platformLabel: "WhatsApp",
-    pageName: "GlennBot AI Demo Line (+1 555 320 3003)",
-    pageHeader: "GlennBot AI Demo Line (+1 555 320 3003) • Automated Chatbot Test",
-    pageSubtitle: "GlennBot AI Demo Line (+1 555 320 3003) • Automated Chatbot Test",
-    handle: "GlennBot AI Demo Line (+1 555 320 3003) • Automated Chatbot Test",
-    accountId: "",
-    accountName: "GlennBot AI Demo Line (+1 555 320 3003)",
-    externalUrl: "https://wa.me/15553203003",
-    externalBtnText: "Open AI Demo WhatsApp (+1 555 320 3003) ↗",
-    placeholder: "Test the GlennBot AI Demo Line (+1 555 320 3003) on WhatsApp...",
+    pageName: "GlennBot Automations (+63 995 260 1753)",
+    pageHeader: "GlennBot Automations (+63 995 260 1753) • Automated Chatbot Test",
+    pageSubtitle: "GlennBot Automations (+63 995 260 1753) • Automated Chatbot Test",
+    handle: "GlennBot Automations (+63 995 260 1753) • Automated Chatbot Test",
+    accountId: "6b2217a2f209312492278d5b",
+    accountName: "GlennBot Automations (+63 995 260 1753)",
+    externalUrl: "https://wa.me/639952601753",
+    externalBtnText: "Open AI Demo WhatsApp (+63 995 260 1753) ↗",
+    placeholder: "Test GlennBot Automations (+63 995 260 1753) on WhatsApp...",
     defaultVisitorName: "Portfolio Client",
     visitorNamePlaceholder: "Your Name (e.g. Alex)",
     newBlankChatLabel: "🔄 New Blank Chat",
     typingIndicatorText:
-      "GlennBot AI Demo Line (+1 555 320 3003) is typing via Gemini 3.5 Flash...",
+      "GlennBot Automations (+63 995 260 1753) is typing via Gemini 3.5 Flash...",
     composerPlaceholder:
-      "Test the GlennBot AI Demo Line (+1 555 320 3003) on WhatsApp...",
+      "Test GlennBot Automations (+63 995 260 1753) on WhatsApp...",
     clientViewPill: "WhatsApp AI Demo (Client View)",
     iconClass: "fab fa-whatsapp",
     liveDmPostEndpoint: "/api/messages/portfolio_live_dm",
@@ -458,13 +458,13 @@ const DM_SPLIT_PLATFORMS = {
       `${GLENNBOT_BASE_URL}/api/messages/portfolio_live_dm`,
     pollIntervalMs: 2500,
     statusBarText:
-      "🟢 LIVE WHATSAPP AI DEMO SESSION (+1 555 320 3003) • Automated Chatbot Test (Conversations.xlsx Sheet2)",
+      "🟢 LIVE WHATSAPP AI DEMO SESSION (+63 995 260 1753) • GlennBot Automations (Conversations.xlsx Sheet2)",
     refreshBtnLabel: "🔄 Refresh Live Chat",
     baseProxyDashboardUrl:
-      "/glennbot-popout?popout_mode=message_thread&platform=whatsapp&account_name=Glennard+Tasico+%28%2B1+555+320+3003%29",
+      "/glennbot-popout?popout_mode=message_thread&platform=whatsapp&account_id=6b2217a2f209312492278d5b&account_name=GlennBot+Automations+%28%2B63+995+260+1753%29",
     baseUpstreamDashboardUrl:
-      `${GLENNBOT_BASE_URL}/?popout_mode=message_thread&platform=whatsapp&account_name=Glennard+Tasico+%28%2B1+555+320+3003%29`,
-    directMessengerUrl: "https://wa.me/15553203003",
+      `${GLENNBOT_BASE_URL}/?popout_mode=message_thread&platform=whatsapp&account_id=6b2217a2f209312492278d5b&account_name=GlennBot+Automations+%28%2B63+995+260+1753%29`,
+    directMessengerUrl: "https://wa.me/639952601753",
     directMessengerWindowName: "GlennBotDirectWhatsAppDmFullView",
     dashboardWindowName: "GlennBotMessageThread_WA",
     quickStarterHints: [
@@ -479,7 +479,7 @@ window.DM_SPLIT_PLATFORMS = DM_SPLIT_PLATFORMS;
 const DIRECT_SOCIAL_DM_URLS = {
   facebook: "https://www.facebook.com/messages/t/1340688402467466",
   instagram: "https://www.instagram.com/direct/t/18131808028702166/",
-  whatsapp: "https://wa.me/15553203003",
+  whatsapp: "https://wa.me/639952601753",
 };
 window.DIRECT_SOCIAL_DM_URLS = DIRECT_SOCIAL_DM_URLS;
 
@@ -923,7 +923,7 @@ async function sendPortfolioLiveDmMessage(rawText) {
 
   const payload = {
     conversation_id: activeDmSessionConvId,
-    account_id: cfg.key === "whatsapp" ? "" : cfg.accountId,
+    account_id: cfg.accountId || (cfg.key === "whatsapp" ? "6b2217a2f209312492278d5b" : ""),
     account_name: cfg.accountName,
     platform: cfg.key || "facebook",
     participant_name: visitorName || "Portfolio Client",
@@ -1249,7 +1249,7 @@ function selectWhatsAppStarterChip(chipText) {
 window.selectWhatsAppStarterChip = selectWhatsAppStarterChip;
 
 async function copyWhatsAppNumber() {
-  const phoneText = "+1 555 320 3003";
+  const phoneText = "+63 995 260 1753";
   const labelEl = document.getElementById("gb-wa-copy-btn-label");
   try {
     if (navigator.clipboard && navigator.clipboard.writeText) {
@@ -1258,7 +1258,7 @@ async function copyWhatsAppNumber() {
   } catch (_) {}
   if (labelEl) {
     const prev = labelEl.textContent;
-    labelEl.textContent = "✓ Copied +1 555 320 3003!";
+    labelEl.textContent = "✓ Copied +63 995 260 1753!";
     window.setTimeout(() => {
       labelEl.textContent = prev || "📋 Copy Number";
     }, 2000);
@@ -1270,7 +1270,7 @@ window.copyWhatsAppNumber = copyWhatsAppNumber;
 function launchExternalWhatsAppPopup() {
   const inputEl = document.getElementById("gb-wa-popup-message-input");
   const rawMessage = inputEl && inputEl.value ? inputEl.value.trim() : "";
-  const baseWaUrl = DIRECT_SOCIAL_DM_URLS.whatsapp || "https://wa.me/15553203003";
+  const baseWaUrl = DIRECT_SOCIAL_DM_URLS.whatsapp || "https://wa.me/639952601753";
   const finalUrl = rawMessage
     ? `${baseWaUrl}?text=${encodeURIComponent(rawMessage)}`
     : baseWaUrl;
@@ -4411,7 +4411,7 @@ def get_scheduled_posts(month: Optional[int] = None, year: Optional[int] = None)
           "Engineered an event-driven FastAPI + n8n + **Gemini 3.5 Flash** omnichannel auto-responder (`routers/ai_routes.py`, `routers/webhooks_routes.py`, `routers/internal_api_routes.py`, `routers/automations_routes.py`, and `routers/email_accounts_routes.py`) powered by **Hybrid RAG (pgvector cosine embeddings + keyword scoring)** on self-hosted PostgreSQL (Hetzner Cloud) alongside live **Google Drive Excel sync (`Script.xlsx` & `Conversations.xlsx`)**, directly powering the 3 live interactive buttons below:",
         architectureSteps: [
           "**💬 Post a Comment (`openCommentPlatformChooser` • `?popout_mode=comment_thread`)**: Visitors comment live on **Facebook (`GlennBot Automations`)**, **Instagram (`@glennard.tasico.va`)**, or **TikTok (`@glennbot.automation`)**. Zernio webhook (`POST /webhooks`) triggers `_notify_n8n_new_comment` (`comment.received`) -> **Gemini 3.5 Flash** (`POST /api/v1/ai/ask` with Google Drive **`Script.xlsx` Sheet1** keyword/answer lookup, **`Conversations.xlsx`** history, and live web search) -> posts the reply via `POST /api/v1/comments/reply`.",
-          "**✉️ Send a DM (`openDmPlatformChooser` • `?popout_mode=message_thread`)**: Opens the 4-option DM Chooser (**Facebook (`GlennBot Automations`)**, **Instagram (`@glennard.tasico.va`)**, **WhatsApp (`GlennBot AI Demo Line (+1 555 320 3003) • Automated Chatbot Test`)**, and **Mock Chat Test** Split-Screen Sandbox). Zernio webhook (`POST /webhooks`) triggers `_notify_n8n_new_message` (`message.received`) -> **Gemini 3.5 Flash** (`POST /api/v1/ai/ask` synced with Google Drive **`Script.xlsx`** & **`Conversations.xlsx`**) -> dispatches the auto-reply via `POST /api/v1/messages/send` and syncs the thread in `/api/messages/conversations`.",
+          "**✉️ Send a DM (`openDmPlatformChooser` • `?popout_mode=message_thread`)**: Opens the 4-option DM Chooser (**Facebook (`GlennBot Automations`)**, **Instagram (`@glennard.tasico.va`)**, **WhatsApp (`GlennBot Automations (+63 995 260 1753) • Automated Chatbot Test`)**, and **Mock Chat Test** Split-Screen Sandbox). Zernio webhook (`POST /webhooks`) triggers `_notify_n8n_new_message` (`message.received`) -> **Gemini 3.5 Flash** (`POST /api/v1/ai/ask` synced with Google Drive **`Script.xlsx`** & **`Conversations.xlsx`**) -> dispatches the auto-reply via `POST /api/v1/messages/send` and syncs the thread in `/api/messages/conversations`.",
           "**📧 Send an Email (`openEmailInteractivePopup` • `?popout_mode=workspace_view&tab=email`)**: Opens the **`📧 Test My Live AI Email Chatbot`** modal (`LIVE AI EMAIL AUTO-RESPONDER • GEMINI + GOOGLE DRIVE EXCEL SYNC`) targeting **`glennard.tasico.va@gmail.com`**. Composio Gmail trigger / n8n calls **Gemini 3.5 Flash** (`POST /api/v1/ai/ask` in `email_reply` mode reading **`Script.xlsx` Sheet1** and **`Conversations.xlsx` Sheet3**, formatting replies with `Dear [Name of Sender], ... Regards, Glennard`), sends via Composio Gmail OAuth (`GMAIL_SEND_EMAIL`), and syncs verified replies in `GET /api/email/messages?folder=sent`.",
         ],
         metrics: [
@@ -4516,7 +4516,7 @@ async def api_get_single_account_emails(
               "Hi Glennard! Can you build custom webhooks, n8n workflows, and AI chatbots for my business?",
           },
           "✉️ Send a DM (Facebook Messenger / Instagram DM / WhatsApp / Mock Chat)": {
-            sender: "@portfolio_client_dm (Messenger / IG DM / WhatsApp +1 555 320 3003)",
+            sender: "@portfolio_client_dm (Messenger / IG DM / WhatsApp GlennBot Automations +63 995 260 1753)",
             message:
               "Hi Glennard! What Virtual Assistant & AI Automation services do you offer and what is your current availability?",
           },

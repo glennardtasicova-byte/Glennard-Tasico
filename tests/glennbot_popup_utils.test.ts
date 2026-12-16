@@ -593,12 +593,16 @@ test("SYS-02 Send a DM Idea B (Interactive In-Portfolio Facebook Messenger Clien
 
   assert.equal(
     SYS02_DM_SHOWCASE_CONFIG.whatsappUrl,
-    "https://wa.me/15553203003"
+    "https://wa.me/639952601753"
   );
-  assert.equal(SYS02_DM_SHOWCASE_CONFIG.whatsappPhone, "+1 555 320 3003");
+  assert.equal(SYS02_DM_SHOWCASE_CONFIG.whatsappPhone, "+63 995 260 1753");
+  assert.equal(
+    SYS02_DM_SHOWCASE_CONFIG.whatsappAccountId,
+    "6b2217a2f209312492278d5b"
+  );
   assert.equal(
     SYS02_DM_SHOWCASE_CONFIG.whatsappAccountName,
-    "GlennBot AI Demo Line (+1 555 320 3003) • Automated Chatbot Test"
+    "GlennBot Automations (+63 995 260 1753) • Automated Chatbot Test"
   );
   assert.deepEqual(SYS02_DM_SHOWCASE_CONFIG.chooserOptions, [
     "facebook",
@@ -616,7 +620,7 @@ test("SYS-02 Send a DM Idea B (Interactive In-Portfolio Facebook Messenger Clien
   );
   assert.equal(
     resolveDirectSocialDmTargetUrl("whatsapp"),
-    "https://wa.me/15553203003"
+    "https://wa.me/639952601753"
   );
 
   assert.equal(
@@ -629,7 +633,7 @@ test("SYS-02 Send a DM Idea B (Interactive In-Portfolio Facebook Messenger Clien
   );
   assert.equal(
     SYS02_DM_SHOWCASE_CONFIG.facebook.direct_whatsapp_url,
-    "https://wa.me/15553203003"
+    "https://wa.me/639952601753"
   );
   assert.equal(SYS02_DM_SHOWCASE_CONFIG.facebook.chooser_options.length, 4);
   assert.deepEqual(SYS02_DM_SHOWCASE_CONFIG.facebook.chooser_options[0], {
@@ -649,10 +653,10 @@ test("SYS-02 Send a DM Idea B (Interactive In-Portfolio Facebook Messenger Clien
   assert.deepEqual(SYS02_DM_SHOWCASE_CONFIG.facebook.chooser_options[2], {
     id: "gb-choose-wa-dm-btn",
     title: "WhatsApp",
-    subtitle: "GlennBot AI Demo Line (+1 555 320 3003) • Automated Chatbot Test",
+    subtitle: "GlennBot Automations (+63 995 260 1753) • Automated Chatbot Test",
     badge: "Open Chat ↗",
     action: "openWhatsAppInteractiveDmPopup()",
-    url: "https://wa.me/15553203003",
+    url: "https://wa.me/639952601753",
   });
   assert.deepEqual(SYS02_DM_SHOWCASE_CONFIG.facebook.chooser_options[3], {
     id: "gb-choose-mock-chat-dm-btn",
@@ -684,7 +688,7 @@ test("SYS-02 Send a DM Idea B (Interactive In-Portfolio Facebook Messenger Clien
   );
 
   const maxWa = computeMaximizedDirectMessengerFeatures(1920, 1080, "whatsapp");
-  assert.equal(maxWa.targetUrl, "https://wa.me/15553203003");
+  assert.equal(maxWa.targetUrl, "https://wa.me/639952601753");
   assert.equal(maxWa.windowName, "GlennBotDirectWhatsAppDmFullView");
   assert.equal(
     maxWa.features,
@@ -694,11 +698,11 @@ test("SYS-02 Send a DM Idea B (Interactive In-Portfolio Facebook Messenger Clien
   const waSessionIds = generateLiveDmSessionIds(
     "wa98765",
     1712345678901,
-    "",
+    "6b2217a2f209312492278d5b",
     "whatsapp"
   );
   assert.ok(waSessionIds.sessionConvId.startsWith("wa_live_dm_wa98765_"));
-  assert.equal(waSessionIds.accountId, "");
+  assert.equal(waSessionIds.accountId, "6b2217a2f209312492278d5b");
   const waSplitCfg = buildDmSplitWorkspaceConfig(
     "whatsapp",
     waSessionIds.sessionConvId
@@ -706,9 +710,9 @@ test("SYS-02 Send a DM Idea B (Interactive In-Portfolio Facebook Messenger Clien
   assert.equal(waSplitCfg.platform, "whatsapp");
   assert.equal(
     waSplitCfg.page_header,
-    "GlennBot AI Demo Line (+1 555 320 3003) • Automated Chatbot Test"
+    "GlennBot Automations (+63 995 260 1753) • Automated Chatbot Test"
   );
-  assert.equal(waSplitCfg.account_id, "");
+  assert.equal(waSplitCfg.account_id, "6b2217a2f209312492278d5b");
 
   const waShortPrefixCfg = buildDmSplitWorkspaceConfig(
     "whatsapp",
@@ -914,7 +918,7 @@ test("SYS-02 Unified Omnichannel Inbox architecture spec, 3 live channel presets
   );
   assert.equal(
     dmPreset.sender,
-    "@portfolio_client_dm (Messenger / IG DM / WhatsApp +1 555 320 3003)"
+    "@portfolio_client_dm (Messenger / IG DM / WhatsApp GlennBot Automations +63 995 260 1753)"
   );
   assert.equal(
     dmPreset.message,
@@ -1677,7 +1681,7 @@ test("01. Core Tech Stack updates, client-focused top navbar, and subtle footer 
 
   // 1. Cache-busting versions incremented
   assert.ok(indexHtml.includes('/static/css/style.css?v=84'));
-  assert.ok(indexHtml.includes('/static/js/main.js?v=97'));
+  assert.ok(indexHtml.includes('/static/js/main.js?v=98'));
 
   // 2. Top header/navbar has NO Health Check link and retains client-focused navigation
   const headerStart = indexHtml.indexOf('<header class="site-header">');
@@ -1802,11 +1806,11 @@ test("Favicon PNG, 1200x630 OpenGraph/Twitter JPEG banner, and SYS-02 WhatsApp A
   }
 
   // 3. SYS-02 WhatsApp AI Demo Line label & helper note (without altering personal +63 995 260 1753 links)
-  assert.ok(indexHtml.includes("GlennBot AI Demo Line (+1 555 320 3003) &bull; Automated Chatbot Test"));
+  assert.ok(indexHtml.includes("GlennBot Automations (+63 995 260 1753) &bull; Automated Chatbot Test"));
   assert.ok(indexHtml.includes('id="gb-wa-demo-notice"'));
   assert.ok(indexHtml.includes("automated AI test chatbot"));
   assert.ok(indexHtml.includes("+63 995 260 1753"));
-  assert.ok(mainJs.includes("GlennBot AI Demo Line (+1 555 320 3003) • Automated Chatbot Test"));
+  assert.ok(mainJs.includes("GlennBot Automations (+63 995 260 1753) • Automated Chatbot Test"));
   assert.ok(!mainJs.includes("+63 917 549 7760"));
   assert.ok(!indexHtml.includes("+63 917 549 7760"));
 
@@ -2199,45 +2203,56 @@ test("SYS-03 pure JSON-driven email.batch architecture removes hardcoded spreads
   assert.ok(batchFnBody.includes('queuedContacts[i].batch_status = "Waiting"'));
 
   // 4. Cache-buster bumped
-  assert.ok(indexHtml.includes('/static/js/main.js?v=97'));
+  assert.ok(indexHtml.includes('/static/js/main.js?v=98'));
 });
 
-test("SYS-02 WhatsApp DM sender migrated to +1 555 320 3003 (wa.me/15553203003) with empty account_id auto-bind and untouched personal mobile contact", async () => {
+test("SYS-02 WhatsApp DM migrated completely to live connected GlennBot Automations (+63 995 260 1753 / wa.me/639952601753 / account_id 6b2217a2f209312492278d5b)", async () => {
   const fs = await import("node:fs");
   const indexHtml = fs.readFileSync("templates/index.html", "utf8");
   const mainJs = fs.readFileSync("static/js/main.js", "utf8");
   const utilsJs = fs.readFileSync("static/js/glennbot_popup_utils.mjs", "utf8");
+  const styleCss = fs.readFileSync("static/css/style.css", "utf8");
   const mainPy = fs.readFileSync("main.py", "utf8");
 
-  // Zero remaining references to old WhatsApp DM number or old wa.me link in frontend UI/config
+  // Zero remaining references to old disconnected WhatsApp numbers or old wa.me link in frontend UI/CSS/JS
   for (const [label, src] of [
     ["templates/index.html", indexHtml],
     ["static/js/main.js", mainJs],
-    ["static/js/glennbot_popup_utils.mjs", utilsJs],
+    ["static/css/style.css", styleCss],
   ]) {
+    assert.ok(!src.includes("555 320 3003"), `${label} must not contain old 555 320 3003`);
+    assert.ok(!src.includes("5553203003"), `${label} must not contain old 5553203003`);
     assert.ok(!src.includes("+63 917 549 7760"), `${label} must not contain old +63 917 549 7760`);
     assert.ok(!src.includes("639175497760"), `${label} must not contain old wa.me/639175497760`);
     assert.ok(!src.includes("6af6210fb722435238788b8f"), `${label} must not hardcode stale WhatsApp account_id`);
   }
+  assert.ok(!utilsJs.includes("555 320 3003"));
+  assert.ok(!utilsJs.includes("5553203003"));
 
-  // New WhatsApp DM number and wa.me/15553203003 present across UI and backend
-  assert.ok(indexHtml.includes("+1 555 320 3003"));
-  assert.ok(mainJs.includes("https://wa.me/15553203003"));
-  assert.ok(mainJs.includes('account_id: cfg.key === "whatsapp" ? "" : cfg.accountId'));
-  assert.ok(mainPy.includes('"account_name": "Glennard Tasico (+1 555 320 3003)"'));
+  // New live WhatsApp details present across UI, JS, CSS, and backend
+  assert.ok(indexHtml.includes('<span id="gb-wa-phone-display" class="gb-wa-phone-number">+63 995 260 1753</span>'));
+  assert.ok(indexHtml.includes('<h3 id="gb-wa-direct-title" class="gb-wa-direct-name">GlennBot Automations</h3>'));
+  assert.ok(indexHtml.includes("Open AI Demo in WhatsApp App / Web (+63 995 260 1753)"));
+  assert.ok(mainJs.includes('accountId: "6b2217a2f209312492278d5b"'));
+  assert.ok(mainJs.includes('whatsapp: "https://wa.me/639952601753"'));
+  assert.ok(mainJs.includes('const phoneText = "+63 995 260 1753";'));
+  assert.ok(mainJs.includes('account_id: cfg.accountId || (cfg.key === "whatsapp" ? "6b2217a2f209312492278d5b" : "")'));
+  assert.ok(styleCss.includes("(GlennBot Automations • +63 995 260 1753)"));
+  assert.ok(mainPy.includes('_WHATSAPP_LIVE_ACCOUNT_ID = "6b2217a2f209312492278d5b"'));
+  assert.ok(mainPy.includes('_WHATSAPP_LIVE_ACCOUNT_NAME = "GlennBot Automations (+63 995 260 1753)"'));
+  assert.ok(mainPy.includes('_WHATSAPP_LIVE_PHONE = "+63 995 260 1753"'));
 
-  // Pure payload helper passes empty account_id for whatsapp (never falls back to Facebook or stale WhatsApp ID)
+  // Pure payload helper uses live 6b2217a2f209312492278d5b and remaps legacy disconnected IDs
   const waPayload = buildPortfolioLiveDmPayload(
     "wa_live_dm_test_1",
     "Hello WhatsApp AI",
     "Alex",
     "",
-    "whatsapp",
-    "Glennard Tasico (+1 555 320 3003)"
+    "whatsapp"
   );
   assert.equal(waPayload.platform, "whatsapp");
-  assert.equal(waPayload.account_id, "");
-  assert.equal(waPayload.account_name, "Glennard Tasico (+1 555 320 3003)");
+  assert.equal(waPayload.account_id, "6b2217a2f209312492278d5b");
+  assert.equal(waPayload.account_name, "GlennBot Automations (+63 995 260 1753)");
 
   const staleWaPayload = buildPortfolioLiveDmPayload(
     "wa_live_dm_test_2",
@@ -2246,7 +2261,7 @@ test("SYS-02 WhatsApp DM sender migrated to +1 555 320 3003 (wa.me/15553203003) 
     "6af6210fb722435238788b8f",
     "whatsapp"
   );
-  assert.equal(staleWaPayload.account_id, "");
+  assert.equal(staleWaPayload.account_id, "6b2217a2f209312492278d5b");
 
   // Personal WhatsApp mobile contact (+63 995 260 1753 / wa.me/639952601753) remains untouched
   assert.ok(indexHtml.includes("https://wa.me/639952601753"));

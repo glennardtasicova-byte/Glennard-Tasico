@@ -3823,6 +3823,14 @@ import asyncio
 
 _DM_TEST_SESSIONS: dict[str, dict[str, object]] = {}
 
+_WHATSAPP_LIVE_ACCOUNT_ID = "6b2217a2f209312492278d5b"
+_WHATSAPP_LIVE_ACCOUNT_NAME = "GlennBot Automations (+63 995 260 1753)"
+_WHATSAPP_LIVE_PHONE = "+63 995 260 1753"
+_WHATSAPP_LEGACY_ACCOUNT_IDS = (
+    "6af6210fb722435238788b8f",
+    "6adda70399e7b30829e8859c",
+)
+
 _DM_TEST_PLATFORM_META: dict[str, dict[str, str]] = {
     "facebook": {
         "platform": "facebook",
@@ -3838,8 +3846,10 @@ _DM_TEST_PLATFORM_META: dict[str, dict[str, str]] = {
     },
     "whatsapp": {
         "platform": "whatsapp",
-        "account_id": "",
-        "account_name": "Glennard Tasico (+1 555 320 3003)",
+        "account_id": _WHATSAPP_LIVE_ACCOUNT_ID,
+        "account_name": _WHATSAPP_LIVE_ACCOUNT_NAME,
+        "username": _WHATSAPP_LIVE_PHONE,
+        "phone": _WHATSAPP_LIVE_PHONE,
         "conv_prefix": "wa_live_dm_",
     },
 }
@@ -3858,9 +3868,11 @@ def _is_live_portfolio_dm_conv_id(conv_id: str) -> bool:
 def _infer_dm_platform_meta_for_conv(conv_id: str, account_id: str = "") -> dict[str, str]:
     cid = str(conv_id or "").strip()
     aid = str(account_id or "").strip()
-    if cid.startswith("wa_live_dm_") or cid.startswith("wa_live_") or aid in (
-        "6af6210fb722435238788b8f",
-        "6adda70399e7b30829e8859c",
+    if (
+        cid.startswith("wa_live_dm_")
+        or cid.startswith("wa_live_")
+        or aid == _WHATSAPP_LIVE_ACCOUNT_ID
+        or aid in _WHATSAPP_LEGACY_ACCOUNT_IDS
     ):
         return _DM_TEST_PLATFORM_META["whatsapp"]
     if cid.startswith("ig_live_") or aid == "6ad9e9b2e5d470e468e58d87":
@@ -3891,11 +3903,19 @@ def _build_fallback_dm_conversation_dict(
         or str(cached_entry.get("platform") or "").strip().lower()
         or meta["platform"]
     )
+    if platform_name == "whatsapp" and (
+        not resolved_acc_id or resolved_acc_id in _WHATSAPP_LEGACY_ACCOUNT_IDS
+    ):
+        resolved_acc_id = _WHATSAPP_LIVE_ACCOUNT_ID
     account_display_name = (
         str((existing_conv or {}).get("account_name") or "").strip()
         or str(cached_entry.get("account_name") or "").strip()
         or meta["account_name"]
     )
+    if platform_name == "whatsapp" and any(
+        old in account_display_name for old in ("+1 555 320 3003", "+63 917 549 7760", "Glennard Tasico")
+    ):
+        account_display_name = _WHATSAPP_LIVE_ACCOUNT_NAME
     participant_name = (
         str((existing_conv or {}).get("participant_name") or "").strip()
         or "Portfolio Client"
@@ -4031,23 +4051,30 @@ async def glennbot_dm_test_send(request: Request):
         conv_id = f"{meta['conv_prefix']}{int(time.time() * 1000)}"
     target_acc_id = str(body.get("account_id") or meta["account_id"]).strip()
     if raw_plat == "whatsapp":
-        if target_acc_id in ("6af6210fb722435238788b8f", "6adda70399e7b30829e8859c"):
-            target_acc_id = ""
+        if not target_acc_id or target_acc_id in _WHATSAPP_LEGACY_ACCOUNT_IDS:
+            target_acc_id = _WHATSAPP_LIVE_ACCOUNT_ID
     raw_account_name = str(body.get("account_name") or "").strip()
-    if raw_plat == "whatsapp" and "+63 917 549 7760" in raw_account_name:
-        raw_account_name = raw_account_name.replace("+63 917 549 7760", "+1 555 320 3003")
+    if raw_plat == "whatsapp":
+        if not raw_account_name or any(
+            stale in raw_account_name
+            for stale in ("+63 917 549 7760", "+1 555 320 3003", "Glennard Tasico")
+        ):
+            raw_account_name = _WHATSAPP_LIVE_ACCOUNT_NAME
     account_name = raw_account_name or meta["account_name"]
     participant_name = str(body.get("participant_name") or "Portfolio Client").strip() or "Portfolio Client"
     message_text = str(body.get("message") or "").strip()
 
     forward_payload = {
         "conversation_id": conv_id,
-        "account_id": "" if raw_plat == "whatsapp" and not target_acc_id else target_acc_id,
+        "account_id": target_acc_id,
         "account_name": account_name,
         "platform": meta["platform"],
         "participant_name": participant_name,
         "message": message_text,
     }
+    if raw_plat == "whatsapp":
+        forward_payload["username"] = _WHATSAPP_LIVE_PHONE
+        forward_payload["phone"] = _WHATSAPP_LIVE_PHONE
     session_token = await get_glennbot_auto_session_token()
     upstream_data: dict | None = None
     upstream_msgs: list = []
@@ -4077,7 +4104,9 @@ async def glennbot_dm_test_send(request: Request):
                         or (parsed.get("conversation") or {}).get("account_id")
                         or ""
                     ).strip()
-                    if upstream_bound_acc_id:
+                    if upstream_bound_acc_id and not (
+                        raw_plat == "whatsapp" and upstream_bound_acc_id in _WHATSAPP_LEGACY_ACCOUNT_IDS
+                    ):
                         target_acc_id = upstream_bound_acc_id
                     if isinstance(parsed.get("messages"), list):
                         upstream_msgs = _save_dm_session_cache(
@@ -4203,7 +4232,7 @@ async def glennbot_dm_test_send(request: Request):
 @app.get("/api/glennbot/dm-test/state")
 async def glennbot_dm_test_state(request: Request):
     """
-    Returns live DM state for Facebook, Instagram, or WhatsApp (+1 555 320 3003) sessions.
+    Returns live DM state for Facebook, Instagram, or WhatsApp (+63 995 260 1753) sessions.
     When session_id / conversation_id / conv_id is provided, also fetches
     GET {GLENNBOT_BASE_URL}/api/messages/{session_id}/thread?account_id={acc_id}&force=false
     to sync the latest is_own=True AI replies from GlennBot.
@@ -4217,8 +4246,8 @@ async def glennbot_dm_test_state(request: Request):
         or ""
     ).strip()
     acc_id = str(request.query_params.get("account_id") or meta["account_id"]).strip()
-    if raw_plat == "whatsapp" and acc_id in ("6af6210fb722435238788b8f", "6adda70399e7b30829e8859c"):
-        acc_id = ""
+    if raw_plat == "whatsapp" and (not acc_id or acc_id in _WHATSAPP_LEGACY_ACCOUNT_IDS):
+        acc_id = _WHATSAPP_LIVE_ACCOUNT_ID
 
     cached = (
         _PORTFOLIO_MESSAGES_THREAD_CACHE.get(session_id)
@@ -4262,22 +4291,27 @@ async def glennbot_dm_test_state(request: Request):
         except Exception:
             pass
 
-    return JSONResponse(
-        content={
-            "status": "success",
-            "platform": meta["platform"],
-            "account_id": acc_id,
-            "account_name": meta["account_name"],
-            "session_id": session_id,
-            "conversation_id": session_id,
-            "messages": cached_msgs,
-            "excel_sync": {
-                "conversations_workbook": "Conversations.xlsx",
-                "conversations_sheet": "Sheet2",
-                "script_workbook": "Script.xlsx",
-                "script_sheet": "Sheet1",
-            },
+    state_payload: dict[str, object] = {
+        "status": "success",
+        "platform": meta["platform"],
+        "account_id": acc_id,
+        "account_name": meta["account_name"],
+        "session_id": session_id,
+        "conversation_id": session_id,
+        "messages": cached_msgs,
+        "excel_sync": {
+            "conversations_workbook": "Conversations.xlsx",
+            "conversations_sheet": "Sheet2",
+            "script_workbook": "Script.xlsx",
+            "script_sheet": "Sheet1",
         },
+    }
+    if raw_plat == "whatsapp":
+        state_payload["username"] = _WHATSAPP_LIVE_PHONE
+        state_payload["phone"] = _WHATSAPP_LIVE_PHONE
+
+    return JSONResponse(
+        content=state_payload,
         status_code=200,
     )
 

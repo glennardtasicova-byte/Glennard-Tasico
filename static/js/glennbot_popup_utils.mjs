@@ -637,9 +637,10 @@ export function generateLiveDmSessionIds(
 }
 
 export const SYS02_DM_SHOWCASE_CONFIG = {
-  whatsappUrl: "https://wa.me/15553203003",
-  whatsappPhone: "+1 555 320 3003",
-  whatsappAccountName: "GlennBot AI Demo Line (+1 555 320 3003) • Automated Chatbot Test",
+  whatsappUrl: "https://wa.me/639952601753",
+  whatsappPhone: "+63 995 260 1753",
+  whatsappAccountId: "6b2217a2f209312492278d5b",
+  whatsappAccountName: "GlennBot Automations (+63 995 260 1753) • Automated Chatbot Test",
   chooserOptions: ["facebook", "instagram", "whatsapp", "mock_chat"],
   facebook: {
     platform: "facebook",
@@ -652,7 +653,7 @@ export const SYS02_DM_SHOWCASE_CONFIG = {
     direct_messenger_window_name: "GlennBotDirectFacebookMessengerFullView",
     direct_instagram_url: "https://www.instagram.com/direct/t/18131808028702166/",
     direct_instagram_window_name: "GlennBotDirectInstagramDmFullView",
-    direct_whatsapp_url: "https://wa.me/15553203003",
+    direct_whatsapp_url: "https://wa.me/639952601753",
     direct_whatsapp_window_name: "GlennBotDirectWhatsAppDmFullView",
     chooser_options: [
       {
@@ -672,10 +673,10 @@ export const SYS02_DM_SHOWCASE_CONFIG = {
       {
         id: "gb-choose-wa-dm-btn",
         title: "WhatsApp",
-        subtitle: "GlennBot AI Demo Line (+1 555 320 3003) • Automated Chatbot Test",
+        subtitle: "GlennBot Automations (+63 995 260 1753) • Automated Chatbot Test",
         badge: "Open Chat ↗",
         action: "openWhatsAppInteractiveDmPopup()",
-        url: "https://wa.me/15553203003",
+        url: "https://wa.me/639952601753",
       },
       {
         id: "gb-choose-mock-chat-dm-btn",
@@ -746,19 +747,19 @@ export const SYS02_DM_SHOWCASE_CONFIG = {
   whatsapp: {
     platform: "whatsapp",
     platform_label: "WhatsApp Messenger",
-    page_header: "GlennBot AI Demo Line (+1 555 320 3003) • Automated Chatbot Test",
-    page_subtitle: "GlennBot AI Demo Line (+1 555 320 3003) • Automated Chatbot Test",
-    account_id: "",
-    account_name: "GlennBot AI Demo Line (+1 555 320 3003)",
-    phone: "+1 555 320 3003",
-    direct_whatsapp_url: "https://wa.me/15553203003",
+    page_header: "GlennBot Automations (+63 995 260 1753) • Automated Chatbot Test",
+    page_subtitle: "GlennBot Automations (+63 995 260 1753) • Automated Chatbot Test",
+    account_id: "6b2217a2f209312492278d5b",
+    account_name: "GlennBot Automations (+63 995 260 1753)",
+    phone: "+63 995 260 1753",
+    direct_whatsapp_url: "https://wa.me/639952601753",
     direct_whatsapp_window_name: "GlennBotDirectWhatsAppDmFullView",
-    external_btn_text: "Open AI Demo WhatsApp (+1 555 320 3003) ↗",
+    external_btn_text: "Open AI Demo WhatsApp (+63 995 260 1753) ↗",
     default_visitor_name: "Portfolio Client",
     visitor_name_placeholder: "Your Name (e.g. Alex)",
     new_blank_chat_label: "🔄 New Blank Chat",
-    typing_indicator_text: "GlennBot AI Demo Line (+1 555 320 3003) is typing via Gemini 3.5 Flash...",
-    composer_placeholder: "Test the GlennBot AI Demo Line (+1 555 320 3003) on WhatsApp...",
+    typing_indicator_text: "GlennBot Automations (+63 995 260 1753) is typing via Gemini 3.5 Flash...",
+    composer_placeholder: "Test GlennBot Automations (+63 995 260 1753) on WhatsApp...",
     live_dm_post_endpoint: "/api/messages/portfolio_live_dm",
     get upstream_live_dm_post_endpoint() {
       return `${getGlennBotBaseUrl() || GLENNBOT_LIVE_ORIGIN}/api/messages/portfolio_live_dm`;
@@ -770,12 +771,12 @@ export const SYS02_DM_SHOWCASE_CONFIG = {
       "I'd like to discuss an Automation project",
     ],
     status_bar_text:
-      "🟢 LIVE WHATSAPP AI DEMO SESSION (+1 555 320 3003) • Automated Chatbot Test (Conversations.xlsx Sheet2)",
+      "🟢 LIVE WHATSAPP AI DEMO SESSION (+63 995 260 1753) • GlennBot Automations (Conversations.xlsx Sheet2)",
     refresh_btn_label: "🔄 Refresh Live Chat",
     base_popup_url:
-      "/glennbot-popout?popout_mode=message_thread&platform=whatsapp&account_name=Glennard+Tasico+%28%2B1+555+320+3003%29",
+      "/glennbot-popout?popout_mode=message_thread&platform=whatsapp&account_id=6b2217a2f209312492278d5b&account_name=GlennBot+Automations+%28%2B63+995+260+1753%29",
     get base_upstream_url() {
-      return `${getGlennBotBaseUrl() || GLENNBOT_LIVE_ORIGIN}/?popout_mode=message_thread&platform=whatsapp&account_name=Glennard+Tasico+%28%2B1+555+320+3003%29`;
+      return `${getGlennBotBaseUrl() || GLENNBOT_LIVE_ORIGIN}/?popout_mode=message_thread&platform=whatsapp&account_id=6b2217a2f209312492278d5b&account_name=GlennBot+Automations+%28%2B63+995+260+1753%29`;
     },
     popup_window_name: "GlennBotMessageThread_WA",
   },
@@ -784,7 +785,7 @@ export const SYS02_DM_SHOWCASE_CONFIG = {
 export function resolveDirectSocialDmTargetUrl(platform = "facebook") {
   const cleanPlat = String(platform || "facebook").trim().toLowerCase();
   if (cleanPlat === "whatsapp") {
-    return "https://wa.me/15553203003";
+    return "https://wa.me/639952601753";
   }
   if (cleanPlat === "instagram") {
     return "https://www.instagram.com/direct/t/18131808028702166/";
@@ -847,9 +848,11 @@ export function buildPortfolioLiveDmPayload(
   const cleanPlat = String(platform || "facebook").trim().toLowerCase() || "facebook";
   const cfg = SYS02_DM_SHOWCASE_CONFIG[cleanPlat] || SYS02_DM_SHOWCASE_CONFIG.facebook;
   const rawAccId = String(accountId || "").trim();
+  const isLegacyWaId =
+    rawAccId === "6af6210fb722435238788b8f" || rawAccId === "6adda70399e7b30829e8859c";
   const cleanAccId =
     cleanPlat === "whatsapp"
-      ? ""
+      ? (!rawAccId || isLegacyWaId ? "6b2217a2f209312492278d5b" : rawAccId)
       : String(rawAccId || cfg.account_id || "6af0b109818eb5c88d1e87a6").trim();
   const cleanAccName = String(accountName || cfg.account_name || "GlennBot Automations").trim();
   const cleanVisitor = String(visitorName || "").trim() || "Portfolio Client";
@@ -1307,7 +1310,7 @@ export const SYS02_PROJECT_SPEC = {
     },
     "✉️ Send a DM (Facebook Messenger / Instagram DM / WhatsApp / Mock Chat)": {
       channelKey: "social_dm",
-      sender: "@portfolio_client_dm (Messenger / IG DM / WhatsApp +1 555 320 3003)",
+      sender: "@portfolio_client_dm (Messenger / IG DM / WhatsApp GlennBot Automations +63 995 260 1753)",
       message:
         "Hi Glennard! What Virtual Assistant & AI Automation services do you offer and what is your current availability?",
       event: "message.received",
