@@ -276,13 +276,19 @@ def get_glennbot_headers(session_token: str | None = None) -> dict:
     return headers
 
 
-async def call_glennbot_api(method: str, endpoint: str, payload: dict | None = None) -> dict:
+async def call_glennbot_api(
+    method: str,
+    endpoint: str,
+    payload: dict | None = None,
+    timeout: float | None = None,
+) -> dict:
     """
     Lightweight async HTTP client helper (using httpx) for interactive portfolio widgets.
     """
     session_token = await get_glennbot_auto_session_token()
     url = f"{GLENNBOT_API_BASE_URL}/{endpoint.lstrip('/')}"
-    async with httpx.AsyncClient(timeout=GLENNBOT_TIMEOUT_SECONDS) as client:
+    req_timeout = float(timeout) if timeout is not None else GLENNBOT_TIMEOUT_SECONDS
+    async with httpx.AsyncClient(timeout=req_timeout) as client:
         response = await client.request(
             method=method.upper(),
             url=url,
@@ -974,6 +980,223 @@ async def demo_paypal_sync(request: Request):
             "zero_secrets_in_portfolio": True,
         },
     }
+
+
+_VOICE_ALLOWED_VOICES = ("Kore", "Puck", "Charon", "Fenrir", "Zephyr")
+_VOICE_MAX_AUDIO_BASE64_CHARS = 16_000_000  # ~12 MB raw audio ceiling
+_VOICE_MAX_TRANSCRIPT_CHARS = 4000
+_VOICE_MAX_CALLER_NAME_CHARS = 80
+_VOICE_MAX_HISTORY_TURNS = 6
+
+
+def _sanitize_voice_history(raw_history) -> list[dict]:
+    """Keeps up to the last 6 conversational turns (12 messages) with clean role/text fields."""
+    if not isinstance(raw_history, list):
+        return []
+    cleaned: list[dict] = []
+    for item in raw_history[-(_VOICE_MAX_HISTORY_TURNS * 2):]:
+        if not isinstance(item, dict):
+            continue
+        role_raw = str(item.get("role") or "").strip().lower()
+        role = "assistant" if role_raw in ("assistant", "model", "ai", "bot") else "user"
+        text = str(item.get("text") or item.get("content") or "").strip()[:_VOICE_MAX_TRANSCRIPT_CHARS]
+        if not text:
+            continue
+        cleaned.append({"role": role, "text": text})
+    return cleaned[-(_VOICE_MAX_HISTORY_TURNS * 2):]
+
+
+@app.get("/api/demo/voice-status")
+async def demo_voice_status():
+    """
+    Server-side proxy for SYS-02 AI Voice Receptionist orchestrator status.
+    Forwards to GlennBot GET /api/v1/voice/status using server-side GLENNBOT_INTERNAL_API_KEY.
+    """
+    try:
+        upstream_data = await call_glennbot_api("GET", "/voice/status", timeout=20.0)
+        if not isinstance(upstream_data, dict):
+            upstream_data = {}
+        active_orch = str(upstream_data.get("active_orchestrator") or "none").strip().lower()
+        if active_orch not in ("automations_modal", "n8n", "none"):
+            active_orch = "none"
+        voices = upstream_data.get("available_voices")
+        if not isinstance(voices, list) or not voices:
+            voices = list(_VOICE_ALLOWED_VOICES)
+        return JSONResponse(
+            status_code=200,
+            content={
+                **upstream_data,
+                "active_orchestrator": active_orch,
+                "available_voices": voices,
+            },
+        )
+    except httpx.HTTPStatusError as exc:
+        status_code = exc.response.status_code if exc.response is not None else 502
+        upstream_json = {}
+        try:
+            parsed = exc.response.json() if exc.response is not None else {}
+            if isinstance(parsed, dict):
+                upstream_json = parsed
+        except Exception:
+            upstream_json = {}
+        if status_code == 503:
+            return JSONResponse(
+                status_code=200,
+                content={
+                    "active_orchestrator": "none",
+                    "available_voices": list(_VOICE_ALLOWED_VOICES),
+                    "workflow_inactive": True,
+                    "message": str(
+                        upstream_json.get("message")
+                        or upstream_json.get("detail")
+                        or "Voice workflow is currently paused."
+                    ),
+                },
+            )
+        return JSONResponse(
+            status_code=200,
+            content={
+                "active_orchestrator": "none",
+                "available_voices": list(_VOICE_ALLOWED_VOICES),
+                "upstream_status": status_code,
+                "message": "Unable to reach GlennBot voice status endpoint right now.",
+            },
+        )
+    except Exception:
+        return JSONResponse(
+            status_code=200,
+            content={
+                "active_orchestrator": "none",
+                "available_voices": list(_VOICE_ALLOWED_VOICES),
+                "message": "Voice status temporarily unavailable.",
+            },
+        )
+
+
+@app.post("/api/demo/voice-turn")
+async def demo_voice_turn(request: Request):
+    """
+    Server-side proxy for SYS-02 AI Voice Receptionist turn execution.
+    Forwards to GlennBot POST /api/v1/voice/turn (65s timeout) using server-side
+    GLENNBOT_INTERNAL_API_KEY and passes through HTTP 503 cleanly if the workflow is paused.
+    """
+    try:
+        body = await request.json()
+    except Exception:
+        return JSONResponse(
+            status_code=400,
+            content={"status": "error", "message": "Invalid JSON request body."},
+        )
+
+    if not isinstance(body, dict):
+        return JSONResponse(
+            status_code=400,
+            content={"status": "error", "message": "Request payload must be a JSON object."},
+        )
+
+    audio_base64 = str(body.get("audio_base64") or "").strip()
+    audio_mime_type = str(body.get("audio_mime_type") or "").strip()[:64]
+    transcript = str(body.get("transcript") or "").strip()[:_VOICE_MAX_TRANSCRIPT_CHARS]
+    session_id = str(body.get("session_id") or "").strip()[:120] or f"voice_{uuid.uuid4().hex[:16]}"
+    caller_name = (
+        str(body.get("caller_name") or "").strip()[:_VOICE_MAX_CALLER_NAME_CHARS]
+        or "Portfolio Visitor"
+    )
+    voice_name_raw = str(body.get("voice_name") or "Kore").strip()
+    voice_name = voice_name_raw if voice_name_raw in _VOICE_ALLOWED_VOICES else "Kore"
+    history = _sanitize_voice_history(body.get("history"))
+    enable_tts = True if body.get("enable_tts") is None else bool(body.get("enable_tts"))
+
+    if len(audio_base64) > _VOICE_MAX_AUDIO_BASE64_CHARS:
+        return JSONResponse(
+            status_code=413,
+            content={
+                "status": "error",
+                "message": "Audio clip is too large. Please keep each voice turn under 60 seconds.",
+            },
+        )
+
+    if not audio_base64 and not transcript:
+        return JSONResponse(
+            status_code=400,
+            content={
+                "status": "error",
+                "message": "Please record a voice clip or type a message before sending.",
+            },
+        )
+
+    if audio_mime_type and not re.match(r"^audio/[a-z0-9.+-]+(?:;\s*codecs=[a-z0-9.,_-]+)?$", audio_mime_type, re.IGNORECASE):
+        audio_mime_type = "audio/webm"
+
+    forward_payload: dict = {
+        "session_id": session_id,
+        "caller_name": caller_name,
+        "voice_name": voice_name,
+        "history": history,
+        "enable_tts": enable_tts,
+    }
+    if audio_base64:
+        forward_payload["audio_base64"] = audio_base64
+        forward_payload["audio_mime_type"] = audio_mime_type or "audio/webm"
+    if transcript:
+        forward_payload["transcript"] = transcript
+
+    try:
+        upstream_data = await call_glennbot_api(
+            "POST",
+            "/voice/turn",
+            payload=forward_payload,
+            timeout=65.0,
+        )
+        return JSONResponse(status_code=200, content=upstream_data)
+    except httpx.HTTPStatusError as exc:
+        status_code = exc.response.status_code if exc.response is not None else 502
+        upstream_json = None
+        try:
+            parsed = exc.response.json() if exc.response is not None else None
+            if isinstance(parsed, dict):
+                upstream_json = parsed
+        except Exception:
+            upstream_json = None
+
+        if status_code == 503:
+            payload_503 = upstream_json if isinstance(upstream_json, dict) else {}
+            if "error" not in payload_503:
+                payload_503["error"] = "workflow_inactive"
+            if "message" not in payload_503:
+                payload_503["message"] = str(
+                    payload_503.get("detail")
+                    or "The Voice Call (voice.received) automation workflow is currently paused."
+                )
+            return JSONResponse(status_code=503, content=payload_503)
+
+        if isinstance(upstream_json, dict):
+            return JSONResponse(status_code=status_code, content=upstream_json)
+
+        return JSONResponse(
+            status_code=status_code,
+            content={
+                "status": "error",
+                "message": f"Voice agent request failed upstream (HTTP {status_code}).",
+            },
+        )
+    except httpx.TimeoutException:
+        return JSONResponse(
+            status_code=504,
+            content={
+                "status": "error",
+                "error": "voice_timeout",
+                "message": "The AI Voice Receptionist took too long to respond. Please try a shorter message.",
+            },
+        )
+    except Exception:
+        return JSONResponse(
+            status_code=502,
+            content={
+                "status": "error",
+                "message": "Unable to reach GlennBot Automations voice service right now.",
+            },
+        )
 
 
 # ==============================================================================

@@ -2514,6 +2514,223 @@ export function formatSys03BatchCompletionBanner({ count = 0, senderMode = "demo
   return `✓ Batch Email Outreach Complete! All ${total} personalized email(s) dispatched from ${SYS03_DEMO_SENDER_EMAIL} and marked 'Done' in Compose.xlsx (Sheet2).`;
 }
 
+// =========================================================================
+// SYS-02: LIVE AI VOICE RECEPTIONIST PURE HELPERS
+// =========================================================================
+export const VOICE_AGENT_AVAILABLE_VOICES = Object.freeze([
+  "Kore",
+  "Puck",
+  "Charon",
+  "Fenrir",
+  "Zephyr",
+]);
+
+export const VOICE_WORKFLOW_VIEWER_URL =
+  "https://glennbot.2.29.196.54.sslip.io/api/v1/automations/workflow-viewer?slot=voice";
+
+export const VOICE_MAX_HISTORY_TURNS = 6;
+
+export function formatVoiceOrchestratorBadge(statusPayload = {}) {
+  const raw = String(
+    (statusPayload && statusPayload.active_orchestrator) || "none"
+  )
+    .trim()
+    .toLowerCase();
+
+  if (raw === "automations_modal") {
+    return {
+      key: "automations_modal",
+      label: "Automations Modal",
+      isActive: true,
+      tone: "emerald",
+    };
+  }
+  if (raw === "n8n") {
+    return {
+      key: "n8n",
+      label: "n8n",
+      isActive: true,
+      tone: "cyan",
+    };
+  }
+  return {
+    key: "none",
+    label: "Workflow Paused",
+    isActive: false,
+    tone: "amber",
+  };
+}
+
+export function appendVoiceHistoryTurn(
+  history = [],
+  callerText = "",
+  assistantText = "",
+  maxTurns = VOICE_MAX_HISTORY_TURNS
+) {
+  const base = Array.isArray(history)
+    ? history
+        .filter((item) => item && typeof item === "object")
+        .map((item) => ({
+          role:
+            String(item.role || "").trim().toLowerCase() === "assistant"
+              ? "assistant"
+              : "user",
+          text: String(item.text || item.content || "").trim(),
+        }))
+        .filter((item) => Boolean(item.text))
+    : [];
+
+  const cleanCaller = String(callerText || "").trim();
+  const cleanAssistant = String(assistantText || "").trim();
+  if (cleanCaller) {
+    base.push({ role: "user", text: cleanCaller });
+  }
+  if (cleanAssistant) {
+    base.push({ role: "assistant", text: cleanAssistant });
+  }
+  const limit = Math.max(1, Number(maxTurns) || VOICE_MAX_HISTORY_TURNS) * 2;
+  return base.slice(-limit);
+}
+
+export function buildVoiceTurnPayload({
+  audioBase64 = "",
+  audioMimeType = "",
+  transcript = "",
+  sessionId = "",
+  callerName = "",
+  voiceName = "Kore",
+  history = [],
+  enableTts = true,
+} = {}) {
+  const cleanAudio = String(audioBase64 || "").trim();
+  const cleanTranscript = String(transcript || "").trim();
+  const cleanCaller = String(callerName || "").trim() || "Portfolio Visitor";
+  const cleanVoice = VOICE_AGENT_AVAILABLE_VOICES.includes(String(voiceName || "").trim())
+    ? String(voiceName).trim()
+    : "Kore";
+  const cleanSession = String(sessionId || "").trim() || `voice_${Date.now()}`;
+  const cleanHistory = appendVoiceHistoryTurn(history, "", "", VOICE_MAX_HISTORY_TURNS);
+
+  const payload = {
+    session_id: cleanSession,
+    caller_name: cleanCaller,
+    voice_name: cleanVoice,
+    history: cleanHistory,
+    enable_tts: Boolean(enableTts),
+  };
+
+  if (cleanAudio) {
+    payload.audio_base64 = cleanAudio;
+    payload.audio_mime_type = String(audioMimeType || "audio/webm").trim() || "audio/webm";
+  }
+  if (cleanTranscript) {
+    payload.transcript = cleanTranscript;
+  }
+  return payload;
+}
+
+export function buildSafeAudioDataUrl(audioBase64 = "", audioMimeType = "audio/wav") {
+  const cleanB64 = String(audioBase64 || "").replace(/\s+/g, "");
+  if (!cleanB64 || !/^[A-Za-z0-9+/=]+$/.test(cleanB64)) {
+    return null;
+  }
+  const cleanMime = String(audioMimeType || "audio/wav").trim();
+  if (!/^audio\/[a-z0-9.+-]+$/i.test(cleanMime)) {
+    return `data:audio/wav;base64,${cleanB64}`;
+  }
+  return `data:${cleanMime};base64,${cleanB64}`;
+}
+
+export function parseVoiceTurnResponse(statusCode = 200, payload = {}) {
+  const data = payload && typeof payload === "object" ? payload : {};
+  const errorCode = String(data.error || data.code || "").trim().toLowerCase();
+  const isWorkflowPaused =
+    Number(statusCode) === 503 || errorCode === "workflow_inactive";
+
+  if (isWorkflowPaused) {
+    return {
+      ok: false,
+      isWorkflowPaused: true,
+      errorMessage:
+        String(data.message || data.detail || "").trim() ||
+        "The Voice Call (voice.received) automation workflow is currently paused in GlennBot Automations / n8n.",
+      callerTranscript: "",
+      replyText: "",
+      audioDataUrl: null,
+      ttsMode: "none",
+      wantsBooking: false,
+      ragSources: [],
+      orchestrator: "none",
+    };
+  }
+
+  if (Number(statusCode) >= 400) {
+    return {
+      ok: false,
+      isWorkflowPaused: false,
+      errorMessage:
+        String(data.message || data.detail || data.error || "").trim() ||
+        `Voice turn failed (HTTP ${statusCode}).`,
+      callerTranscript: "",
+      replyText: "",
+      audioDataUrl: null,
+      ttsMode: "none",
+      wantsBooking: false,
+      ragSources: [],
+      orchestrator: "",
+    };
+  }
+
+  const callerTranscript = String(
+    data.caller_transcript || data.user_transcript || data.transcript || ""
+  ).trim();
+  const replyText = String(
+    data.reply_text || data.response_text || data.reply || data.text || ""
+  ).trim();
+
+  const rawAudioB64 = data.audio_base64 ? String(data.audio_base64).trim() : "";
+  const rawAudioMime = String(data.audio_mime_type || "audio/wav").trim();
+  const audioDataUrl = rawAudioB64
+    ? buildSafeAudioDataUrl(rawAudioB64, rawAudioMime)
+    : null;
+  const ttsMode = audioDataUrl ? "audio" : "browser_fallback";
+
+  const rawSources =
+    data.rag_sources ||
+    data.script_matches ||
+    data.sources ||
+    data.kb_matches ||
+    [];
+  const ragSources = Array.isArray(rawSources)
+    ? rawSources
+        .map((src) => {
+          if (typeof src === "string") return src.trim();
+          if (src && typeof src === "object") {
+            return String(
+              src.label || src.topic || src.keyword || src.title || src.source || ""
+            ).trim();
+          }
+          return "";
+        })
+        .filter(Boolean)
+        .slice(0, 4)
+    : [];
+
+  return {
+    ok: true,
+    isWorkflowPaused: false,
+    errorMessage: "",
+    callerTranscript,
+    replyText,
+    audioDataUrl,
+    ttsMode,
+    wantsBooking: Boolean(data.wants_booking),
+    ragSources,
+    orchestrator: String(data.orchestrator || data.active_orchestrator || "").trim().toLowerCase(),
+  };
+}
+
+
 
 
 

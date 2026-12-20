@@ -5201,6 +5201,16 @@ async def capture_paypal_order_and_sync_sheet(payload: PayPalCaptureRequest):
           >
             <span>📧 Send an Email</span>
           </button>
+          <button
+            type="button"
+            class="btn-sys01-popout btn-live-launcher btn-sys02-voice"
+            data-workflow-slot="voice"
+            data-workflow-title="AI Voice Receptionist (GlennBot Automations)"
+            onclick="event.stopPropagation(); openSys02VoiceAgentModal();"
+            title="Talk live with GlennBot's AI Voice Receptionist (Gemini Audio + Script.xlsx pgvector RAG)"
+          >
+            <span>🎙️ Talk to AI Voice Agent</span>
+          </button>
         </div>`
           : projectId === "calendar-orchestrator" || projectId === "crm-batch-outreach"
           ? `
@@ -5906,6 +5916,7 @@ async def capture_paypal_order_and_sync_sheet(payload: PayPalCaptureRequest):
     post: "Auto Reply to Post (GlennBot Automations)",
     dm: "Auto Reply to DM (GlennBot Automations)",
     email: "Auto Reply to Email (GlennBot Automations)",
+    voice: "AI Voice Receptionist (GlennBot Automations)",
     sys03: "Portfolio SYS-03 — Custom Message & Batch Email Automation (Compose.xlsx)",
     sys04: "Portfolio SYS-04 — PayPal Paid Customer Logger (Paid Customer.xlsx)",
   };
@@ -6056,8 +6067,12 @@ async def capture_paypal_order_and_sync_sheet(payload: PayPalCaptureRequest):
   function openGlennBotWorkflowViewerPopup(slot) {
     const cleanSlot = String(slot || "").trim();
     if (!cleanSlot || !ALLOWED_WORKFLOW_SLOTS[cleanSlot]) return;
+    const viewerUrl =
+      cleanSlot === "voice"
+        ? "https://glennbot.2.29.196.54.sslip.io/api/v1/automations/workflow-viewer?slot=voice"
+        : "https://glennbot.2.29.196.54.sslip.io/api/automations/workflow-viewer?slot=" + cleanSlot;
     window.open(
-      "https://glennbot.2.29.196.54.sslip.io/api/automations/workflow-viewer?slot=" + cleanSlot,
+      viewerUrl,
       "GlennBotReadOnlyWorkflowCanvas",
       "width=1280,height=820,resizable=yes,scrollbars=yes"
     );
@@ -6108,6 +6123,7 @@ async def capture_paypal_order_and_sync_sheet(payload: PayPalCaptureRequest):
       cleanSlot === "post" ||
       cleanSlot === "dm" ||
       cleanSlot === "email" ||
+      cleanSlot === "voice" ||
       cleanSlot === "sys02"
     ) {
       return "sys02";
@@ -7244,6 +7260,746 @@ async def capture_paypal_order_and_sync_sheet(payload: PayPalCaptureRequest):
       });
   }
 
+  // =========================================================================
+  // SYS-02: LIVE AI VOICE RECEPTIONIST MODAL CONTROLLER (voice.received)
+  // =========================================================================
+  function initSys02VoiceAgentModal() {
+    const modal = document.getElementById("gb-sys02-voice-modal");
+    if (!modal) return;
+
+    const closeBtn = document.getElementById("gb-voice-close-btn");
+    const resetBtn = document.getElementById("gb-voice-reset-btn");
+    const orchBadge = document.getElementById("gb-voice-orchestrator-badge");
+    const orchLabel = document.getElementById("gb-voice-orchestrator-label");
+    const callerNameInput = document.getElementById("gb-voice-caller-name");
+    const voiceSelect = document.getElementById("gb-voice-select");
+    const pausedNotice = document.getElementById("gb-voice-paused-notice");
+    const pausedText = document.getElementById("gb-voice-paused-text");
+    const errorBanner = document.getElementById("gb-voice-error-banner");
+    const stageEl = document.getElementById("gb-voice-stage");
+    const micBtn = document.getElementById("gb-voice-mic-btn");
+    const stateLabel = document.getElementById("gb-voice-state-label");
+    const stateSublabel = document.getElementById("gb-voice-state-sublabel");
+    const audioControls = document.getElementById("gb-voice-audio-controls");
+    const replayBtn = document.getElementById("gb-voice-replay-btn");
+    const stopAudioBtn = document.getElementById("gb-voice-stop-audio-btn");
+    const audioModeTag = document.getElementById("gb-voice-audio-mode-tag");
+    const textForm = document.getElementById("gb-voice-text-form");
+    const textInput = document.getElementById("gb-voice-text-input");
+    const textSendBtn = document.getElementById("gb-voice-text-send-btn");
+    const threadEl = document.getElementById("gb-voice-transcript-thread");
+
+    const VOICE_DEFAULT_LIST = ["Kore", "Puck", "Charon", "Fenrir", "Zephyr"];
+    const VOICE_MAX_HISTORY_TURNS = 6;
+
+    function createVoiceSessionId() {
+      return `voice_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 8)}`;
+    }
+
+    let voiceSessionId = createVoiceSessionId();
+    let voiceHistory = [];
+    let currentState = "idle"; // idle | listening | thinking | speaking
+    let mediaRecorder = null;
+    let mediaStream = null;
+    let recordedChunks = [];
+    let recordTimerInterval = null;
+    let recordStartTs = 0;
+    let activeAudioEl = null;
+    let lastAudioDataUrl = null;
+    let lastReplyText = "";
+    let lastTtsMode = "none"; // audio | browser_fallback | none
+
+    function setOrchestratorBadge(rawOrchestrator) {
+      if (!orchBadge || !orchLabel) return;
+      const key = String(rawOrchestrator || "none").trim().toLowerCase();
+      orchBadge.classList.remove("is-checking", "is-emerald", "is-cyan", "is-amber");
+      if (key === "automations_modal") {
+        orchBadge.classList.add("is-emerald");
+        orchLabel.textContent = "Automations Modal";
+      } else if (key === "n8n") {
+        orchBadge.classList.add("is-cyan");
+        orchLabel.textContent = "n8n";
+      } else if (key === "checking") {
+        orchBadge.classList.add("is-checking");
+        orchLabel.textContent = "Checking…";
+      } else {
+        orchBadge.classList.add("is-amber");
+        orchLabel.textContent = "Workflow Paused";
+      }
+    }
+
+    function setPausedNotice(visible, message) {
+      if (!pausedNotice) return;
+      if (visible) {
+        if (pausedText && message) {
+          pausedText.textContent = message;
+        }
+        pausedNotice.hidden = false;
+      } else {
+        pausedNotice.hidden = true;
+      }
+    }
+
+    function setErrorBanner(message) {
+      if (!errorBanner) return;
+      if (message) {
+        errorBanner.textContent = message;
+        errorBanner.hidden = false;
+      } else {
+        errorBanner.textContent = "";
+        errorBanner.hidden = true;
+      }
+    }
+
+    function setVoiceState(nextState, customSublabel) {
+      currentState = nextState;
+      if (stageEl) {
+        stageEl.setAttribute("data-voice-state", nextState);
+      }
+      const isBusy = nextState === "thinking";
+      if (micBtn) {
+        micBtn.disabled = isBusy;
+        micBtn.setAttribute("aria-pressed", nextState === "listening" ? "true" : "false");
+        micBtn.setAttribute(
+          "aria-label",
+          nextState === "listening"
+            ? "Stop recording and send to AI Voice Agent"
+            : "Click to Speak with AI Voice Agent"
+        );
+      }
+      if (textSendBtn) {
+        textSendBtn.disabled = isBusy;
+      }
+      if (stateLabel) {
+        if (nextState === "listening") {
+          stateLabel.textContent = "Listening… Click to Send";
+        } else if (nextState === "thinking") {
+          stateLabel.textContent = "Thinking…";
+        } else if (nextState === "speaking") {
+          stateLabel.textContent = "AI Receptionist Speaking…";
+        } else {
+          stateLabel.textContent = "Idle • Click to Speak";
+        }
+      }
+      if (stateSublabel) {
+        if (typeof customSublabel === "string" && customSublabel) {
+          stateSublabel.textContent = customSublabel;
+        } else if (nextState === "listening") {
+          stateSublabel.textContent = "Recording microphone audio… tap mic again when done.";
+        } else if (nextState === "thinking") {
+          stateSublabel.textContent = "Running voice.received workflow (Gemini + Script.xlsx pgvector RAG)…";
+        } else if (nextState === "speaking") {
+          stateSublabel.textContent = "Playing AI voice response. Tap Stop or Replay anytime.";
+        } else {
+          stateSublabel.textContent = "Tap the microphone, ask a question, then tap again to send.";
+        }
+      }
+    }
+
+    function stopRecordingOnly() {
+      if (recordTimerInterval) {
+        window.clearInterval(recordTimerInterval);
+        recordTimerInterval = null;
+      }
+      if (mediaRecorder && mediaRecorder.state !== "inactive") {
+        try {
+          mediaRecorder.onstop = null;
+          mediaRecorder.stop();
+        } catch (_e) {}
+      }
+      mediaRecorder = null;
+      if (mediaStream) {
+        try {
+          mediaStream.getTracks().forEach((t) => t.stop());
+        } catch (_e) {}
+      }
+      mediaStream = null;
+      recordedChunks = [];
+    }
+
+    function stopAudioPlayback() {
+      if (activeAudioEl) {
+        try {
+          activeAudioEl.pause();
+          activeAudioEl.currentTime = 0;
+        } catch (_e) {}
+        activeAudioEl = null;
+      }
+      if (typeof window.speechSynthesis !== "undefined" && window.speechSynthesis) {
+        try {
+          window.speechSynthesis.cancel();
+        } catch (_e) {}
+      }
+      if (currentState === "speaking") {
+        setVoiceState("idle");
+      }
+    }
+
+    function buildSafeAudioDataUrlLocal(audioBase64, audioMimeType) {
+      const cleanB64 = String(audioBase64 || "").replace(/\s+/g, "");
+      if (!cleanB64 || !/^[A-Za-z0-9+/=]+$/.test(cleanB64)) return null;
+      const cleanMime = String(audioMimeType || "audio/wav").trim();
+      const safeMime = /^audio\/[a-z0-9.+-]+$/i.test(cleanMime) ? cleanMime : "audio/wav";
+      return `data:${safeMime};base64,${cleanB64}`;
+    }
+
+    function playAssistantAudio(audioDataUrl, replyText) {
+      stopAudioPlayback();
+      lastAudioDataUrl = audioDataUrl || null;
+      lastReplyText = String(replyText || "").trim();
+
+      if (audioDataUrl) {
+        lastTtsMode = "audio";
+        if (audioControls) audioControls.hidden = false;
+        if (audioModeTag) audioModeTag.textContent = "Gemini WAV Audio";
+        try {
+          const audio = new Audio(audioDataUrl);
+          activeAudioEl = audio;
+          setVoiceState("speaking");
+          audio.onended = () => {
+            if (activeAudioEl === audio) activeAudioEl = null;
+            if (currentState === "speaking") setVoiceState("idle");
+          };
+          audio.onerror = () => {
+            if (activeAudioEl === audio) activeAudioEl = null;
+            if (currentState === "speaking") setVoiceState("idle");
+          };
+          const playPromise = audio.play();
+          if (playPromise && typeof playPromise.catch === "function") {
+            playPromise.catch(() => {
+              if (currentState === "speaking") {
+                setVoiceState("idle", "Autoplay blocked — click ▶ Replay Audio to listen.");
+              }
+            });
+          }
+        } catch (_e) {
+          setVoiceState("idle");
+        }
+        return;
+      }
+
+      if (lastReplyText && typeof window.speechSynthesis !== "undefined" && window.speechSynthesis) {
+        lastTtsMode = "browser_fallback";
+        if (audioControls) audioControls.hidden = false;
+        if (audioModeTag) audioModeTag.textContent = "Browser Speech Fallback";
+        try {
+          const utter = new SpeechSynthesisUtterance(lastReplyText);
+          utter.rate = 1.0;
+          utter.onstart = () => setVoiceState("speaking");
+          utter.onend = () => {
+            if (currentState === "speaking") setVoiceState("idle");
+          };
+          utter.onerror = () => {
+            if (currentState === "speaking") setVoiceState("idle");
+          };
+          setVoiceState("speaking");
+          window.speechSynthesis.speak(utter);
+        } catch (_e) {
+          setVoiceState("idle");
+        }
+      } else {
+        lastTtsMode = "none";
+        if (audioControls) audioControls.hidden = true;
+        setVoiceState("idle");
+      }
+    }
+
+    function clearEmptyStateIfPresent() {
+      const emptyEl = document.getElementById("gb-voice-empty-state");
+      if (emptyEl) emptyEl.remove();
+    }
+
+    function renderEmptyState() {
+      if (!threadEl) return;
+      threadEl.innerHTML = "";
+      const wrap = document.createElement("div");
+      wrap.className = "gb-voice-empty-state";
+      wrap.id = "gb-voice-empty-state";
+
+      const p = document.createElement("p");
+      p.textContent = "Start speaking or type a message to test GlennBot's live AI Voice Receptionist.";
+      wrap.appendChild(p);
+
+      const chips = document.createElement("div");
+      chips.className = "gb-voice-quick-prompts";
+      [
+        {
+          label: '"What automation services does Glennard build?"',
+          prompt: "Hi! What AI automation services does Glennard build?",
+        },
+        {
+          label: '"I\'d like to book a discovery call"',
+          prompt: "I'd like to book a discovery call for an n8n workflow.",
+        },
+      ].forEach((item) => {
+        const chipBtn = document.createElement("button");
+        chipBtn.type = "button";
+        chipBtn.className = "gb-voice-quick-chip";
+        chipBtn.setAttribute("data-voice-prompt", item.prompt);
+        chipBtn.textContent = item.label;
+        chips.appendChild(chipBtn);
+      });
+      wrap.appendChild(chips);
+      threadEl.appendChild(wrap);
+    }
+
+    function appendTranscriptBubble({ role, senderLabel, text, ragSources = [], wantsBooking = false }) {
+      if (!threadEl) return;
+      clearEmptyStateIfPresent();
+
+      const row = document.createElement("div");
+      row.className = `gb-voice-bubble-row ${role === "caller" ? "is-caller" : "is-ai"}`;
+
+      const sender = document.createElement("span");
+      sender.className = "gb-voice-bubble-sender";
+      sender.textContent = senderLabel;
+      row.appendChild(sender);
+
+      const bubble = document.createElement("div");
+      bubble.className = "gb-voice-bubble";
+      bubble.textContent = text;
+      row.appendChild(bubble);
+
+      if (role === "ai") {
+        const chipList = document.createElement("div");
+        chipList.className = "gb-voice-rag-chips";
+        const sourcesToShow =
+          Array.isArray(ragSources) && ragSources.length > 0
+            ? ragSources.slice(0, 3)
+            : ["Script.xlsx • pgvector RAG"];
+
+        sourcesToShow.forEach((srcText) => {
+          const chip = document.createElement("span");
+          chip.className = "gb-voice-rag-chip";
+          chip.textContent = srcText.includes("Script.xlsx")
+            ? `⚡ ${srcText}`
+            : `⚡ Script.xlsx (pgvector): ${srcText}`;
+          chipList.appendChild(chip);
+        });
+        row.appendChild(chipList);
+
+        if (wantsBooking) {
+          const bookBtn = document.createElement("button");
+          bookBtn.type = "button";
+          bookBtn.className = "gb-voice-booking-cta";
+          bookBtn.textContent = "📅 Book Discovery Call Now";
+          bookBtn.addEventListener("click", () => {
+            stopAudioPlayback();
+            closeSys02VoiceAgentModal();
+            if (typeof window.openGlennBotLivePopup === "function") {
+              window.openGlennBotLivePopup("calendar");
+            }
+          });
+          row.appendChild(bookBtn);
+        }
+      }
+
+      threadEl.appendChild(row);
+      threadEl.scrollTop = threadEl.scrollHeight;
+      const bodyEl = modal.querySelector(".gb-voice-body");
+      if (bodyEl) {
+        requestAnimationFrame(() => {
+          threadEl.scrollTop = threadEl.scrollHeight;
+          bodyEl.scrollTop = bodyEl.scrollHeight;
+        });
+      }
+    }
+
+    async function fetchVoiceStatus() {
+      setOrchestratorBadge("checking");
+      try {
+        const res = await fetch("/api/demo/voice-status", {
+          method: "GET",
+          headers: { Accept: "application/json" },
+          cache: "no-store",
+        });
+        const data = await res.json().catch(() => ({}));
+        const activeOrch = String(data.active_orchestrator || "none").trim().toLowerCase();
+        setOrchestratorBadge(activeOrch);
+
+        if (voiceSelect && Array.isArray(data.available_voices) && data.available_voices.length > 0) {
+          const prevVal = voiceSelect.value || "Kore";
+          const allowed = data.available_voices
+            .map((v) => String(v || "").trim())
+            .filter(Boolean);
+          if (allowed.length > 0) {
+            voiceSelect.innerHTML = "";
+            allowed.forEach((vName) => {
+              const opt = document.createElement("option");
+              opt.value = vName;
+              opt.textContent = vName;
+              if (vName === prevVal) opt.selected = true;
+              voiceSelect.appendChild(opt);
+            });
+            if (!allowed.includes(prevVal)) {
+              voiceSelect.value = allowed[0];
+            }
+          }
+        }
+
+        if (activeOrch === "none") {
+          setPausedNotice(
+            true,
+            data.message ||
+              "The Voice Call (voice.received) automation workflow is currently paused in GlennBot Automations / n8n."
+          );
+        } else {
+          setPausedNotice(false);
+        }
+      } catch (_err) {
+        setOrchestratorBadge("none");
+      }
+    }
+
+    async function submitVoiceTurn({ audioBase64 = "", audioMimeType = "", transcript = "" }) {
+      const cleanTranscript = String(transcript || "").trim();
+      const cleanAudio = String(audioBase64 || "").trim();
+      if (!cleanTranscript && !cleanAudio) return;
+
+      stopAudioPlayback();
+      setErrorBanner("");
+      setPausedNotice(false);
+      setVoiceState("thinking");
+
+      const callerName =
+        (callerNameInput && callerNameInput.value ? callerNameInput.value.trim() : "") ||
+        "Portfolio Visitor";
+      const selectedVoice =
+        (voiceSelect && voiceSelect.value ? voiceSelect.value.trim() : "") ||
+        VOICE_DEFAULT_LIST[0];
+
+      const requestPayload = {
+        session_id: voiceSessionId,
+        caller_name: callerName,
+        voice_name: selectedVoice,
+        history: voiceHistory.slice(-(VOICE_MAX_HISTORY_TURNS * 2)),
+        enable_tts: true,
+      };
+      if (cleanAudio) {
+        requestPayload.audio_base64 = cleanAudio;
+        requestPayload.audio_mime_type = audioMimeType || "audio/webm";
+      }
+      if (cleanTranscript) {
+        requestPayload.transcript = cleanTranscript;
+      }
+
+      try {
+        const res = await fetch("/api/demo/voice-turn", {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            Accept: "application/json",
+          },
+          body: JSON.stringify(requestPayload),
+        });
+        const data = await res.json().catch(() => ({}));
+
+        const errCode = String(data.error || data.code || "").trim().toLowerCase();
+        if (res.status === 503 || errCode === "workflow_inactive") {
+          setOrchestratorBadge("none");
+          setPausedNotice(
+            true,
+            String(data.message || data.detail || "").trim() ||
+              "The Voice Call (voice.received) automation workflow is currently paused in GlennBot Automations / n8n."
+          );
+          setVoiceState("idle");
+          return;
+        }
+
+        if (!res.ok) {
+          setErrorBanner(
+            String(data.message || data.detail || data.error || "").trim() ||
+              `Voice turn failed (HTTP ${res.status}).`
+          );
+          setVoiceState("idle");
+          return;
+        }
+
+        const returnedOrch = String(data.orchestrator || data.active_orchestrator || "").trim().toLowerCase();
+        if (returnedOrch === "automations_modal" || returnedOrch === "n8n") {
+          setOrchestratorBadge(returnedOrch);
+        }
+
+        const callerSpokeText =
+          String(data.caller_transcript || data.user_transcript || data.transcript || cleanTranscript || "").trim() ||
+          "(Voice audio message)";
+        const aiReplyText =
+          String(data.reply_text || data.response_text || data.reply || data.text || "").trim() ||
+          "Thanks for calling GlennBot Automations! How can I help you today?";
+
+        const rawSources =
+          data.rag_sources || data.script_matches || data.sources || data.kb_matches || [];
+        const ragSources = Array.isArray(rawSources)
+          ? rawSources
+              .map((src) => {
+                if (typeof src === "string") return src.trim();
+                if (src && typeof src === "object") {
+                  return String(
+                    src.label || src.topic || src.keyword || src.title || src.source || ""
+                  ).trim();
+                }
+                return "";
+              })
+              .filter(Boolean)
+              .slice(0, 3)
+          : [];
+
+        const wantsBooking = Boolean(data.wants_booking);
+
+        appendTranscriptBubble({
+          role: "caller",
+          senderLabel: callerName,
+          text: callerSpokeText,
+        });
+        appendTranscriptBubble({
+          role: "ai",
+          senderLabel: `AI Receptionist (${selectedVoice})`,
+          text: aiReplyText,
+          ragSources,
+          wantsBooking,
+        });
+
+        voiceHistory.push({ role: "user", text: callerSpokeText });
+        voiceHistory.push({ role: "assistant", text: aiReplyText });
+        if (voiceHistory.length > VOICE_MAX_HISTORY_TURNS * 2) {
+          voiceHistory = voiceHistory.slice(-(VOICE_MAX_HISTORY_TURNS * 2));
+        }
+
+        const safeAudioUrl = data.audio_base64
+          ? buildSafeAudioDataUrlLocal(data.audio_base64, data.audio_mime_type || "audio/wav")
+          : null;
+        playAssistantAudio(safeAudioUrl, aiReplyText);
+      } catch (_err) {
+        setErrorBanner("Network error while contacting the AI Voice Receptionist. Please try again.");
+        setVoiceState("idle");
+      }
+    }
+
+    async function toggleMicRecording() {
+      if (currentState === "thinking") return;
+
+      if (currentState === "listening" && mediaRecorder) {
+        if (recordTimerInterval) {
+          window.clearInterval(recordTimerInterval);
+          recordTimerInterval = null;
+        }
+        try {
+          mediaRecorder.stop();
+        } catch (_e) {
+          stopRecordingOnly();
+          setVoiceState("idle");
+        }
+        return;
+      }
+
+      stopAudioPlayback();
+      setErrorBanner("");
+
+      if (
+        !navigator.mediaDevices ||
+        typeof navigator.mediaDevices.getUserMedia !== "function" ||
+        typeof window.MediaRecorder === "undefined"
+      ) {
+        setErrorBanner(
+          "Microphone recording is unavailable in this browser. Use the text box below ('Or type what you'd say…') to talk with the AI Voice Agent."
+        );
+        if (textInput) textInput.focus();
+        return;
+      }
+
+      try {
+        mediaStream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      } catch (_permErr) {
+        setErrorBanner(
+          "Microphone permission was blocked or no mic was detected. You can type your message in the fallback box below instead."
+        );
+        if (textInput) textInput.focus();
+        return;
+      }
+
+      let preferredMime = "";
+      const mimeCandidates = [
+        "audio/webm;codecs=opus",
+        "audio/webm",
+        "audio/mp4",
+        "audio/ogg;codecs=opus",
+      ];
+      for (const candidate of mimeCandidates) {
+        if (typeof MediaRecorder.isTypeSupported === "function" && MediaRecorder.isTypeSupported(candidate)) {
+          preferredMime = candidate;
+          break;
+        }
+      }
+
+      recordedChunks = [];
+      try {
+        mediaRecorder = preferredMime
+          ? new MediaRecorder(mediaStream, { mimeType: preferredMime })
+          : new MediaRecorder(mediaStream);
+      } catch (_recErr) {
+        mediaRecorder = new MediaRecorder(mediaStream);
+      }
+
+      const activeMime = (mediaRecorder.mimeType || preferredMime || "audio/webm").split(";")[0];
+
+      mediaRecorder.ondataavailable = (ev) => {
+        if (ev.data && ev.data.size > 0) {
+          recordedChunks.push(ev.data);
+        }
+      };
+
+      mediaRecorder.onstop = () => {
+        const chunksCopy = recordedChunks.slice();
+        if (mediaStream) {
+          try {
+            mediaStream.getTracks().forEach((t) => t.stop());
+          } catch (_e) {}
+          mediaStream = null;
+        }
+        mediaRecorder = null;
+        recordedChunks = [];
+
+        const blob = new Blob(chunksCopy, { type: activeMime || "audio/webm" });
+        if (!blob.size) {
+          setVoiceState("idle", "No audio detected — try speaking again or type below.");
+          return;
+        }
+
+        const reader = new FileReader();
+        reader.onloadend = () => {
+          const dataUrl = String(reader.result || "");
+          const commaIdx = dataUrl.indexOf(",");
+          const base64Body = commaIdx >= 0 ? dataUrl.slice(commaIdx + 1) : dataUrl;
+          submitVoiceTurn({
+            audioBase64: base64Body,
+            audioMimeType: activeMime || "audio/webm",
+          });
+        };
+        reader.onerror = () => {
+          setErrorBanner("Could not encode recorded audio. Please try again or type your message below.");
+          setVoiceState("idle");
+        };
+        reader.readAsDataURL(blob);
+      };
+
+      recordStartTs = Date.now();
+      mediaRecorder.start();
+      setVoiceState("listening", "Recording 00:00 — tap mic again to send.");
+      recordTimerInterval = window.setInterval(() => {
+        const sec = Math.max(0, Math.floor((Date.now() - recordStartTs) / 1000));
+        const mm = String(Math.floor(sec / 60)).padStart(2, "0");
+        const ss = String(sec % 60).padStart(2, "0");
+        if (stateSublabel && currentState === "listening") {
+          stateSublabel.textContent = `Recording ${mm}:${ss} — tap mic again to send.`;
+        }
+        if (sec >= 45 && mediaRecorder && mediaRecorder.state === "recording") {
+          toggleMicRecording();
+        }
+      }, 500);
+    }
+
+    function resetVoiceCall() {
+      stopRecordingOnly();
+      stopAudioPlayback();
+      voiceSessionId = createVoiceSessionId();
+      voiceHistory = [];
+      lastAudioDataUrl = null;
+      lastReplyText = "";
+      lastTtsMode = "none";
+      if (audioControls) audioControls.hidden = true;
+      setErrorBanner("");
+      setPausedNotice(false);
+      setVoiceState("idle");
+      renderEmptyState();
+    }
+
+    function openSys02VoiceAgentModal() {
+      modal.hidden = false;
+      modal.classList.add("is-open");
+      document.body.style.overflow = "hidden";
+      setErrorBanner("");
+      fetchVoiceStatus();
+    }
+
+    function closeSys02VoiceAgentModal() {
+      stopRecordingOnly();
+      stopAudioPlayback();
+      modal.classList.remove("is-open");
+      modal.hidden = true;
+      document.body.style.overflow = "";
+    }
+
+    if (micBtn) {
+      micBtn.addEventListener("click", () => {
+        toggleMicRecording();
+      });
+    }
+
+    if (replayBtn) {
+      replayBtn.addEventListener("click", () => {
+        if (lastTtsMode === "audio" && lastAudioDataUrl) {
+          playAssistantAudio(lastAudioDataUrl, lastReplyText);
+        } else if (lastReplyText) {
+          playAssistantAudio(null, lastReplyText);
+        }
+      });
+    }
+
+    if (stopAudioBtn) {
+      stopAudioBtn.addEventListener("click", () => {
+        stopAudioPlayback();
+      });
+    }
+
+    if (textForm) {
+      textForm.addEventListener("submit", (e) => {
+        e.preventDefault();
+        if (currentState === "thinking") return;
+        const typed = textInput ? textInput.value.trim() : "";
+        if (!typed) {
+          if (textInput) textInput.focus();
+          return;
+        }
+        if (textInput) textInput.value = "";
+        submitVoiceTurn({ transcript: typed });
+      });
+    }
+
+    if (threadEl) {
+      threadEl.addEventListener("click", (e) => {
+        const chip = e.target && e.target.closest ? e.target.closest(".gb-voice-quick-chip") : null;
+        if (!chip || currentState === "thinking") return;
+        const promptText = chip.getAttribute("data-voice-prompt") || "";
+        if (promptText) {
+          submitVoiceTurn({ transcript: promptText });
+        }
+      });
+    }
+
+    if (resetBtn) {
+      resetBtn.addEventListener("click", resetVoiceCall);
+    }
+
+    if (closeBtn) {
+      closeBtn.addEventListener("click", closeSys02VoiceAgentModal);
+    }
+
+    modal.addEventListener("click", (e) => {
+      if (e.target === modal) {
+        closeSys02VoiceAgentModal();
+      }
+    });
+
+    document.addEventListener("keydown", (e) => {
+      if (e.key === "Escape" && !modal.hidden) {
+        closeSys02VoiceAgentModal();
+      }
+    });
+
+    window.openSys02VoiceAgentModal = openSys02VoiceAgentModal;
+    window.closeSys02VoiceAgentModal = closeSys02VoiceAgentModal;
+  }
+
   function initAll() {
     initThemeToggle();
     initRoleTypingEffect();
@@ -7253,6 +8009,7 @@ async def capture_paypal_order_and_sync_sheet(payload: PayPalCaptureRequest):
     initEqualizeProjectWebCards();
     initWebcardBannerMagnifier();
     initSys02Sys03WorkflowBubbleMenu();
+    initSys02VoiceAgentModal();
     initClientAcquisitionSections();
     initPortfolioEmailComposerModal();
     initSys03SenderAccountSelector();

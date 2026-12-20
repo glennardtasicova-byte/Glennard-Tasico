@@ -31,7 +31,7 @@
 
   <!-- Font Awesome Icons & Custom Stylesheet -->
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
-  <link rel="stylesheet" href="/static/css/style.css?v=84" />
+  <link rel="stylesheet" href="/static/css/style.css?v=85" />
   <script>
     window.__UPWORK_MODE__ = {{ 'true' if upwork_mode else 'false' }};
     window.__GLENNBOT_ENV__ = {
@@ -547,6 +547,12 @@
     .project-footer-links {
       display: flex !important;
       align-items: stretch !important;
+      width: 100% !important;
+    }
+    .project-tryme-buttons.is-grid-2x2 {
+      display: grid !important;
+      grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+      gap: 6px !important;
       width: 100% !important;
     }
     .btn-sys01-popout,
@@ -1480,7 +1486,7 @@
                 <strong class="tryme-callout-text">Try Me! Click Below Options</strong>
                 <span class="tryme-pointer-icon" aria-hidden="true">✦</span>
               </div>
-              <div class="project-tryme-buttons">
+              <div class="project-tryme-buttons is-grid-2x2">
                 <button
                   type="button"
                   class="btn-sys01-popout btn-live-launcher"
@@ -1512,6 +1518,17 @@
                   title="Test the Live AI Email Auto-Responder (Gemini + Google Drive Excel Sync)"
                 >
                   <span>📧 Send an Email</span>
+                </button>
+                <button
+                  type="button"
+                  id="gb-project2-voice-agent-btn"
+                  class="btn-sys01-popout btn-live-launcher btn-sys02-voice"
+                  data-workflow-slot="voice"
+                  data-workflow-title="AI Voice Receptionist (GlennBot Automations)"
+                  onclick="event.stopPropagation(); openSys02VoiceAgentModal();"
+                  title="Talk live with GlennBot's AI Voice Receptionist (Gemini Audio + Script.xlsx pgvector RAG)"
+                >
+                  <span>🎙️ Talk to AI Voice Agent</span>
                 </button>
               </div>
             </div>
@@ -3142,6 +3159,217 @@
     </div>
   </div>
 
+  <!-- SYS-02: Live AI Voice Receptionist Modal (voice.received JSON Workflow) -->
+  <div
+    id="gb-sys02-voice-modal"
+    class="gb-comment-chooser-backdrop gb-voice-backdrop"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="gb-voice-modal-title"
+    hidden
+  >
+    <div class="gb-voice-dialog" id="gb-sys02-voice-dialog" onclick="event.stopPropagation();">
+      <!-- Header -->
+      <header class="gb-voice-header">
+        <div class="gb-voice-header-left">
+          <div class="gb-voice-avatar" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3z" />
+              <path d="M19 10v2a7 7 0 0 1-14 0v-2" />
+              <line x1="12" y1="19" x2="12" y2="22" />
+              <line x1="8" y1="22" x2="16" y2="22" />
+            </svg>
+          </div>
+          <div class="gb-voice-title-group">
+            <span class="gb-voice-eyebrow">SYS-02 &bull; LIVE AI VOICE RECEPTIONIST</span>
+            <div class="gb-voice-title-row">
+              <h3 id="gb-voice-modal-title" class="gb-voice-title">Talk to AI Voice Agent</h3>
+              <span
+                id="gb-voice-orchestrator-badge"
+                class="gb-voice-orch-badge is-checking"
+                title="Active GlennBot voice.received workflow orchestrator"
+              >
+                <span class="gb-voice-orch-dot" aria-hidden="true"></span>
+                <span id="gb-voice-orchestrator-label">Checking…</span>
+              </span>
+            </div>
+          </div>
+        </div>
+
+        <div class="gb-voice-header-actions">
+          <a
+            id="gb-voice-workflow-viewer-link"
+            href="https://glennbot.2.29.196.54.sslip.io/api/v1/automations/workflow-viewer?slot=voice"
+            target="_blank"
+            rel="noopener noreferrer"
+            class="gb-voice-header-btn gb-voice-workflow-link"
+            title="Inspect the live voice.received workflow JSON"
+          >
+            <span>View Voice Workflow JSON ↗</span>
+          </a>
+          <button
+            type="button"
+            id="gb-voice-reset-btn"
+            class="gb-voice-header-btn"
+            title="Clear transcript and start a fresh voice session"
+          >
+            <span>↺ Reset Call</span>
+          </button>
+          <button
+            type="button"
+            id="gb-voice-close-btn"
+            class="gb-voice-close-btn"
+            aria-label="Close AI Voice Receptionist"
+          >
+            &times;
+          </button>
+        </div>
+      </header>
+
+      <!-- Body -->
+      <div class="gb-voice-body">
+        <!-- Caller Name & Voice Controls -->
+        <div class="gb-voice-controls-row">
+          <div class="gb-voice-field">
+            <label for="gb-voice-caller-name" class="gb-voice-label">Caller Name (optional)</label>
+            <input
+              type="text"
+              id="gb-voice-caller-name"
+              class="gb-voice-input"
+              placeholder="Portfolio Visitor"
+              maxlength="80"
+              autocomplete="name"
+            />
+          </div>
+          <div class="gb-voice-field gb-voice-field-select">
+            <label for="gb-voice-select" class="gb-voice-label">AI Voice</label>
+            <select id="gb-voice-select" class="gb-voice-input gb-voice-select" aria-label="Select AI Voice">
+              <option value="Kore" selected>Kore</option>
+              <option value="Puck">Puck</option>
+              <option value="Charon">Charon</option>
+              <option value="Fenrir">Fenrir</option>
+              <option value="Zephyr">Zephyr</option>
+            </select>
+          </div>
+        </div>
+
+        <!-- Paused / Workflow Inactive Inline Notice (HTTP 503) -->
+        <div id="gb-voice-paused-notice" class="gb-voice-paused-notice" role="status" hidden>
+          <span class="gb-voice-paused-icon" aria-hidden="true">⏸️</span>
+          <div class="gb-voice-paused-copy">
+            <strong>Voice Call Automation Workflow Is Currently Paused</strong>
+            <p id="gb-voice-paused-text">
+              The <code>voice.received</code> workflow is currently paused in GlennBot Automations / n8n. Enable the workflow in Automations Modal or n8n to resume live voice turns.
+            </p>
+          </div>
+        </div>
+
+        <!-- Inline Non-503 Error Banner -->
+        <div id="gb-voice-error-banner" class="gb-voice-error-banner" role="alert" hidden></div>
+
+        <!-- Central Click-to-Speak Microphone Stage -->
+        <section
+          id="gb-voice-stage"
+          class="gb-voice-stage"
+          data-voice-state="idle"
+          aria-label="Voice Microphone Controls"
+        >
+          <div class="gb-voice-mic-shell">
+            <span class="gb-voice-wave-ring gb-voice-wave-ring-1" aria-hidden="true"></span>
+            <span class="gb-voice-wave-ring gb-voice-wave-ring-2" aria-hidden="true"></span>
+            <span class="gb-voice-wave-ring gb-voice-wave-ring-3" aria-hidden="true"></span>
+            <button
+              type="button"
+              id="gb-voice-mic-btn"
+              class="gb-voice-mic-btn"
+              aria-label="Click to Speak with AI Voice Agent"
+              aria-pressed="false"
+            >
+              <svg class="gb-voice-mic-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3z" />
+                <path d="M19 10v2a7 7 0 0 1-14 0v-2" />
+                <line x1="12" y1="19" x2="12" y2="22" />
+                <line x1="8" y1="22" x2="16" y2="22" />
+              </svg>
+            </button>
+          </div>
+
+          <div class="gb-voice-eq-bars" aria-hidden="true">
+            <span></span><span></span><span></span><span></span><span></span><span></span><span></span>
+          </div>
+
+          <div class="gb-voice-stage-status">
+            <span id="gb-voice-state-label" class="gb-voice-state-label">Idle &bull; Click to Speak</span>
+            <span id="gb-voice-state-sublabel" class="gb-voice-state-sublabel">
+              Tap the microphone, ask a question, then tap again to send.
+            </span>
+          </div>
+
+          <!-- Audio Playback Controls (Stop / Replay) -->
+          <div id="gb-voice-audio-controls" class="gb-voice-audio-controls" hidden>
+            <button type="button" id="gb-voice-replay-btn" class="gb-voice-audio-btn">
+              <span>▶ Replay Audio</span>
+            </button>
+            <button type="button" id="gb-voice-stop-audio-btn" class="gb-voice-audio-btn is-stop">
+              <span>■ Stop</span>
+            </button>
+            <span id="gb-voice-audio-mode-tag" class="gb-voice-audio-mode-tag"></span>
+          </div>
+        </section>
+
+        <!-- Quick Text-Input Fallback Bar -->
+        <form id="gb-voice-text-form" class="gb-voice-text-form" novalidate>
+          <label for="gb-voice-text-input" class="sr-only">Or type what you'd say to the AI Voice Agent</label>
+          <input
+            type="text"
+            id="gb-voice-text-input"
+            class="gb-voice-text-input"
+            placeholder="Or type what you'd say… (e.g. What automation services do you offer?)"
+            maxlength="4000"
+            autocomplete="off"
+          />
+          <button type="submit" id="gb-voice-text-send-btn" class="gb-voice-text-send-btn">
+            <span>Send</span>
+          </button>
+        </form>
+
+        <!-- Live Call Transcript Thread -->
+        <div class="gb-voice-transcript-wrap">
+          <div class="gb-voice-transcript-head">
+            <span class="gb-voice-transcript-title">Live Call Transcript</span>
+            <span class="gb-voice-rag-legend">Script.xlsx &bull; pgvector RAG</span>
+          </div>
+          <div
+            id="gb-voice-transcript-thread"
+            class="gb-voice-transcript-thread"
+            aria-live="polite"
+            data-testid="voice-transcript-thread"
+          >
+            <div class="gb-voice-empty-state" id="gb-voice-empty-state">
+              <p>Start speaking or type a message to test GlennBot's live <strong>AI Voice Receptionist</strong>.</p>
+              <div class="gb-voice-quick-prompts">
+                <button
+                  type="button"
+                  class="gb-voice-quick-chip"
+                  data-voice-prompt="Hi! What AI automation services does Glennard build?"
+                >
+                  "What automation services does Glennard build?"
+                </button>
+                <button
+                  type="button"
+                  class="gb-voice-quick-chip"
+                  data-voice-prompt="I'd like to book a discovery call for an n8n workflow."
+                >
+                  "I'd like to book a discovery call"
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
   <!-- 2-Column Side-by-Side Live DM Showcase Modal (Idea B: Left Interactive In-Portfolio Messenger Client Window + Right Live GlennBot Dashboard) -->
   <div id="gb-dm-split-workspace-modal" class="gb-split-workspace-backdrop" role="dialog" aria-modal="true" aria-labelledby="gb-dm-split-workspace-title" hidden>
     <div class="gb-split-workspace-dialog w-[98.5vw] max-w-[1900px] h-[92vh]" onclick="event.stopPropagation();">
@@ -4387,6 +4615,6 @@
   </footer>
 
   <!-- Custom Script -->
-  <script src="/static/js/main.js?v=98"></script>
+  <script src="/static/js/main.js?v=99"></script>
 </body>
 </html>

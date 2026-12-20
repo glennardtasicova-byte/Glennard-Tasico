@@ -85,6 +85,14 @@ import {
   canStartSys03BatchSend,
   buildSys03BatchStepBPayload,
   formatSys03BatchCompletionBanner,
+  VOICE_AGENT_AVAILABLE_VOICES,
+  VOICE_WORKFLOW_VIEWER_URL,
+  VOICE_MAX_HISTORY_TURNS,
+  formatVoiceOrchestratorBadge,
+  appendVoiceHistoryTurn,
+  buildVoiceTurnPayload,
+  buildSafeAudioDataUrl,
+  parseVoiceTurnResponse,
 } from "../static/js/glennbot_popup_utils.mjs";
 
 const TEST_BASE_URL = getGlennBotBaseUrl();
@@ -1680,8 +1688,8 @@ test("01. Core Tech Stack updates, client-focused top navbar, and subtle footer 
   const mainJs = fs.readFileSync("static/js/main.js", "utf8");
 
   // 1. Cache-busting versions incremented
-  assert.ok(indexHtml.includes('/static/css/style.css?v=84'));
-  assert.ok(indexHtml.includes('/static/js/main.js?v=98'));
+  assert.ok(indexHtml.includes('/static/css/style.css?v=85'));
+  assert.ok(indexHtml.includes('/static/js/main.js?v=99'));
 
   // 2. Top header/navbar has NO Health Check link and retains client-focused navigation
   const headerStart = indexHtml.indexOf('<header class="site-header">');
@@ -2203,7 +2211,7 @@ test("SYS-03 pure JSON-driven email.batch architecture removes hardcoded spreads
   assert.ok(batchFnBody.includes('queuedContacts[i].batch_status = "Waiting"'));
 
   // 4. Cache-buster bumped
-  assert.ok(indexHtml.includes('/static/js/main.js?v=98'));
+  assert.ok(indexHtml.includes('/static/js/main.js?v=99'));
 });
 
 test("SYS-02 WhatsApp DM migrated completely to live connected GlennBot Automations (+63 995 260 1753 / wa.me/639952601753 / account_id 6b2217a2f209312492278d5b)", async () => {
@@ -2325,3 +2333,133 @@ test("Portfolio fully migrated off Supabase & Cloudinary to Self-Hosted PostgreS
     assert.ok(indexHtml.includes(tech), `templates/index.html must retain ${tech}`);
   }
 });
+
+test("SYS-02 AI Voice Receptionist: pure helpers, server-side proxy routes, HTML modal, and client wiring", async () => {
+  // 1. Voice list & workflow viewer URL
+  assert.deepEqual([...VOICE_AGENT_AVAILABLE_VOICES], ["Kore", "Puck", "Charon", "Fenrir", "Zephyr"]);
+  assert.equal(
+    VOICE_WORKFLOW_VIEWER_URL,
+    "https://glennbot.2.29.196.54.sslip.io/api/v1/automations/workflow-viewer?slot=voice"
+  );
+  assert.equal(VOICE_MAX_HISTORY_TURNS, 6);
+
+  // 2. Orchestrator status badge formatting
+  assert.deepEqual(formatVoiceOrchestratorBadge({ active_orchestrator: "automations_modal" }), {
+    key: "automations_modal",
+    label: "Automations Modal",
+    isActive: true,
+    tone: "emerald",
+  });
+  assert.deepEqual(formatVoiceOrchestratorBadge({ active_orchestrator: "n8n" }), {
+    key: "n8n",
+    label: "n8n",
+    isActive: true,
+    tone: "cyan",
+  });
+  assert.deepEqual(formatVoiceOrchestratorBadge({ active_orchestrator: "none" }), {
+    key: "none",
+    label: "Workflow Paused",
+    isActive: false,
+    tone: "amber",
+  });
+
+  // 3. History trimming to last 6 turns (12 entries) & payload builder defaults
+  let hist: Array<{ role: string; text: string }> = [];
+  for (let i = 1; i <= 8; i++) {
+    hist = appendVoiceHistoryTurn(hist, `Caller turn ${i}`, `AI reply ${i}`);
+  }
+  assert.equal(hist.length, 12);
+  assert.equal(hist[0].text, "Caller turn 3");
+  assert.equal(hist[11].text, "AI reply 8");
+
+  const turnPayload = buildVoiceTurnPayload({
+    transcript: "Can I book a discovery call?",
+    sessionId: "voice_sess_123",
+    callerName: "",
+    voiceName: "InvalidVoice",
+    history: hist,
+    enableTts: true,
+  });
+  assert.equal(turnPayload.caller_name, "Portfolio Visitor");
+  assert.equal(turnPayload.voice_name, "Kore");
+  assert.equal(turnPayload.session_id, "voice_sess_123");
+  assert.equal(turnPayload.transcript, "Can I book a discovery call?");
+  assert.equal(turnPayload.enable_tts, true);
+  assert.equal(turnPayload.history.length, 12);
+
+  // 4. Safe audio data URL validation
+  assert.equal(buildSafeAudioDataUrl("UklGRiQAAABXQVZF", "audio/wav"), "data:audio/wav;base64,UklGRiQAAABXQVZF");
+  assert.equal(buildSafeAudioDataUrl("not!valid@base64", "audio/wav"), null);
+  assert.equal(buildSafeAudioDataUrl("UklGRg==", "text/html"), "data:audio/wav;base64,UklGRg==");
+
+  // 5. Response parser: 200 with WAV + booking + RAG, 200 browser_fallback, and 503 workflow_inactive
+  const parsedBooking = parseVoiceTurnResponse(200, {
+    caller_transcript: "I'd like to book a call",
+    reply_text: "I'd love to schedule your discovery call!",
+    audio_base64: "UklGRiQAAABXQVZF",
+    audio_mime_type: "audio/wav",
+    wants_booking: true,
+    rag_sources: ["Discovery Call Booking", "Rates & Packages"],
+    active_orchestrator: "automations_modal",
+  });
+  assert.equal(parsedBooking.ok, true);
+  assert.equal(parsedBooking.isWorkflowPaused, false);
+  assert.equal(parsedBooking.wantsBooking, true);
+  assert.equal(parsedBooking.ttsMode, "audio");
+  assert.equal(parsedBooking.audioDataUrl, "data:audio/wav;base64,UklGRiQAAABXQVZF");
+  assert.deepEqual(parsedBooking.ragSources, ["Discovery Call Booking", "Rates & Packages"]);
+
+  const parsedFallback = parseVoiceTurnResponse(200, {
+    reply_text: "Hello from browser fallback TTS",
+    audio_base64: null,
+    wants_booking: false,
+  });
+  assert.equal(parsedFallback.ok, true);
+  assert.equal(parsedFallback.ttsMode, "browser_fallback");
+  assert.equal(parsedFallback.audioDataUrl, null);
+
+  const parsedPaused = parseVoiceTurnResponse(503, {
+    error: "workflow_inactive",
+    message: "Voice workflow is currently paused.",
+  });
+  assert.equal(parsedPaused.ok, false);
+  assert.equal(parsedPaused.isWorkflowPaused, true);
+  assert.equal(parsedPaused.errorMessage, "Voice workflow is currently paused.");
+
+  // 6. Verify backend routes, HTML modal, and client JS wiring
+  const fs = await import("node:fs");
+  const mainPy = fs.readFileSync("main.py", "utf8");
+  const indexHtml = fs.readFileSync("templates/index.html", "utf8");
+  const mainJs = fs.readFileSync("static/js/main.js", "utf8");
+
+  assert.ok(mainPy.includes('@app.get("/api/demo/voice-status")'));
+  assert.ok(mainPy.includes('@app.post("/api/demo/voice-turn")'));
+  assert.ok(mainPy.includes('call_glennbot_api("GET", "/voice/status"'));
+  assert.ok(mainPy.includes('"/voice/turn"'));
+  assert.ok(mainPy.includes("timeout=65.0"));
+  assert.ok(mainPy.includes("if status_code == 503:"));
+
+  assert.ok(indexHtml.includes('id="gb-project2-voice-agent-btn"'));
+  assert.ok(indexHtml.includes('class="btn-sys01-popout btn-live-launcher btn-sys02-voice"'));
+  assert.ok(indexHtml.includes("🎙️ Talk to AI Voice Agent"));
+  assert.ok(indexHtml.includes('id="gb-sys02-voice-modal"'));
+  assert.ok(
+    indexHtml.includes("https://glennbot.2.29.196.54.sslip.io/api/v1/automations/workflow-viewer?slot=voice")
+  );
+  assert.ok(indexHtml.includes('id="gb-voice-orchestrator-badge"'));
+  assert.ok(indexHtml.includes('id="gb-voice-caller-name"'));
+  assert.ok(indexHtml.includes('id="gb-voice-select"'));
+  assert.ok(indexHtml.includes('id="gb-voice-mic-btn"'));
+  assert.ok(indexHtml.includes('id="gb-voice-text-input"'));
+  assert.ok(indexHtml.includes('id="gb-voice-paused-notice"'));
+  assert.ok(indexHtml.includes('id="gb-voice-reset-btn"'));
+
+  assert.ok(mainJs.includes("function initSys02VoiceAgentModal()"));
+  assert.ok(mainJs.includes("window.openSys02VoiceAgentModal = openSys02VoiceAgentModal;"));
+  assert.ok(mainJs.includes('"/api/demo/voice-status"'));
+  assert.ok(mainJs.includes('"/api/demo/voice-turn"'));
+  assert.ok(mainJs.includes("📅 Book Discovery Call Now"));
+  assert.ok(mainJs.includes('openGlennBotLivePopup("calendar")'));
+  assert.ok(mainJs.includes("window.speechSynthesis"));
+});
+
