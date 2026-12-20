@@ -6120,6 +6120,34 @@ async def capture_paypal_order_and_sync_sheet(payload: PayPalCaptureRequest):
   let _activeWorkflowTriggerBtn = null;
   let _workflowBubbleHideTimer = null;
   let _workflowToastHideTimer = null;
+  const _workflowBubbleState = {
+    activeMenuKey: null,
+    isPointerInsideBubble: false,
+  };
+  const WORKFLOW_BUBBLE_TRIGGER_OVERLAP_PX = 2;
+  const WORKFLOW_BUBBLE_HIDE_DELAY_MS = 180;
+
+  function resolveWorkflowTriggerMenuKey(btn) {
+    if (!btn || typeof btn.getAttribute !== "function") return "";
+    const slot = (btn.getAttribute("data-workflow-slot") || "").trim();
+    const id = (btn.id || "").trim();
+    if (id) return `${slot}:${id}`;
+    const title = (btn.getAttribute("data-workflow-title") || "").trim();
+    return `${slot}:${title}`;
+  }
+
+  function setActiveWorkflowTriggerHighlight(activeBtn) {
+    document
+      .querySelectorAll("button[data-workflow-slot].is-workflow-bubble-active")
+      .forEach((el) => {
+        if (el !== activeBtn) {
+          el.classList.remove("is-workflow-bubble-active");
+        }
+      });
+    if (activeBtn && activeBtn.classList) {
+      activeBtn.classList.add("is-workflow-bubble-active");
+    }
+  }
 
   function isEligibleSys02OrSys03WorkflowButton(btn) {
     if (!btn || typeof btn.getAttribute !== "function") return false;
@@ -6148,13 +6176,20 @@ async def capture_paypal_order_and_sync_sheet(payload: PayPalCaptureRequest):
   function hideWorkflowBubbleMenu() {
     clearWorkflowBubbleHideTimer();
     const bubble = document.getElementById("gb-workflow-bubble-menu");
-    if (!bubble) return;
-    bubble.classList.remove("is-visible");
-    bubble.hidden = true;
+    if (bubble) {
+      bubble.classList.remove("is-visible");
+      bubble.hidden = true;
+      bubble.setAttribute("data-active-slot", "");
+      bubble.setAttribute("data-active-title", "");
+      bubble.setAttribute("data-active-menu-key", "");
+    }
+    setActiveWorkflowTriggerHighlight(null);
     _activeWorkflowTriggerBtn = null;
+    _workflowBubbleState.activeMenuKey = null;
+    _workflowBubbleState.isPointerInsideBubble = false;
   }
 
-  function scheduleHideWorkflowBubbleMenu(delayMs = 180) {
+  function scheduleHideWorkflowBubbleMenu(delayMs = WORKFLOW_BUBBLE_HIDE_DELAY_MS) {
     clearWorkflowBubbleHideTimer();
     _workflowBubbleHideTimer = setTimeout(() => {
       hideWorkflowBubbleMenu();
@@ -6176,10 +6211,12 @@ async def capture_paypal_order_and_sync_sheet(payload: PayPalCaptureRequest):
       18,
       Math.min(bubbleWidth - 18, bubbleWidth / 2 + (rawCenterX - clampedCenterX))
     );
-    const topY = Math.max(64, rect.top - 10);
+    // Position flush with the trigger button's top edge (+2px overlap) so the internal 12px bottom
+    // padding bridge connects continuously from the button directly into the bubble card with zero dead gap.
+    const topY = Math.max(64, Math.round(rect.top) + WORKFLOW_BUBBLE_TRIGGER_OVERLAP_PX);
 
     bubble.style.left = `${Math.round(clampedCenterX)}px`;
-    bubble.style.top = `${Math.round(topY)}px`;
+    bubble.style.top = `${topY}px`;
     bubble.style.setProperty("--bubble-arrow-x", `${Math.round(arrowOffsetPx)}px`);
   }
 
@@ -6193,10 +6230,15 @@ async def capture_paypal_order_and_sync_sheet(payload: PayPalCaptureRequest):
     const workflowTitle =
       (btn.getAttribute("data-workflow-title") || "").trim() ||
       ALLOWED_WORKFLOW_SLOTS[slot];
+    const menuKey = resolveWorkflowTriggerMenuKey(btn);
 
     _activeWorkflowTriggerBtn = btn;
+    _workflowBubbleState.activeMenuKey = menuKey;
+    setActiveWorkflowTriggerHighlight(btn);
+
     bubble.setAttribute("data-active-slot", slot);
     bubble.setAttribute("data-active-title", workflowTitle);
+    bubble.setAttribute("data-active-menu-key", menuKey);
 
     const titleEl = document.getElementById("gb-workflow-bubble-title");
     if (titleEl) {
@@ -6429,30 +6471,68 @@ async def capture_paypal_order_and_sync_sheet(payload: PayPalCaptureRequest):
     const bubble = document.getElementById("gb-workflow-bubble-menu");
     if (!bubble) return;
 
-    // Keep bubble open while mouse cursor is inside the bubble menu
+    // Keep bubble open and lock activeMenuKey while cursor is inside the bubble card OR its invisible hover bridge
     bubble.addEventListener("mouseenter", () => {
+      _workflowBubbleState.isPointerInsideBubble = true;
       clearWorkflowBubbleHideTimer();
     });
-    bubble.addEventListener("mouseleave", () => {
-      scheduleHideWorkflowBubbleMenu(180);
+    bubble.addEventListener("mouseleave", (e) => {
+      _workflowBubbleState.isPointerInsideBubble = false;
+      const related = e.relatedTarget;
+      if (
+        related &&
+        _activeWorkflowTriggerBtn &&
+        (_activeWorkflowTriggerBtn === related ||
+          _activeWorkflowTriggerBtn.contains(related))
+      ) {
+        clearWorkflowBubbleHideTimer();
+        return;
+      }
+      scheduleHideWorkflowBubbleMenu(WORKFLOW_BUBBLE_HIDE_DELAY_MS);
     });
 
-    // Desktop Hover via event delegation for SYS-02 & SYS-03 buttons (including Case Study modals)
+    // Desktop Hover via event delegation for SYS-02, SYS-03 & SYS-04 buttons (including Case Study modals)
     document.addEventListener("mouseover", (e) => {
-      const btn = e.target && e.target.closest ? e.target.closest("button[data-workflow-slot]") : null;
-      if (btn && isEligibleSys02OrSys03WorkflowButton(btn)) {
-        showWorkflowBubbleMenuForButton(btn);
+      const btn =
+        e.target && e.target.closest ? e.target.closest("button[data-workflow-slot]") : null;
+      if (!btn || !isEligibleSys02OrSys03WorkflowButton(btn)) return;
+
+      const candidateKey = resolveWorkflowTriggerMenuKey(btn);
+      // Never allow a sibling button (e.g. top-row "Send a DM" / "Post a Comment") to steal hover
+      // while the pointer is inside the currently open popover or its invisible hover bridge.
+      if (
+        _workflowBubbleState.isPointerInsideBubble &&
+        _workflowBubbleState.activeMenuKey &&
+        candidateKey !== _workflowBubbleState.activeMenuKey
+      ) {
+        return;
       }
+
+      if (
+        _workflowBubbleState.activeMenuKey &&
+        candidateKey === _workflowBubbleState.activeMenuKey &&
+        !bubble.hidden
+      ) {
+        clearWorkflowBubbleHideTimer();
+        return;
+      }
+
+      showWorkflowBubbleMenuForButton(btn);
     });
 
     document.addEventListener("mouseout", (e) => {
-      const btn = e.target && e.target.closest ? e.target.closest("button[data-workflow-slot]") : null;
+      const btn =
+        e.target && e.target.closest ? e.target.closest("button[data-workflow-slot]") : null;
       if (!btn || !isEligibleSys02OrSys03WorkflowButton(btn)) return;
-      const related = e.relatedTarget;
-      if (related && (btn.contains(related) || bubble.contains(related))) {
+      if (_activeWorkflowTriggerBtn && btn !== _activeWorkflowTriggerBtn) {
         return;
       }
-      scheduleHideWorkflowBubbleMenu(180);
+      const related = e.relatedTarget;
+      if (related && (btn.contains(related) || bubble.contains(related))) {
+        clearWorkflowBubbleHideTimer();
+        return;
+      }
+      scheduleHideWorkflowBubbleMenu(WORKFLOW_BUBBLE_HIDE_DELAY_MS);
     });
 
     // Mobile Long-Press (~450ms via touchstart/touchend)

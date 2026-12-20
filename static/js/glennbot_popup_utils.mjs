@@ -2822,6 +2822,71 @@ export function parseVoiceTurnResponse(statusCode = 200, payload = {}) {
   };
 }
 
+/**
+ * Pure geometry helper for the floating workflow hover bubble menu.
+ * Positions the outer transparent hover-bridge wrapper flush with (and overlapping by 2px into)
+ * the trigger button's top edge, using an internal 12px bottom padding bridge so there is
+ * zero dead hover space between the trigger button and the visible bubble card.
+ */
+export const WORKFLOW_BUBBLE_BRIDGE_PADDING_PX = 12;
+export const WORKFLOW_BUBBLE_TRIGGER_OVERLAP_PX = 2;
+export const WORKFLOW_BUBBLE_HIDE_DELAY_MS = 180;
+
+export function computeWorkflowBubblePosition(
+  triggerRect,
+  bubbleWidth = 268,
+  viewportWidth = 1440
+) {
+  const safeRect = triggerRect || { left: 0, top: 100, width: 120, height: 44 };
+  const safeBubbleWidth = Number(bubbleWidth) > 0 ? Number(bubbleWidth) : 268;
+  const safeViewportWidth = Number(viewportWidth) > 0 ? Number(viewportWidth) : 1440;
+  const halfWidth = safeBubbleWidth / 2;
+  const rawCenterX = Number(safeRect.left || 0) + Number(safeRect.width || 0) / 2;
+  const clampedCenterX = Math.max(
+    halfWidth + 12,
+    Math.min(safeViewportWidth - halfWidth - 12, rawCenterX)
+  );
+  const arrowOffsetPx = Math.max(
+    18,
+    Math.min(
+      safeBubbleWidth - 18,
+      safeBubbleWidth / 2 + (rawCenterX - clampedCenterX)
+    )
+  );
+  // Flush with the trigger button's top edge (+2px overlap eliminates subpixel / hover-lift dead gaps)
+  const topY = Math.max(
+    64,
+    Math.round(Number(safeRect.top || 0)) + WORKFLOW_BUBBLE_TRIGGER_OVERLAP_PX
+  );
+
+  return {
+    left: Math.round(clampedCenterX),
+    top: topY,
+    arrowOffsetPx: Math.round(arrowOffsetPx),
+    bridgePaddingBottomPx: WORKFLOW_BUBBLE_BRIDGE_PADDING_PX,
+    triggerOverlapPx: WORKFLOW_BUBBLE_TRIGGER_OVERLAP_PX,
+  };
+}
+
+/**
+ * Pure state-transition guard for the workflow hover bubble menu.
+ * Prevents sibling trigger buttons (such as top-row "Send a DM" / "Post a Comment")
+ * from stealing activeMenuKey while the pointer is inside the currently open popover or hover bridge.
+ */
+export function shouldSwitchWorkflowBubbleOnHover(state, nextMenuKey) {
+  const safeState = state || {};
+  const activeKey = safeState.activeMenuKey ? String(safeState.activeMenuKey).trim() : "";
+  const candidateKey = nextMenuKey ? String(nextMenuKey).trim() : "";
+  if (!candidateKey) return false;
+  if (activeKey && candidateKey === activeKey) {
+    return true;
+  }
+  if (safeState.isPointerInsideBubble && activeKey && candidateKey !== activeKey) {
+    return false;
+  }
+  return true;
+}
+
 
 
 

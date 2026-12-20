@@ -63,6 +63,11 @@ import {
   buildWorkflowViewerUrl,
   buildPublicWorkflowJsonUrl,
   buildWorkflowCopySuccessToastMessage,
+  WORKFLOW_BUBBLE_BRIDGE_PADDING_PX,
+  WORKFLOW_BUBBLE_TRIGGER_OVERLAP_PX,
+  WORKFLOW_BUBBLE_HIDE_DELAY_MS,
+  computeWorkflowBubblePosition,
+  shouldSwitchWorkflowBubbleOnHover,
   CLIENT_CONTACT_LINKS,
   validateWorkflowAuditForm,
   formatWorkflowAuditBrief,
@@ -1667,7 +1672,7 @@ test("01. Core Tech Stack updates, client-focused top navbar, and subtle footer 
 
   // 1. Cache-busting versions incremented
   assert.ok(indexHtml.includes('/static/css/style.css?v=86'));
-  assert.ok(indexHtml.includes('/static/js/main.js?v=100'));
+  assert.ok(indexHtml.includes('/static/js/main.js?v=101'));
 
   // 2. Top header/navbar has NO Health Check link and retains client-focused navigation
   const headerStart = indexHtml.indexOf('<header class="site-header">');
@@ -2189,7 +2194,7 @@ test("SYS-03 pure JSON-driven email.batch architecture removes hardcoded spreads
   assert.ok(batchFnBody.includes('queuedContacts[i].batch_status = "Waiting"'));
 
   // 4. Cache-buster bumped
-  assert.ok(indexHtml.includes('/static/js/main.js?v=100'));
+  assert.ok(indexHtml.includes('/static/js/main.js?v=101'));
 });
 
 test("SYS-02 WhatsApp DM migrated completely to live connected GlennBot Automations (+63 995 260 1753 / wa.me/639952601753 / account_id 6b2217a2f209312492278d5b)", async () => {
@@ -2495,6 +2500,79 @@ test("SYS-02 4-channel showcase content: Webcard, Dark/Light banners, Case Study
   // 6. Backend /api/demo/inbox-triage supports the 4th voice_call channel
   assert.ok(mainPy.includes('channel_key = "voice_call"'));
   assert.ok(mainPy.includes("Portfolio_SYS02_Auto_Reply_Voice_Call_Workflow.json"));
+});
+
+test("SYS-02 hover bubble menu uses continuous zero-gap hover bridge, active z-50 trigger elevation, and prevents sibling hover stealing", async () => {
+  // 1. Pure geometry check: flush +2px overlap into trigger top with 12px internal bottom bridge
+  const voiceRect = { left: 540, top: 700, width: 130, height: 44 };
+  const pos = computeWorkflowBubblePosition(voiceRect, 268, 1440);
+  assert.equal(pos.top, 700 + WORKFLOW_BUBBLE_TRIGGER_OVERLAP_PX);
+  assert.equal(pos.bridgePaddingBottomPx, WORKFLOW_BUBBLE_BRIDGE_PADDING_PX);
+  assert.equal(WORKFLOW_BUBBLE_BRIDGE_PADDING_PX, 12);
+  assert.equal(WORKFLOW_BUBBLE_HIDE_DELAY_MS, 180);
+  // Zero dead gap: outer wrapper bottom edge (pos.top) >= trigger top edge (voiceRect.top)
+  assert.ok(pos.top >= voiceRect.top);
+  assert.equal(pos.left, 605);
+  assert.equal(pos.arrowOffsetPx, 134);
+
+  // 2. Clamping near right viewport edge preserves arrow alignment inside bubble width
+  const edgePos = computeWorkflowBubblePosition(
+    { left: 1320, top: 680, width: 110, height: 44 },
+    268,
+    1440
+  );
+  assert.ok(edgePos.left <= 1440 - 134 - 12);
+  assert.ok(edgePos.arrowOffsetPx >= 18 && edgePos.arrowOffsetPx <= 268 - 18);
+
+  // 3. State guard: blocks sibling ("dm") from stealing hover while pointer is inside Voice bubble/bridge
+  assert.equal(
+    shouldSwitchWorkflowBubbleOnHover(
+      { activeMenuKey: "voice:gb-project2-voice-agent-btn", isPointerInsideBubble: true },
+      "dm:gb-project2-send-dm-btn"
+    ),
+    false
+  );
+  assert.equal(
+    shouldSwitchWorkflowBubbleOnHover(
+      { activeMenuKey: "email:gb-project2-send-email-btn", isPointerInsideBubble: true },
+      "post:Auto Reply to Post (GlennBot Automations)"
+    ),
+    false
+  );
+  // Allows keeping active bubble open and allows switching cleanly once pointer leaves bubble
+  assert.equal(
+    shouldSwitchWorkflowBubbleOnHover(
+      { activeMenuKey: "voice:gb-project2-voice-agent-btn", isPointerInsideBubble: true },
+      "voice:gb-project2-voice-agent-btn"
+    ),
+    true
+  );
+  assert.equal(
+    shouldSwitchWorkflowBubbleOnHover(
+      { activeMenuKey: "voice:gb-project2-voice-agent-btn", isPointerInsideBubble: false },
+      "email:gb-project2-send-email-btn"
+    ),
+    true
+  );
+
+  // 4. Verify DOM/CSS/JS hover-bridge & z-index layering contracts in templates/index.html & static/js/main.js
+  const fs = await import("node:fs");
+  const indexHtml = fs.readFileSync("templates/index.html", "utf8");
+  const mainJs = fs.readFileSync("static/js/main.js", "utf8");
+
+  assert.ok(indexHtml.includes("button[data-workflow-slot] {"));
+  assert.ok(indexHtml.includes("button[data-workflow-slot].is-workflow-bubble-active {"));
+  assert.ok(indexHtml.includes("z-index: 50 !important;"));
+  assert.ok(indexHtml.includes("padding: 0 0 12px 0;"));
+  assert.ok(indexHtml.includes('<div class="gb-workflow-bubble-card">'));
+  assert.ok(indexHtml.includes(".gb-workflow-bubble-card::after {"));
+  assert.ok(indexHtml.includes('[data-theme="light"] .gb-workflow-bubble-card {'));
+  assert.ok(indexHtml.includes('[data-theme="light"] .gb-workflow-bubble-card::after {'));
+  assert.ok(mainJs.includes("isPointerInsideBubble"));
+  assert.ok(mainJs.includes("activeMenuKey"));
+  assert.ok(mainJs.includes("setActiveWorkflowTriggerHighlight"));
+  assert.ok(mainJs.includes("WORKFLOW_BUBBLE_TRIGGER_OVERLAP_PX"));
+  assert.ok(mainJs.includes("WORKFLOW_BUBBLE_HIDE_DELAY_MS = 180"));
 });
 
 
