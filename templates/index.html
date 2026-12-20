@@ -31,7 +31,7 @@
 
   <!-- Font Awesome Icons & Custom Stylesheet -->
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
-  <link rel="stylesheet" href="/static/css/style.css?v=85" />
+  <link rel="stylesheet" href="/static/css/style.css?v=86" />
   <script>
     window.__UPWORK_MODE__ = {{ 'true' if upwork_mode else 'false' }};
     window.__GLENNBOT_ENV__ = {
@@ -1408,25 +1408,25 @@
           </div>
         </article>
 
-        <!-- Project Card 02: Unified Omnichannel Inbox & Smart Auto-Responder -->
+        <!-- Project Card 02: Omnichannel AI Auto-Responder & Live AI Voice Receptionist -->
         <article
           class="web-card project-showcase-card p-6 scroll-reveal"
           data-reveal-delay="140"
           data-project-id="omnichannel-inbox"
           tabindex="0"
           role="button"
-          aria-label="Inspect Unified Omnichannel Inbox & Smart Auto-Responder Project"
+          aria-label="Inspect Omnichannel AI Auto-Responder &amp; Live AI Voice Receptionist Project"
         >
           <div class="webcard-banner">
             <img
               class="webcard-banner-dark"
-              src="/static/images/sys-02-banner.webp?v=64"
-              alt="SYS-02 Omnichannel &amp; AI Triage Architecture Banner"
+              src="/static/images/sys-02-banner.webp?v=86"
+              alt="SYS-02 Omnichannel AI Auto-Responder &amp; Live AI Voice Receptionist Banner"
             />
             <img
               class="webcard-banner-light"
-              src="/static/images/sys-02-banner-light.webp?v=64"
-              alt="SYS-02 Omnichannel &amp; AI Triage Architecture Banner (Light Mode)"
+              src="/static/images/sys-02-banner-light.webp?v=86"
+              alt="SYS-02 Omnichannel AI Auto-Responder &amp; Live AI Voice Receptionist Banner (Light Mode)"
             />
           </div>
 
@@ -1434,9 +1434,9 @@
           <div class="project-card-topbar">
             <div class="project-badge-group">
               <span class="project-sys-id">02</span>
-              <span class="project-category-tag">Omnichannel &amp; AI Triage</span>
+              <span class="project-category-tag">Omnichannel &amp; AI Voice</span>
             </div>
-            <span class="project-impact-pill">24/7 Instant Auto-Reply</span>
+            <span class="project-impact-pill">4 Live AI Channels</span>
           </div>
 
           <!-- 2. Title & Concise 2-Line Summary -->
@@ -1447,22 +1447,22 @@
                   <path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z" />
                 </svg>
               </div>
-              <h3 class="project-card-title text-lg font-bold">Unified Omnichannel Inbox &amp; Smart Auto-Responder</h3>
+              <h3 class="project-card-title text-lg font-bold">Omnichannel AI Auto-Responder &amp; Live AI Voice Receptionist</h3>
             </div>
 
             <p class="project-card-desc">
-              Unifies social comments (Facebook, Instagram, TikTok), Direct Messages (Facebook Messenger, Instagram DM, WhatsApp, Mock Chat Sandbox), and Gmail OAuth into a real-time Gemini 3.5 Flash + Hybrid RAG (pgvector &amp; Google Drive Excel) + n8n auto-responder.
+              Automates 4 live channels—Direct Messages (FB &amp; IG), Gmail via Composio, Social Post Comments, and 11-node Live AI Voice Calls—powered by PostgreSQL pgvector Hybrid RAG, Gemini AI (LLM + STT + Neural TTS), and portable n8n / Automations Modal JSON workflows.
             </p>
 
             <!-- 3. Compact Tech Stack Row -->
             <div class="project-stack-pills">
               <span>FastAPI</span>
-              <span>Gemini 3.5 Flash</span>
-              <span>Hybrid RAG (pgvector)</span>
-              <span>n8n Webhooks</span>
-              <span>Zernio API</span>
-              <span>Composio Gmail OAuth</span>
-              <span>Google Drive Excel Sync</span>
+              <span>PostgreSQL + pgvector</span>
+              <span>Gemini AI (STT/TTS)</span>
+              <span>n8n / Automations Modal</span>
+              <span>Composio Gmail</span>
+              <span>Meta Graph API</span>
+              <span>GDrive Excel Sync</span>
             </div>
           </div>
 
@@ -1524,9 +1524,9 @@
                   id="gb-project2-voice-agent-btn"
                   class="btn-sys01-popout btn-live-launcher btn-sys02-voice"
                   data-workflow-slot="voice"
-                  data-workflow-title="AI Voice Receptionist (GlennBot Automations)"
+                  data-workflow-title="Auto Reply to Voice Calls (11-Node JSON Workflow)"
                   onclick="event.stopPropagation(); openSys02VoiceAgentModal();"
-                  title="Talk live with GlennBot's AI Voice Receptionist (Gemini Audio + Script.xlsx pgvector RAG)"
+                  title="Talk live with GlennBot's AI Voice Receptionist (Gemini STT/TTS + Script.xlsx pgvector RAG)"
                 >
                   <span>🎙️ Talk to AI Voice Agent</span>
                 </button>
@@ -3199,7 +3199,7 @@
         <div class="gb-voice-header-actions">
           <a
             id="gb-voice-workflow-viewer-link"
-            href="https://glennbot.2.29.196.54.sslip.io/api/v1/automations/workflow-viewer?slot=voice"
+            href="https://glennbot.2.29.196.54.sslip.io/api/automations/workflow-viewer?slot=voice"
             target="_blank"
             rel="noopener noreferrer"
             class="gb-voice-header-btn gb-voice-workflow-link"
@@ -4615,6 +4615,6 @@
   </footer>
 
   <!-- Custom Script -->
-  <script src="/static/js/main.js?v=99"></script>
+  <script src="/static/js/main.js?v=100"></script>
 </body>
 </html>

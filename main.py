@@ -637,7 +637,7 @@ async def launch_social_scheduler_batch(request: Request):
 
 @app.post("/api/demo/inbox-triage")
 async def demo_inbox_triage(request: Request):
-    """Live API showcase endpoint for Project 02: Unified Omnichannel Inbox & Smart Auto-Responder."""
+    """Live API showcase endpoint for Project 02: Omnichannel AI Auto-Responder & Live AI Voice Receptionist."""
     t0 = time.perf_counter()
     try:
         body = await request.json()
@@ -646,11 +646,11 @@ async def demo_inbox_triage(request: Request):
 
     channel = (
         body.get("channel")
-        or "💬 Post a Comment (Facebook / Instagram / TikTok Showcase Posts)"
+        or "💬 Post a Comment (13-Node FB & IG Comment Workflow — comment.received)"
     ).strip()
     sender = (
         body.get("sender")
-        or "@client_lead_ph (Facebook / Instagram / TikTok Post)"
+        or "@client_lead_ph (Facebook / Instagram Post Comment)"
     ).strip()
     message = (
         body.get("message")
@@ -658,27 +658,32 @@ async def demo_inbox_triage(request: Request):
     ).strip()
 
     lower_chan = channel.lower()
-    if "comment" in lower_chan or "tiktok" in lower_chan or "showcase post" in lower_chan:
+    if any(k in lower_chan for k in ("voice", "call", "receptionist", "stt", "tts")):
+        channel_key = "voice_call"
+        event_name = "voice.received"
+        n8n_workflow = "Portfolio_SYS02_Auto_Reply_Voice_Call_Workflow.json (11 nodes • glennbot-automations-voice-call-ai-agent)"
+        dispatched_via = "POST /api/v1/voice/turn (Gemini STT -> pgvector HNSW RAG -> Spoken LLM -> Gemini Neural TTS WAV)"
+    elif "comment" in lower_chan or "tiktok" in lower_chan or "showcase post" in lower_chan:
         channel_key = "social_comment"
         event_name = "comment.received"
-        n8n_workflow = "GlennBot Comment Auto-Responder (_notify_n8n_new_comment)"
+        n8n_workflow = "Portfolio_SYS02_Auto_Reply_Post_Workflow.json (13 nodes • Conversations.xlsx Sheet1 FIFO)"
         dispatched_via = "POST /api/v1/comments/reply"
     elif "email" in lower_chan or "gmail" in lower_chan or "composio" in lower_chan:
         channel_key = "email_oauth"
         event_name = "email.received"
-        n8n_workflow = "GlennBot Composio Gmail OAuth Auto-Responder"
+        n8n_workflow = "Portfolio_SYS02_Auto_Reply_Email_Workflow.json (13 nodes • Conversations.xlsx Sheet3 FIFO)"
         dispatched_via = "GMAIL_SEND_EMAIL (Composio Gmail OAuth) • GET /api/email/messages?folder=sent"
     else:
         channel_key = "social_dm"
         event_name = "message.received"
-        n8n_workflow = "GlennBot Omnichannel DM Auto-Responder (_notify_n8n_new_message)"
+        n8n_workflow = "Portfolio_SYS02_Auto_Reply_DM_Workflow.json (13 nodes • Conversations.xlsx Sheet2 FIFO)"
         dispatched_via = "POST /api/v1/messages/send"
 
     lower_msg = message.lower()
     if any(k in lower_msg for k in ("urgent", "down", "error", "asap", "critical", "delay", "threshold")):
         intent = "URGENT_OPERATIONS_ESCALATION"
         priority = "P1_CRITICAL (Score: 96/100)"
-    elif any(k in lower_msg for k in ("webhook", "n8n", "chatbot", "virtual assistant", "availability", "dashboard", "web app", "price", "much", "quote", "project", "build", "sync", "automate", "pipeline", "hire", "proposal", "schedule")):
+    elif any(k in lower_msg for k in ("book", "discovery", "webhook", "n8n", "chatbot", "virtual assistant", "availability", "dashboard", "web app", "price", "much", "quote", "project", "build", "sync", "automate", "pipeline", "hire", "proposal", "schedule")):
         intent = "HIGH_INTENT_AUTOMATION_INQUIRY"
         priority = "P1_HOT_LEAD (Score: 95/100)"
     else:
@@ -687,14 +692,54 @@ async def demo_inbox_triage(request: Request):
 
     elapsed_ms = round((time.perf_counter() - t0) * 1000 + 14.2, 1)
 
-    if channel_key == "social_comment":
-        public_reply_msg = (
-            f"Hi {sender.split()[0]}! Yes—I build custom FastAPI webhooks, n8n automation workflows, and Gemini 3.5 Flash AI chatbots "
-            f"grounded on Google Drive Excel knowledge bases (Script.xlsx & Conversations.xlsx). Let's connect!"
+    if channel_key == "voice_call":
+        wants_booking = any(k in lower_msg for k in ("book", "call", "discovery", "schedule", "calendar", "meeting"))
+        spoken_reply = (
+            "Hi! Thanks for calling GlennBot Automations. Glennard builds production FastAPI, PostgreSQL pgvector RAG, "
+            "and portable n8n / Automations Modal workflows across DM, Email, Comments, and Live AI Voice Calls. "
+            "I can open Glennard's live booking calendar right now if you'd like to schedule a discovery call!"
         )
         return {
             "status": "TRIAGED_AND_DISPATCHED",
-            "engine": "GlennBot Omnichannel Comment Auto-Responder (Gemini 3.5 Flash)",
+            "engine": "GlennBot 11-Node Live AI Voice Receptionist (Gemini STT + pgvector HNSW RAG + Neural TTS WAV)",
+            "ai_model": "gemini-ai (llm + stt + neural-tts)",
+            "endpoint": "POST /api/demo/voice-turn -> POST /api/v1/voice/turn",
+            "event": event_name,
+            "webhook_slug": "glennbot-automations-voice-call-ai-agent",
+            "n8n_workflow": n8n_workflow,
+            "workflow_viewer": "https://glennbot.2.29.196.54.sslip.io/api/automations/workflow-viewer?slot=voice",
+            "orchestrator_portability": "GlennBot Automations Modal / External n8n (strict 503 workflow_inactive guard)",
+            "knowledge_base": "PostgreSQL pgvector HNSW Hybrid RAG (Script.xlsx) + Conversations.xlsx (Sheet2)",
+            "voices": ["Kore", "Puck", "Charon", "Fenrir", "Zephyr"],
+            "wants_booking": wants_booking,
+            "latency_ms": elapsed_ms,
+            "dispatched_via": dispatched_via,
+            "voice_turn_preview": {
+                "caller": sender,
+                "transcript": message,
+                "spoken_reply": spoken_reply,
+                "tts_format": "audio/wav (Gemini Neural TTS + browser SpeechSynthesis fallback)",
+                "sheet_memory": "Conversations.xlsx (Sheet2 sliding-window log)",
+            },
+            "triage_analysis": {
+                "source_channel": channel,
+                "channel_key": channel_key,
+                "sender_id": sender,
+                "detected_intent": intent,
+                "priority_rating": priority,
+                "n8n_workflow": n8n_workflow,
+                "dispatched_via": dispatched_via,
+            },
+        }
+
+    if channel_key == "social_comment":
+        public_reply_msg = (
+            f"Hi {sender.split()[0]}! Yes—I build custom FastAPI webhooks, n8n automation workflows, and Gemini AI chatbots "
+            f"grounded on PostgreSQL pgvector HNSW Hybrid RAG (Script.xlsx & Conversations.xlsx). Let's connect!"
+        )
+        return {
+            "status": "TRIAGED_AND_DISPATCHED",
+            "engine": "GlennBot Omnichannel Comment Auto-Responder (Gemini AI + pgvector RAG)",
             "ai_model": "gemini-3.5-flash",
             "endpoint": "POST /webhooks -> POST /api/v1/ai/ask -> POST /api/v1/comments/reply",
             "event": event_name,

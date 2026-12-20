@@ -4382,170 +4382,274 @@ def get_scheduled_posts(month: Optional[int] = None, year: Optional[int] = None)
       },
       "omnichannel-inbox": {
         sysId: "SYS-02",
-        category: "Omnichannel & AI Triage",
+        category: "Omnichannel & AI Voice",
         endpoint:
-          "POST /webhooks • POST /api/v1/ai/ask • /api/v1/comments/reply • /api/v1/messages/send • /api/email/messages",
+          "POST /api/v1/voice/turn • POST /api/v1/ai/ask • /api/v1/messages/send • /api/v1/comments/reply • /api/email/messages",
         demoEndpoint: "/api/demo/inbox-triage",
-        title: "Unified Omnichannel Inbox & Smart Auto-Responder",
-        tagline: "Gemini 3.5 Flash + Google Drive Excel (Script.xlsx & Conversations.xlsx) + n8n Auto-Responder",
+        title: "Omnichannel AI Auto-Responder & Live AI Voice Receptionist",
+        tagline:
+          "4 Live Autonomous Channels (DM, Email, Comments, AI Voice) • PostgreSQL pgvector HNSW Hybrid RAG • Gemini AI (LLM + STT + Neural TTS) • Portable n8n / Automations Modal JSON",
         pipelineNodes: [
           {
-            label: "INBOUND CHANNELS",
-            title: "💬 Comments (FB • IG • TikTok) • ✉️ DMs (Messenger • IG • WhatsApp) • 📧 Gmail",
+            label: "4 INBOUND CHANNELS",
+            title: "✉️ DMs (FB & IG) • 📧 Email (Composio Gmail) • 💬 Comments (FB & IG) • 🎙️ Live AI Voice Calls",
             accent: false,
           },
           {
-            label: "AI & KNOWLEDGE BASE",
-            title: "Gemini 3.5 Flash + Hybrid RAG (pgvector cosine + keyword) + Google Drive Script.xlsx & n8n",
+            label: "PGVECTOR RAG & GEMINI AI",
+            title: "Self-Hosted PostgreSQL pgvector HNSW Hybrid RAG (Script.xlsx) + Gemini (LLM • STT • Neural TTS) + Conversations.xlsx",
             accent: true,
           },
           {
-            label: "AUTO-RESPONDER",
-            title: "Live Comment Reply + Messenger/IG/WhatsApp DM Reply + Gmail Sent Folder Sync",
+            label: "DUAL ORCHESTRATOR",
+            title: "100% Pure n8n-Compatible JSON (GlennBot Automations Modal / External n8n • Automatic Failover + 503 Guard)",
             accent: false,
           },
         ],
         bottleneck:
-          "Inbound leads and customer inquiries arrive simultaneously across Facebook, Instagram, and TikTok comments, Messenger/Instagram/WhatsApp DMs, and Gmail—leading to slow manual replies, missed messages, and fragmented conversation tracking.",
+          "Inbound leads and customer inquiries arrive simultaneously across 4 live channels—Facebook & Instagram DMs, Gmail email threads, social post comments, and live voice inquiries—causing slow manual replies, missed calls, hallucinated AI answers without strict knowledge grounding, fragmented thread memory across sheets, and fragile platform-locked automation scripts.",
         solution:
-          "Engineered an event-driven FastAPI + n8n + **Gemini 3.5 Flash** omnichannel auto-responder (`routers/ai_routes.py`, `routers/webhooks_routes.py`, `routers/internal_api_routes.py`, `routers/automations_routes.py`, and `routers/email_accounts_routes.py`) powered by **Hybrid RAG (pgvector cosine embeddings + keyword scoring)** on self-hosted PostgreSQL (Hetzner Cloud) alongside live **Google Drive Excel sync (`Script.xlsx` & `Conversations.xlsx`)**, directly powering the 3 live interactive buttons below:",
+          "Engineered a 4-channel, 100% pure n8n-compatible JSON automation suite hosted on **Hetzner Cloud VPS** (`https://glennbot.2.29.196.54.sslip.io/`) powered by **Python FastAPI**, **Self-Hosted PostgreSQL + `pgvector` HNSW Hybrid RAG (`Script.xlsx`)**, **Gemini AI (LLM + STT + Neural TTS)**, **Google Drive & Excel Sync (`Conversations.xlsx`)**, **Composio (Gmail)**, and **Meta Graph API (FB/IG)**. Every SYS-02 workflow executes natively inside **GlennBot Automations Modal** OR imports directly into **external n8n** with zero code changes—featuring automatic failover and a strict **`503 workflow_inactive`** guard whenever a workflow is paused.",
         architectureSteps: [
-          "**💬 Post a Comment (`openCommentPlatformChooser` • `?popout_mode=comment_thread`)**: Visitors comment live on **Facebook (`GlennBot Automations`)**, **Instagram (`@glennard.tasico.va`)**, or **TikTok (`@glennbot.automation`)**. Zernio webhook (`POST /webhooks`) triggers `_notify_n8n_new_comment` (`comment.received`) -> **Gemini 3.5 Flash** (`POST /api/v1/ai/ask` with Google Drive **`Script.xlsx` Sheet1** keyword/answer lookup, **`Conversations.xlsx`** history, and live web search) -> posts the reply via `POST /api/v1/comments/reply`.",
-          "**✉️ Send a DM (`openDmPlatformChooser` • `?popout_mode=message_thread`)**: Opens the 4-option DM Chooser (**Facebook (`GlennBot Automations`)**, **Instagram (`@glennard.tasico.va`)**, **WhatsApp (`GlennBot Automations (+63 995 260 1753) • Automated Chatbot Test`)**, and **Mock Chat Test** Split-Screen Sandbox). Zernio webhook (`POST /webhooks`) triggers `_notify_n8n_new_message` (`message.received`) -> **Gemini 3.5 Flash** (`POST /api/v1/ai/ask` synced with Google Drive **`Script.xlsx`** & **`Conversations.xlsx`**) -> dispatches the auto-reply via `POST /api/v1/messages/send` and syncs the thread in `/api/messages/conversations`.",
-          "**📧 Send an Email (`openEmailInteractivePopup` • `?popout_mode=workspace_view&tab=email`)**: Opens the **`📧 Test My Live AI Email Chatbot`** modal (`LIVE AI EMAIL AUTO-RESPONDER • GEMINI + GOOGLE DRIVE EXCEL SYNC`) targeting **`glennard.tasico.va@gmail.com`**. Composio Gmail trigger / n8n calls **Gemini 3.5 Flash** (`POST /api/v1/ai/ask` in `email_reply` mode reading **`Script.xlsx` Sheet1** and **`Conversations.xlsx` Sheet3**, formatting replies with `Dear [Name of Sender], ... Regards, Glennard`), sends via Composio Gmail OAuth (`GMAIL_SEND_EMAIL`), and syncs verified replies in `GET /api/email/messages?folder=sent`.",
+          "**✉️ Direct Messages — FB & IG DMs (13-Node JSON Workflow • `Portfolio_SYS02_Auto_Reply_DM_Workflow.json`)**: Listens on event `message.received` under a deterministic FIFO queue, retrieves sliding-window history from **`Conversations.xlsx` (Sheet2)**, grounds Gemini against **`Script.xlsx`** via PostgreSQL `pgvector` HNSW Hybrid RAG, dispatches via `POST /api/v1/messages/send` (Meta Graph API / Zernio), and logs every turn back to Sheet2.",
+          "**📧 Email Threads — Gmail via Composio (13-Node JSON Workflow • `Portfolio_SYS02_Auto_Reply_Email_Workflow.json`)**: Triggered on `email.received` in a FIFO queue, loads prior email context from **`Conversations.xlsx` (Sheet3)**, retrieves verified knowledge from **`Script.xlsx`** via `pgvector` Hybrid RAG, sends structured replies through **Composio Gmail OAuth** (`GMAIL_SEND_EMAIL`), and syncs verified replies via `GET /api/email/messages?folder=sent`.",
+          "**💬 Social Post Comments — FB & IG Comments (13-Node JSON Workflow • `Portfolio_SYS02_Auto_Reply_Post_Workflow.json`)**: Triggered on `comment.received` in a FIFO queue, queries **`Script.xlsx`** via `pgvector` Hybrid RAG and **`Conversations.xlsx` (Sheet1)** memory, and publishes accurate public replies via `POST /api/v1/comments/reply`.",
+          "**🎙️ Live AI Voice Calls — 11-Node Pure-JSON Voice Receptionist (`Portfolio_SYS02_Auto_Reply_Voice_Call_Workflow.json`)**: Triggered by webhook `glennbot-automations-voice-call-ai-agent` (`voice.received`): **(1)** Webhook Trigger → **(2)** Transcribe Voice Audio (**Gemini STT**) → **(3)** Read **`Conversations.xlsx` Sheet2** (sliding-window call memory) → **(4)** Search **`Script.xlsx`** via **PostgreSQL `pgvector` HNSW Hybrid RAG** → **(5)** Build Spoken Prompt → **(6)** Save Caller Turn → **(7)** Generate Spoken AI Reply (**Gemini LLM**) → **(8)** Synthesize Neural Voice Audio (**Gemini Neural TTS WAV** across 5 voices: `Kore`, `Puck`, `Charon`, `Fenrir`, `Zephyr` + graceful browser `SpeechSynthesis` fallback) → **(9)** Format Response & Detect Booking Intent → **(10)** Save AI Turn to **`Conversations.xlsx`** → **(11)** Respond to Webhook.",
+        ],
+        caseStudyHighlights: [
+          {
+            kicker: "Dual-Orchestrator Portability",
+            title: "GlennBot Automations Modal ↔ External n8n",
+            body: "All 4 workflows (50 total JSON nodes: 13 + 13 + 13 + 11) are 100% pure n8n-compatible JSON with zero hardcoded backend bypasses—executing natively in GlennBot Automations Modal or importing into external n8n with automatic failover and a strict HTTP 503 workflow_inactive guard when paused.",
+          },
+          {
+            kicker: "Zero-Hallucination Grounding",
+            title: "PostgreSQL pgvector HNSW Hybrid RAG + Memory",
+            body: "Every text and voice turn combines pgvector cosine similarity with keyword scoring over Script.xlsx alongside sliding-window conversation memory in Conversations.xlsx (Sheet1 Comments, Sheet2 DMs & Voice, Sheet3 Email).",
+          },
+          {
+            kicker: "Interactive Voice Conversion",
+            title: "Booking-Intent Detection & 5 Neural Voices",
+            body: "The 11-node Voice Receptionist detects scheduling intent (wants_booking) in real time, renders an instant Book Discovery Call CTA into the live calendar, and synthesizes natural Gemini Neural TTS WAV audio across Kore, Puck, Charon, Fenrir, and Zephyr.",
+          },
+          {
+            kicker: "Enterprise Scale Path",
+            title: "Zero-Cost Webhook Pipeline → Sub-Second Telephony",
+            body: "Proves full STT → pgvector RAG → Spoken LLM → Neural TTS orchestration at near-zero webhook cost, while cleanly scaling to sub-second streaming telephony (WebRTC, Twilio Media Streams, or Vapi) for enterprise call centers without rewriting RAG or workflow logic.",
+          },
+        ],
+        workflows: [
+          {
+            slot: "dm",
+            title: "Auto Reply to Direct Messages (FB & IG)",
+            nodes: "13 Nodes",
+            jsonFile: "Portfolio_SYS02_Auto_Reply_DM_Workflow.json",
+            meta: "Event: message.received • Conversations.xlsx (Sheet2) • FIFO Queue",
+            description: "Meta Graph / Zernio DM ingest -> pgvector Hybrid RAG (Script.xlsx) -> Gemini reply -> Sheet2 memory log.",
+            viewerUrl: "https://glennbot.2.29.196.54.sslip.io/api/automations/workflow-viewer?slot=dm",
+            isVoice: false,
+          },
+          {
+            slot: "email",
+            title: "Auto Reply to Email Threads (Gmail via Composio)",
+            nodes: "13 Nodes",
+            jsonFile: "Portfolio_SYS02_Auto_Reply_Email_Workflow.json",
+            meta: "Event: email.received • Conversations.xlsx (Sheet3) • FIFO Queue",
+            description: "Composio Gmail trigger -> pgvector Hybrid RAG (Script.xlsx) -> Gemini email_reply -> GMAIL_SEND_EMAIL & Sheet3 log.",
+            viewerUrl: "https://glennbot.2.29.196.54.sslip.io/api/automations/workflow-viewer?slot=email",
+            isVoice: false,
+          },
+          {
+            slot: "post",
+            title: "Auto Reply to Social Post Comments (FB & IG)",
+            nodes: "13 Nodes",
+            jsonFile: "Portfolio_SYS02_Auto_Reply_Post_Workflow.json",
+            meta: "Event: comment.received • Conversations.xlsx (Sheet1) • FIFO Queue",
+            description: "FB/IG comment webhook -> pgvector Hybrid RAG (Script.xlsx) -> Gemini comment_reply -> public comment dispatch.",
+            viewerUrl: "https://glennbot.2.29.196.54.sslip.io/api/automations/workflow-viewer?slot=post",
+            isVoice: false,
+          },
+          {
+            slot: "voice",
+            title: "Auto Reply to Voice Calls (AI Voice Receptionist)",
+            nodes: "11 Nodes",
+            jsonFile: "Portfolio_SYS02_Auto_Reply_Voice_Call_Workflow.json",
+            meta: "Event: voice.received • Webhook: glennbot-automations-voice-call-ai-agent • Sheet2",
+            description: "Gemini STT -> Sheet2 call memory -> pgvector HNSW RAG -> Spoken LLM -> Gemini Neural TTS WAV (5 voices) -> Booking intent -> Respond to Webhook.",
+            viewerUrl: "https://glennbot.2.29.196.54.sslip.io/api/automations/workflow-viewer?slot=voice",
+            isVoice: true,
+          },
+        ],
+        apiSpecs: [
+          { method: "GET", path: "/api/v1/voice/status", scope: "GlennBot VPS", desc: "Returns active_orchestrator (automations_modal / n8n / none) and 5 Gemini Neural TTS voices." },
+          { method: "POST", path: "/api/v1/voice/turn", scope: "GlennBot VPS", desc: "Executes the 11-node pure-JSON voice.received workflow; returns HTTP 503 workflow_inactive when paused." },
+          { method: "POST", path: "/api/v1/voice/transcribe", scope: "GlennBot VPS", desc: "Gemini STT endpoint converting caller WebM/MP4 audio into clean transcripts." },
+          { method: "POST", path: "/api/v1/voice/synthesize", scope: "GlennBot VPS", desc: "Gemini Neural TTS WAV synthesis (Kore, Puck, Charon, Fenrir, Zephyr) with browser fallback." },
+          { method: "GET", path: "/api/demo/voice-status", scope: "Portfolio Proxy", desc: "Zero-secret server-side proxy fetching voice orchestrator health for the portfolio modal." },
+          { method: "POST", path: "/api/demo/voice-turn", scope: "Portfolio Proxy", desc: "Zero-secret server-side proxy (65s timeout) forwarding voice turns & passing through 503 paused status." },
+          { method: "POST", path: "/api/v1/ai/ask", scope: "GlennBot VPS", desc: "PostgreSQL pgvector HNSW Hybrid RAG (Script.xlsx) + Gemini LLM reply generator." },
+          { method: "POST", path: "/api/v1/messages/send", scope: "GlennBot VPS", desc: "Dispatches automated FB/IG Direct Message replies via Meta Graph API / Zernio." },
+          { method: "POST", path: "/api/v1/comments/reply", scope: "GlennBot VPS", desc: "Publishes automated replies to Facebook & Instagram social post comments." },
+          { method: "GET", path: "/api/email/messages", scope: "GlennBot VPS", desc: "Reads Composio Gmail OAuth inbox & sent threads synced with Conversations.xlsx (Sheet3)." },
+          { method: "POST", path: "/api/v1/spreadsheets/append-row", scope: "GlennBot VPS", desc: "Logs caller/sender turns and AI replies into Google Drive Conversations.xlsx (Sheet1–Sheet3)." },
         ],
         metrics: [
-          { value: "24/7 Live", label: "Zero Missed Inquiries" },
-          { value: "3 Live Channels", label: "Comments • DMs • Gmail" },
-          { value: "100% Automated", label: "Zernio • Composio • GDrive Excel" },
+          { value: "24/7 Live", label: "Automations Modal + n8n" },
+          { value: "4 Live Channels", label: "DM • Email • Comments • Voice" },
+          { value: "100% Pure JSON", label: "pgvector RAG • Gemini STT/TTS" },
         ],
         sourceFile:
-          "routers/ai_routes.py • routers/webhooks_routes.py • routers/internal_api_routes.py • routers/automations_routes.py • routers/email_accounts_routes.py",
-        sourceCode: `# glennbot_automations: routers/ai_routes.py, webhooks_routes.py, internal_api_routes.py, automations_routes.py & email_accounts_routes.py
+          "routers/voice_routes.py • routers/ai_routes.py • routers/webhooks_routes.py • routers/automations_routes.py • routers/email_accounts_routes.py",
+        sourceCode: `# glennbot_automations (Hetzner VPS: https://glennbot.2.29.196.54.sslip.io/)
+# 4-Channel SYS-02: Omnichannel AI Auto-Responder & Live AI Voice Receptionist
+# Pure n8n-Compatible JSON Workflows: DM (13 nodes) • Email (13 nodes) • Post Comments (13 nodes) • Voice Calls (11 nodes)
 from fastapi import APIRouter, Request, Query
+from fastapi.responses import JSONResponse
 from fastapi.concurrency import run_in_threadpool
-from routers.internal_api_routes import (
-    _verify_internal_api_key,
-    _notify_n8n_new_comment,
-    _notify_n8n_new_message,
-)
+from routers.internal_api_routes import _verify_internal_api_key
 from services.ai_service import _execute_glennbot_ask_ai_core
+from services.voice_service import (
+    get_active_voice_orchestrator,
+    dispatch_voice_received_workflow,
+    transcribe_audio_with_gemini,
+    synthesize_neural_tts_wav,
+)
 
 router = APIRouter()
 
-# ── 1. 🤖 GEMINI 3.5 FLASH + GOOGLE DRIVE EXCEL KNOWLEDGE BASE (routers/ai_routes.py) ──
+# ── 1. 🎙️ LIVE AI VOICE CALLS: 11-Node Pure-JSON Orchestrator (routers/voice_routes.py) ──
+# Portfolio Proxy: GET /api/demo/voice-status & POST /api/demo/voice-turn (65s timeout, zero browser secrets)
+@router.get("/api/v1/voice/status")
+async def v1_voice_status(request: Request):
+    _verify_internal_api_key(request)
+    # Reports active_orchestrator: "automations_modal" | "n8n" | "none"
+    return await get_active_voice_orchestrator(
+        event="voice.received",
+        webhook_slug="glennbot-automations-voice-call-ai-agent",
+        available_voices=["Kore", "Puck", "Charon", "Fenrir", "Zephyr"],
+    )
+
+@router.post("/api/v1/voice/turn")
+async def v1_voice_turn(request: Request):
+    _verify_internal_api_key(request)
+    payload = await request.json()
+    # Runs Portfolio_SYS02_Auto_Reply_Voice_Call_Workflow.json (11 nodes):
+    # Webhook -> Gemini STT -> Read Conversations.xlsx (Sheet2) -> pgvector HNSW RAG (Script.xlsx)
+    # -> Build Spoken Prompt -> Save Caller Turn -> Spoken Gemini Reply -> Gemini Neural TTS WAV
+    # -> Format & Detect Booking Intent -> Save AI Turn -> Respond to Webhook
+    result = await dispatch_voice_received_workflow(payload)
+    if result.get("error") == "workflow_inactive":
+        return JSONResponse(status_code=503, content=result)
+    return result
+
+@router.post("/api/v1/voice/transcribe")
+async def v1_voice_transcribe(request: Request):
+    _verify_internal_api_key(request)
+    data = await request.json()
+    return await transcribe_audio_with_gemini(
+        audio_base64=data["audio_base64"],
+        audio_mime_type=data.get("audio_mime_type", "audio/webm"),
+    )
+
+@router.post("/api/v1/voice/synthesize")
+async def v1_voice_synthesize(request: Request):
+    _verify_internal_api_key(request)
+    data = await request.json()
+    return await synthesize_neural_tts_wav(
+        text=data["text"],
+        voice_name=data.get("voice_name", "Kore"),
+    )
+
+# ── 2. 🧠 PGVECTOR HNSW HYBRID RAG + GEMINI AI (routers/ai_routes.py) ──
 @router.post("/api/v1/ai/ask")
 async def v1_ask_glennbot_ai(request: Request):
     _verify_internal_api_key(request)
     data = await request.json()
-    # Grounds Gemini 3.5 Flash on Google Drive Script.xlsx (Sheet1) & Conversations.xlsx (Sheet1/Sheet3)
+    # Searches Script.xlsx via self-hosted PostgreSQL pgvector HNSW cosine + keyword Hybrid RAG
     return await run_in_threadpool(
         lambda: _execute_glennbot_ask_ai_core(
             user_topic=str(data.get("message") or data.get("prompt") or "").strip(),
-            mode_str=str(data.get("mode") or "chatbot_reply").strip(),  # comment_reply | dm_reply | email_reply
+            mode_str=str(data.get("mode") or "chatbot_reply").strip(),  # dm | email | comment | voice
             sender_name=str(data.get("sender_name") or "Client").strip(),
-            use_excel_kb=True,  # Reads Script.xlsx & appends history to Conversations.xlsx
-            use_search=bool(data.get("use_search", True)),
+            use_excel_kb=True,
         )
     )
 
-# ── 2. 💬 POST A COMMENT & ✉️ SEND A DM: Zernio Webhook Ingest (routers/webhooks_routes.py) ──
-@router.post("/webhooks")
-async def receive_zernio_webhooks(request: Request):
-    payload = await request.json()
-    event_type = str(payload.get("event") or payload.get("type") or "").lower()
-
-    # Button 1 (💬 Post a Comment): FB / IG / TikTok Showcase Post -> n8n -> /api/v1/ai/ask -> /api/v1/comments/reply
-    if "comment" in event_type:
-        _notify_n8n_new_comment(payload)
-        return {"status": "accepted", "pipeline": "comment_auto_responder", "event": "comment.received"}
-
-    # Button 2 (✉️ Send a DM): FB Messenger / IG DM / WhatsApp / Mock Chat -> n8n -> /api/v1/ai/ask -> /api/v1/messages/send
-    if "message" in event_type:
-        _notify_n8n_new_message(payload)
-        return {"status": "accepted", "pipeline": "omnichannel_dm_auto_responder", "event": "message.received"}
-
-    return {"status": "ignored"}
-
-# ── 3. 💬 COMMENT & ✉️ DM AUTO-REPLY DISPATCH (routers/automations_routes.py) ──
-@router.post("/api/v1/comments/reply")
-async def api_v1_reply_to_comment(request: Request):
-    _verify_internal_api_key(request)
-    data = await request.json()
-    reply_res = await _dispatch_zernio_comment_reply(
-        post_id=data["post_id"], comment_id=data["comment_id"], message=data["message"]
-    )
-    return {"status": "success", "dispatched_via": "zernio_comments_api", "result": reply_res}
-
+# ── 3. ✉️ DM, 💬 COMMENT & 📧 EMAIL DISPATCH (automations_routes.py & email_accounts_routes.py) ──
 @router.post("/api/v1/messages/send")
 async def api_v1_send_message(request: Request):
     _verify_internal_api_key(request)
     data = await request.json()
-    # Dispatches Gemini 3.5 Flash reply to Facebook Messenger, Instagram DM, WhatsApp, or Mock Chat
-    return await _dispatch_zernio_dm_reply(
+    return await _dispatch_meta_dm_reply(
         account_id=data["account_id"],
         conversation_id=data["conversation_id"],
         platform=data.get("platform", "facebook"),
         message=data["message"],
     )
 
-# ── 4. 📧 SEND AN EMAIL: Composio Gmail OAuth2 & Sent Folder Sync (routers/email_accounts_routes.py) ──
+@router.post("/api/v1/comments/reply")
+async def api_v1_reply_to_comment(request: Request):
+    _verify_internal_api_key(request)
+    data = await request.json()
+    return await _dispatch_comment_reply(
+        post_id=data["post_id"], comment_id=data["comment_id"], message=data["message"]
+    )
+
 @router.get("/api/email/messages")
 async def api_get_single_account_emails(
     account_id: str = Query("gmail_glennard_tasico_va"),
     folder: str = Query("sent"),
     limit: int = Query(30),
 ):
-    # Syncs Composio Gmail OAuth (glennard.tasico.va@gmail.com) AI-sent replies (Dear [Sender], ... Regards, Glennard)
-    messages = await _sync_composio_gmail_messages(
+    return await _sync_composio_gmail_messages(
         account_id=account_id,
         account_email="glennard.tasico.va@gmail.com",
         folder=folder,
         limit=limit,
-    )
-    return {
-        "status": "success",
-        "account_email": "glennard.tasico.va@gmail.com",
-        "folder": folder,
-        "messages": messages,
-    }`,
+    )`,
         channelPresets: {
-          "💬 Post a Comment (Facebook / Instagram / TikTok Showcase Posts)": {
-            sender: "@client_lead_ph (Facebook / Instagram / TikTok Post)",
+          "💬 Post a Comment (13-Node FB & IG Comment Workflow — comment.received)": {
+            sender: "@client_lead_ph (Facebook / Instagram Post Comment)",
             message:
               "Hi Glennard! Can you build custom webhooks, n8n workflows, and AI chatbots for my business?",
           },
-          "✉️ Send a DM (Facebook Messenger / Instagram DM / WhatsApp / Mock Chat)": {
-            sender: "@portfolio_client_dm (Messenger / IG DM / WhatsApp GlennBot Automations +63 995 260 1753)",
+          "✉️ Send a DM (13-Node FB & IG DM Workflow — message.received)": {
+            sender: "@portfolio_client_dm (FB Messenger / IG DM • Conversations.xlsx Sheet2)",
             message:
               "Hi Glennard! What Virtual Assistant & AI Automation services do you offer and what is your current availability?",
           },
-          "📧 Send an Email (Live AI Email Chatbot — glennard.tasico.va@gmail.com)": {
+          "📧 Send an Email (13-Node Composio Gmail Workflow — email.received)": {
             sender: "client@enterprise-ops.io -> glennard.tasico.va@gmail.com",
             message:
               "Hi Glennard! Tell me more about your GlennBot Automations dashboard and custom web app projects.",
+          },
+          "🎙️ Talk to AI Voice Agent (11-Node Live Voice Receptionist — voice.received)": {
+            sender: "Portfolio Visitor (Voice Session • Kore Neural TTS)",
+            message:
+              "Hi! I'd like to hear about Glennard's AI automation stack and book a discovery call.",
           },
         },
         widgetFields: [
           {
             name: "channel",
-            label: "Inbound Source Channel",
+            label: "Inbound Source Channel (4 Live Autonomous Channels)",
             type: "select",
             options: [
-              "💬 Post a Comment (Facebook / Instagram / TikTok Showcase Posts)",
-              "✉️ Send a DM (Facebook Messenger / Instagram DM / WhatsApp / Mock Chat)",
-              "📧 Send an Email (Live AI Email Chatbot — glennard.tasico.va@gmail.com)",
+              "💬 Post a Comment (13-Node FB & IG Comment Workflow — comment.received)",
+              "✉️ Send a DM (13-Node FB & IG DM Workflow — message.received)",
+              "📧 Send an Email (13-Node Composio Gmail Workflow — email.received)",
+              "🎙️ Talk to AI Voice Agent (11-Node Live Voice Receptionist — voice.received)",
             ],
           },
           {
             name: "sender",
-            label: "Sender Handle / Contact",
+            label: "Sender Handle / Caller Identity",
             type: "text",
-            value: "@client_lead_ph (Facebook / Instagram / TikTok Post)",
+            value: "@client_lead_ph (Facebook / Instagram Post Comment)",
           },
           {
             name: "message",
-            label: "Sample Message",
+            label: "Sample Message or Spoken Transcript",
             type: "textarea",
             value:
               "Hi Glennard! Can you build custom webhooks, n8n workflows, and AI chatbots for my business?",
@@ -5205,9 +5309,9 @@ async def capture_paypal_order_and_sync_sheet(payload: PayPalCaptureRequest):
             type="button"
             class="btn-sys01-popout btn-live-launcher btn-sys02-voice"
             data-workflow-slot="voice"
-            data-workflow-title="AI Voice Receptionist (GlennBot Automations)"
+            data-workflow-title="Auto Reply to Voice Calls (11-Node JSON Workflow)"
             onclick="event.stopPropagation(); openSys02VoiceAgentModal();"
-            title="Talk live with GlennBot's AI Voice Receptionist (Gemini Audio + Script.xlsx pgvector RAG)"
+            title="Talk live with GlennBot's AI Voice Receptionist (Gemini STT/TTS + Script.xlsx pgvector RAG)"
           >
             <span>🎙️ Talk to AI Voice Agent</span>
           </button>
@@ -5257,6 +5361,26 @@ async def capture_paypal_order_and_sync_sheet(payload: PayPalCaptureRequest):
           </button>
         </div>`;
 
+      const highlightsHtml =
+        Array.isArray(proj.caseStudyHighlights) && proj.caseStudyHighlights.length > 0
+          ? `
+        <div class="modal-highlights-section">
+          <h4 class="modal-section-heading">Key Engineering Highlights &amp; Outcomes</h4>
+          <div class="modal-highlights-grid">
+            ${proj.caseStudyHighlights
+              .map(
+                (item) => `
+              <div class="modal-highlight-card">
+                <span class="modal-highlight-kicker">${escapeHtml(item.kicker)}</span>
+                <h5 class="modal-highlight-title">${escapeHtml(item.title)}</h5>
+                <p class="modal-highlight-body">${escapeHtml(item.body)}</p>
+              </div>`
+              )
+              .join("")}
+          </div>
+        </div>`
+          : "";
+
       panelCaseStudy.innerHTML = `
         ${pipelineHtml}
         <div class="modal-case-grid">
@@ -5285,6 +5409,7 @@ async def capture_paypal_order_and_sync_sheet(payload: PayPalCaptureRequest):
               .join("")}
           </ol>
         </div>
+        ${highlightsHtml}
         <div class="modal-kpi-row">
           ${proj.metrics
             .map(
@@ -5304,8 +5429,78 @@ async def capture_paypal_order_and_sync_sheet(payload: PayPalCaptureRequest):
         switchBtn.addEventListener("click", () => setActiveTab("live-widget"));
       }
 
-      // 2. Render Source Code Tab
+      // 2. Render Source Code, Portable Workflows & Technical Specifications Tab
+      const workflowsHtml =
+        Array.isArray(proj.workflows) && proj.workflows.length > 0
+          ? `
+        <div class="modal-workflows-section">
+          <h4 class="modal-section-heading">Portable Pure-JSON Workflows (Automations Modal &amp; External n8n)</h4>
+          <p class="modal-section-subnote">All 4 live workflows execute natively inside GlennBot Automations Modal or import directly into external n8n with zero code changes and automatic failover.</p>
+          <div class="modal-workflows-grid">
+            ${proj.workflows
+              .map(
+                (wf) => `
+              <div class="modal-workflow-card${wf.isVoice ? " is-voice" : ""}">
+                <div>
+                  <div class="modal-workflow-top">
+                    <h5 class="modal-workflow-title">${escapeHtml(wf.title)}</h5>
+                    <span class="modal-workflow-nodes">${escapeHtml(wf.nodes)}</span>
+                  </div>
+                  <div class="modal-workflow-meta">${escapeHtml(wf.meta)}</div>
+                  <p class="modal-workflow-desc">${escapeHtml(wf.description)}</p>
+                </div>
+                <div class="modal-workflow-footer">
+                  <span class="modal-workflow-file" title="${escapeHtml(wf.jsonFile)}">${escapeHtml(wf.jsonFile)}</span>
+                  <a
+                    href="${escapeHtml(wf.viewerUrl)}"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    class="modal-workflow-viewer-link"
+                  >View Workflow ↗</a>
+                </div>
+              </div>`
+              )
+              .join("")}
+          </div>
+        </div>`
+          : "";
+
+      const apiSpecsHtml =
+        Array.isArray(proj.apiSpecs) && proj.apiSpecs.length > 0
+          ? `
+        <div class="modal-specs-section">
+          <h4 class="modal-section-heading">API Endpoints &amp; Technical Specifications</h4>
+          <div class="modal-specs-table-wrap">
+            <table class="modal-specs-table">
+              <thead>
+                <tr>
+                  <th>Method</th>
+                  <th>Endpoint</th>
+                  <th>Layer</th>
+                  <th>Production Behavior</th>
+                </tr>
+              </thead>
+              <tbody>
+                ${proj.apiSpecs
+                  .map(
+                    (spec) => `
+                  <tr>
+                    <td><span class="modal-spec-method${spec.method === "GET" ? " is-get" : ""}">${escapeHtml(spec.method)}</span></td>
+                    <td><code>${escapeHtml(spec.path)}</code></td>
+                    <td>${escapeHtml(spec.scope)}</td>
+                    <td>${escapeHtml(spec.desc)}</td>
+                  </tr>`
+                  )
+                  .join("")}
+              </tbody>
+            </table>
+          </div>
+        </div>`
+          : "";
+
       panelSourceCode.innerHTML = `
+        ${workflowsHtml}
+        ${apiSpecsHtml}
         <div class="code-viewer-frame">
           <div class="code-viewer-topbar">
             <span class="code-file-path">${escapeHtml(proj.sourceFile)}</span>
@@ -5916,7 +6111,7 @@ async def capture_paypal_order_and_sync_sheet(payload: PayPalCaptureRequest):
     post: "Auto Reply to Post (GlennBot Automations)",
     dm: "Auto Reply to DM (GlennBot Automations)",
     email: "Auto Reply to Email (GlennBot Automations)",
-    voice: "AI Voice Receptionist (GlennBot Automations)",
+    voice: "Auto Reply to Voice Calls (11-Node JSON Workflow)",
     sys03: "Portfolio SYS-03 — Custom Message & Batch Email Automation (Compose.xlsx)",
     sys04: "Portfolio SYS-04 — PayPal Paid Customer Logger (Paid Customer.xlsx)",
   };
@@ -6068,9 +6263,7 @@ async def capture_paypal_order_and_sync_sheet(payload: PayPalCaptureRequest):
     const cleanSlot = String(slot || "").trim();
     if (!cleanSlot || !ALLOWED_WORKFLOW_SLOTS[cleanSlot]) return;
     const viewerUrl =
-      cleanSlot === "voice"
-        ? "https://glennbot.2.29.196.54.sslip.io/api/v1/automations/workflow-viewer?slot=voice"
-        : "https://glennbot.2.29.196.54.sslip.io/api/automations/workflow-viewer?slot=" + cleanSlot;
+      "https://glennbot.2.29.196.54.sslip.io/api/automations/workflow-viewer?slot=" + cleanSlot;
     window.open(
       viewerUrl,
       "GlennBotReadOnlyWorkflowCanvas",

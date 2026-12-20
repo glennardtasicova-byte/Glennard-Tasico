@@ -858,91 +858,69 @@ test("SYS-02 Email Hub Dashboard Portfolio Demo Mode locks account to glennard.t
   );
 });
 
-test("SYS-02 Unified Omnichannel Inbox architecture spec, 3 live channel presets, and dispatched_via routing", () => {
+test("SYS-02 Omnichannel AI Auto-Responder & Live AI Voice Receptionist architecture spec, 4 live channel presets, and dispatched_via routing", () => {
+  assert.equal(
+    SYS02_PROJECT_SPEC.title,
+    "Omnichannel AI Auto-Responder & Live AI Voice Receptionist"
+  );
   assert.equal(
     SYS02_PROJECT_SPEC.endpoint,
-    "POST /webhooks • POST /api/v1/ai/ask • /api/v1/comments/reply • /api/v1/messages/send • /api/email/messages"
+    "POST /api/v1/voice/turn • POST /api/v1/ai/ask • /api/v1/messages/send • /api/v1/comments/reply • /api/email/messages"
   );
   assert.deepEqual(SYS02_PROJECT_SPEC.stackPills, [
     "FastAPI",
-    "Gemini 3.5 Flash",
-    "n8n Webhooks",
-    "Zernio API",
-    "Composio Gmail OAuth",
-    "Google Drive Excel Sync",
+    "PostgreSQL + pgvector",
+    "Gemini AI (STT/TTS)",
+    "n8n / Automations Modal",
+    "Composio Gmail",
+    "Meta Graph API",
+    "GDrive Excel Sync",
   ]);
   assert.ok(!SYS02_PROJECT_SPEC.stackPills.some((p) => p.toLowerCase().includes("textbee")));
   assert.equal(
     SYS02_PROJECT_SPEC.sourceFile,
-    "routers/ai_routes.py • routers/webhooks_routes.py • routers/internal_api_routes.py • routers/automations_routes.py • routers/email_accounts_routes.py"
+    "routers/voice_routes.py • routers/ai_routes.py • routers/webhooks_routes.py • routers/automations_routes.py • routers/email_accounts_routes.py"
   );
-  assert.equal(
-    SYS02_PROJECT_SPEC.pipelineNodes[0].label,
-    "INBOUND CHANNELS"
-  );
-  assert.equal(
-    SYS02_PROJECT_SPEC.pipelineNodes[0].title,
-    "💬 Comments (FB • IG • TikTok) • ✉️ DMs (Messenger • IG • WhatsApp) • 📧 Gmail"
-  );
-  assert.equal(
-    SYS02_PROJECT_SPEC.pipelineNodes[1].label,
-    "AI & KNOWLEDGE BASE"
-  );
-  assert.equal(
-    SYS02_PROJECT_SPEC.pipelineNodes[1].title,
-    "Gemini 3.5 Flash (/api/v1/ai/ask) + Google Drive Script.xlsx & Conversations.xlsx + n8n"
-  );
-  assert.equal(
-    SYS02_PROJECT_SPEC.pipelineNodes[2].label,
-    "AUTO-RESPONDER"
-  );
-  assert.equal(
-    SYS02_PROJECT_SPEC.pipelineNodes[2].title,
-    "Live Comment Reply + Messenger/IG/WhatsApp DM Reply + Gmail Sent Folder Sync"
-  );
+  assert.equal(SYS02_PROJECT_SPEC.pipelineNodes[0].label, "4 INBOUND CHANNELS");
+  assert.ok(SYS02_PROJECT_SPEC.pipelineNodes[0].title.includes("Live AI Voice Calls"));
+  assert.equal(SYS02_PROJECT_SPEC.pipelineNodes[1].label, "PGVECTOR RAG & GEMINI AI");
+  assert.ok(SYS02_PROJECT_SPEC.pipelineNodes[1].title.includes("pgvector HNSW Hybrid RAG"));
+  assert.equal(SYS02_PROJECT_SPEC.pipelineNodes[2].label, "DUAL ORCHESTRATOR");
+  assert.ok(SYS02_PROJECT_SPEC.pipelineNodes[2].title.includes("GlennBot Automations Modal"));
   assert.deepEqual(SYS02_PROJECT_SPEC.metrics, [
-    { value: "24/7 Live", label: "Zero Missed Inquiries" },
-    { value: "3 Live Channels", label: "Comments • DMs • Gmail" },
-    { value: "100% Automated", label: "Zernio • Composio • GDrive Excel" },
+    { value: "24/7 Live", label: "Automations Modal + n8n" },
+    { value: "4 Live Channels", label: "DM • Email • Comments • Voice" },
+    { value: "100% Pure JSON", label: "pgvector RAG • Gemini STT/TTS" },
   ]);
-  assert.deepEqual(SYS02_PROJECT_SPEC.channelOptions, [
-    "💬 Post a Comment (Facebook / Instagram / TikTok Showcase Posts)",
-    "✉️ Send a DM (Facebook Messenger / Instagram DM / WhatsApp / Mock Chat)",
-    "📧 Send an Email (Live AI Email Chatbot — glennard.tasico.va@gmail.com)",
-  ]);
+  assert.equal(SYS02_PROJECT_SPEC.channelOptions.length, 4);
+  assert.equal(SYS02_PROJECT_SPEC.workflows.length, 4);
+  assert.equal(SYS02_PROJECT_SPEC.footerButtons.length, 4);
 
   const commentPreset = resolveSys02ChannelPreset(
-    "💬 Post a Comment (Facebook / Instagram / TikTok Showcase Posts)"
+    "💬 Post a Comment (13-Node FB & IG Comment Workflow — comment.received)"
   );
-  assert.equal(commentPreset.sender, "@client_lead_ph (Facebook / Instagram / TikTok Post)");
-  assert.equal(
-    commentPreset.message,
-    "Hi Glennard! Can you build custom webhooks, n8n workflows, and AI chatbots for my business?"
-  );
+  assert.equal(commentPreset.sender, "@client_lead_ph (Facebook / Instagram Post Comment)");
   assert.ok(commentPreset.dispatched_via.includes("/api/v1/comments/reply"));
 
   const dmPreset = resolveSys02ChannelPreset(
-    "✉️ Send a DM (Facebook Messenger / Instagram DM / WhatsApp / Mock Chat)"
+    "✉️ Send a DM (13-Node FB & IG DM Workflow — message.received)"
   );
-  assert.equal(
-    dmPreset.sender,
-    "@portfolio_client_dm (Messenger / IG DM / WhatsApp GlennBot Automations +63 995 260 1753)"
-  );
-  assert.equal(
-    dmPreset.message,
-    "Hi Glennard! What Virtual Assistant & AI Automation services do you offer and what is your current availability?"
-  );
+  assert.equal(dmPreset.event, "message.received");
   assert.ok(dmPreset.dispatched_via.includes("/api/v1/messages/send"));
 
   const emailPreset = resolveSys02ChannelPreset(
-    "📧 Send an Email (Live AI Email Chatbot — glennard.tasico.va@gmail.com)"
+    "📧 Send an Email (13-Node Composio Gmail Workflow — email.received)"
   );
   assert.equal(emailPreset.sender, "client@enterprise-ops.io -> glennard.tasico.va@gmail.com");
-  assert.equal(
-    emailPreset.message,
-    "Hi Glennard! Tell me more about your GlennBot Automations dashboard and custom web app projects."
-  );
   assert.ok(emailPreset.dispatched_via.includes("GMAIL_SEND_EMAIL"));
+
+  const voicePreset = resolveSys02ChannelPreset(
+    "🎙️ Talk to AI Voice Agent (11-Node Live Voice Receptionist — voice.received)"
+  );
+  assert.equal(voicePreset.channelKey, "voice_call");
+  assert.equal(voicePreset.event, "voice.received");
+  assert.ok(voicePreset.n8n_workflow.includes("Portfolio_SYS02_Auto_Reply_Voice_Call_Workflow.json"));
+  assert.ok(voicePreset.dispatched_via.includes("/api/v1/voice/turn"));
 });
 
 test("SYS-01, SYS-02, SYS-03, and SYS-04 showcase webcards include full-width .webcard-banner .webp hero banners without cropping (dark and light mode)", async () => {
@@ -971,7 +949,7 @@ test("SYS-01, SYS-02, SYS-03, and SYS-04 showcase webcards include full-width .w
   assert.ok(indexHtml.includes('alt="SYS-01 Social &amp; AI Publishing Architecture Banner"'));
   assert.ok(indexHtml.includes('src="/static/images/sys-02-banner.webp'));
   assert.ok(indexHtml.includes('src="/static/images/sys-02-banner-light.webp'));
-  assert.ok(indexHtml.includes('alt="SYS-02 Omnichannel &amp; AI Triage Architecture Banner"'));
+  assert.ok(indexHtml.includes('alt="SYS-02 Omnichannel AI Auto-Responder &amp; Live AI Voice Receptionist Banner"'));
   assert.ok(indexHtml.includes('src="/static/images/sys-03-banner.webp'));
   assert.ok(indexHtml.includes('src="/static/images/sys-03-banner-light.webp'));
   assert.ok(indexHtml.includes('alt="SYS-03 CRM &amp; Batch Emailing Architecture Banner"'));
@@ -981,7 +959,7 @@ test("SYS-01, SYS-02, SYS-03, and SYS-04 showcase webcards include full-width .w
   assert.ok(indexHtml.includes('data-banner-slot="sys-03"'));
   assert.ok(indexHtml.includes('data-banner-slot="sys-04"'));
   assert.ok(indexHtml.includes('<span class="project-impact-pill">85% Faster Publishing</span>'));
-  assert.ok(indexHtml.includes('<span class="project-impact-pill">24/7 Instant Auto-Reply</span>'));
+  assert.ok(indexHtml.includes('<span class="project-impact-pill">4 Live AI Channels</span>'));
   assert.ok(indexHtml.includes('<span class="project-impact-pill">1-Click Batch Outreach</span>'));
   assert.ok(indexHtml.includes('<span class="project-impact-pill">Instant Receipt + Sheet Sync</span>'));
   assert.ok(indexHtml.includes('<span class="project-category-tag">Payments &amp; Fulfillment</span>'));
@@ -1688,8 +1666,8 @@ test("01. Core Tech Stack updates, client-focused top navbar, and subtle footer 
   const mainJs = fs.readFileSync("static/js/main.js", "utf8");
 
   // 1. Cache-busting versions incremented
-  assert.ok(indexHtml.includes('/static/css/style.css?v=85'));
-  assert.ok(indexHtml.includes('/static/js/main.js?v=99'));
+  assert.ok(indexHtml.includes('/static/css/style.css?v=86'));
+  assert.ok(indexHtml.includes('/static/js/main.js?v=100'));
 
   // 2. Top header/navbar has NO Health Check link and retains client-focused navigation
   const headerStart = indexHtml.indexOf('<header class="site-header">');
@@ -2211,7 +2189,7 @@ test("SYS-03 pure JSON-driven email.batch architecture removes hardcoded spreads
   assert.ok(batchFnBody.includes('queuedContacts[i].batch_status = "Waiting"'));
 
   // 4. Cache-buster bumped
-  assert.ok(indexHtml.includes('/static/js/main.js?v=99'));
+  assert.ok(indexHtml.includes('/static/js/main.js?v=100'));
 });
 
 test("SYS-02 WhatsApp DM migrated completely to live connected GlennBot Automations (+63 995 260 1753 / wa.me/639952601753 / account_id 6b2217a2f209312492278d5b)", async () => {
@@ -2339,7 +2317,7 @@ test("SYS-02 AI Voice Receptionist: pure helpers, server-side proxy routes, HTML
   assert.deepEqual([...VOICE_AGENT_AVAILABLE_VOICES], ["Kore", "Puck", "Charon", "Fenrir", "Zephyr"]);
   assert.equal(
     VOICE_WORKFLOW_VIEWER_URL,
-    "https://glennbot.2.29.196.54.sslip.io/api/v1/automations/workflow-viewer?slot=voice"
+    "https://glennbot.2.29.196.54.sslip.io/api/automations/workflow-viewer?slot=voice"
   );
   assert.equal(VOICE_MAX_HISTORY_TURNS, 6);
 
@@ -2444,7 +2422,7 @@ test("SYS-02 AI Voice Receptionist: pure helpers, server-side proxy routes, HTML
   assert.ok(indexHtml.includes("🎙️ Talk to AI Voice Agent"));
   assert.ok(indexHtml.includes('id="gb-sys02-voice-modal"'));
   assert.ok(
-    indexHtml.includes("https://glennbot.2.29.196.54.sslip.io/api/v1/automations/workflow-viewer?slot=voice")
+    indexHtml.includes("https://glennbot.2.29.196.54.sslip.io/api/automations/workflow-viewer?slot=voice")
   );
   assert.ok(indexHtml.includes('id="gb-voice-orchestrator-badge"'));
   assert.ok(indexHtml.includes('id="gb-voice-caller-name"'));
@@ -2462,4 +2440,61 @@ test("SYS-02 AI Voice Receptionist: pure helpers, server-side proxy routes, HTML
   assert.ok(mainJs.includes('openGlennBotLivePopup("calendar")'));
   assert.ok(mainJs.includes("window.speechSynthesis"));
 });
+
+test("SYS-02 4-channel showcase content: Webcard, Dark/Light banners, Case Study, 4 Portable Workflows, and API Specifications", async () => {
+  const fs = await import("node:fs");
+  const indexHtml = fs.readFileSync("templates/index.html", "utf8");
+  const mainJs = fs.readFileSync("static/js/main.js", "utf8");
+  const styleCss = fs.readFileSync("static/css/style.css", "utf8");
+  const mainPy = fs.readFileSync("main.py", "utf8");
+
+  // 1. Webcard title & 4-channel copy
+  assert.ok(indexHtml.includes("Omnichannel AI Auto-Responder &amp; Live AI Voice Receptionist"));
+  assert.ok(indexHtml.includes("4 Live AI Channels"));
+  assert.ok(indexHtml.includes("sys-02-banner.webp?v=86"));
+  assert.ok(indexHtml.includes("sys-02-banner-light.webp?v=86"));
+
+  // 2. All 4 read-only live workflow viewer links & exact JSON workflow filenames
+  for (const slot of ["dm", "email", "post", "voice"]) {
+    assert.ok(
+      mainJs.includes(`https://glennbot.2.29.196.54.sslip.io/api/automations/workflow-viewer?slot=${slot}`),
+      `Missing workflow viewer link for slot=${slot}`
+    );
+  }
+  assert.ok(mainJs.includes("Portfolio_SYS02_Auto_Reply_DM_Workflow.json"));
+  assert.ok(mainJs.includes("Portfolio_SYS02_Auto_Reply_Email_Workflow.json"));
+  assert.ok(mainJs.includes("Portfolio_SYS02_Auto_Reply_Post_Workflow.json"));
+  assert.ok(mainJs.includes("Portfolio_SYS02_Auto_Reply_Voice_Call_Workflow.json"));
+  assert.ok(mainJs.includes("glennbot-automations-voice-call-ai-agent"));
+  assert.ok(mainJs.includes("503 workflow_inactive"));
+
+  // 3. API Endpoints & Technical Specifications table includes all voice & proxy endpoints
+  for (const endpoint of [
+    "/api/v1/voice/status",
+    "/api/v1/voice/turn",
+    "/api/v1/voice/transcribe",
+    "/api/v1/voice/synthesize",
+    "/api/demo/voice-status",
+    "/api/demo/voice-turn",
+  ]) {
+    assert.ok(mainJs.includes(endpoint), `Missing API spec endpoint ${endpoint}`);
+  }
+
+  // 4. Case Study Highlights, Workflows grid, and Specs table rendered with Dark & Light theme CSS
+  assert.ok(mainJs.includes("modal-highlights-section"));
+  assert.ok(mainJs.includes("modal-workflows-section"));
+  assert.ok(mainJs.includes("modal-specs-table"));
+  assert.ok(styleCss.includes('[data-theme="light"] .modal-workflow-card'));
+  assert.ok(styleCss.includes('[data-theme="light"] .modal-specs-table'));
+
+  // 5. No stale /api/v1/automations/workflow-viewer or 3 Live Channels in SYS-02
+  assert.ok(!indexHtml.includes("/api/v1/automations/workflow-viewer"));
+  assert.ok(!mainJs.includes("/api/v1/automations/workflow-viewer"));
+  assert.ok(!mainJs.includes("3 Live Channels"));
+
+  // 6. Backend /api/demo/inbox-triage supports the 4th voice_call channel
+  assert.ok(mainPy.includes('channel_key = "voice_call"'));
+  assert.ok(mainPy.includes("Portfolio_SYS02_Auto_Reply_Voice_Call_Workflow.json"));
+});
+
 
