@@ -1055,7 +1055,9 @@ def _sanitize_voice_history(raw_history) -> list[dict]:
 async def demo_voice_status():
     """
     Server-side proxy for SYS-02 AI Voice Receptionist orchestrator status.
-    Forwards to GlennBot GET /api/v1/voice/status using server-side GLENNBOT_INTERNAL_API_KEY.
+    Forwards to GlennBot GET /api/v1/voice/status using server-side GLENNBOT_INTERNAL_API_KEY
+    and passes through speech_lang, detected_language, tts_provider, tts_quota_exhausted,
+    tts_fallback_reason, and tts_status_message untouched.
     """
     try:
         upstream_data = await call_glennbot_api("GET", "/voice/status", timeout=20.0)
@@ -1088,6 +1090,7 @@ async def demo_voice_status():
             return JSONResponse(
                 status_code=200,
                 content={
+                    **upstream_json,
                     "active_orchestrator": "none",
                     "available_voices": list(_VOICE_ALLOWED_VOICES),
                     "workflow_inactive": True,

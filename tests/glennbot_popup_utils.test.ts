@@ -98,6 +98,9 @@ import {
   buildVoiceTurnPayload,
   buildSafeAudioDataUrl,
   parseVoiceTurnResponse,
+  selectBestSpeechSynthesisVoice,
+  formatVoiceDetectedLanguageBadge,
+  resolveVoiceEngineStatus,
 } from "../static/js/glennbot_popup_utils.mjs";
 
 const TEST_BASE_URL = getGlennBotBaseUrl();
@@ -1671,8 +1674,8 @@ test("01. Core Tech Stack updates, client-focused top navbar, and subtle footer 
   const mainJs = fs.readFileSync("static/js/main.js", "utf8");
 
   // 1. Cache-busting versions incremented
-  assert.ok(indexHtml.includes('/static/css/style.css?v=86'));
-  assert.ok(indexHtml.includes('/static/js/main.js?v=101'));
+  assert.ok(indexHtml.includes('/static/css/style.css?v=87'));
+  assert.ok(indexHtml.includes('/static/js/main.js?v=102'));
 
   // 2. Top header/navbar has NO Health Check link and retains client-focused navigation
   const headerStart = indexHtml.indexOf('<header class="site-header">');
@@ -2194,7 +2197,7 @@ test("SYS-03 pure JSON-driven email.batch architecture removes hardcoded spreads
   assert.ok(batchFnBody.includes('queuedContacts[i].batch_status = "Waiting"'));
 
   // 4. Cache-buster bumped
-  assert.ok(indexHtml.includes('/static/js/main.js?v=101'));
+  assert.ok(indexHtml.includes('/static/js/main.js?v=102'));
 });
 
 test("SYS-02 WhatsApp DM migrated completely to live connected GlennBot Automations (+63 995 260 1753 / wa.me/639952601753 / account_id 6b2217a2f209312492278d5b)", async () => {
@@ -2573,6 +2576,153 @@ test("SYS-02 hover bubble menu uses continuous zero-gap hover bridge, active z-5
   assert.ok(mainJs.includes("setActiveWorkflowTriggerHighlight"));
   assert.ok(mainJs.includes("WORKFLOW_BUBBLE_TRIGGER_OVERLAP_PX"));
   assert.ok(mainJs.includes("WORKFLOW_BUBBLE_HIDE_DELAY_MS = 180"));
+});
+
+test("SYS-02 AI Voice Modal auto-language SpeechSynthesis fallback, Detected Language badge, Free-Tier TTS quota warning, and proxy pass-through", async () => {
+  // 1. Best browser voice matching for fil-PH (prioritizes fil/tl lang or Filipino/Tagalog name)
+  const voicesWithFil = [
+    { name: "Google US English", lang: "en-US" },
+    { name: "Microsoft Angelo Online (Natural) - Filipino (Philippines)", lang: "fil-PH" },
+    { name: "Google español", lang: "es-ES" },
+  ];
+  assert.equal(
+    selectBestSpeechSynthesisVoice(voicesWithFil, "fil-PH")?.lang,
+    "fil-PH"
+  );
+
+  const voicesWithTl = [
+    { name: "Google US English", lang: "en-US" },
+    { name: "Tagalog Voice", lang: "tl-PH" },
+  ];
+  assert.equal(
+    selectBestSpeechSynthesisVoice(voicesWithTl, "fil-PH")?.lang,
+    "tl-PH"
+  );
+
+  const voicesWithFilNameOnly = [
+    { name: "Google US English", lang: "en-US" },
+    { name: "Filipino Natural Voice", lang: "en-PH" },
+  ];
+  assert.equal(
+    selectBestSpeechSynthesisVoice(voicesWithFilNameOnly, "fil-PH")?.name,
+    "Filipino Natural Voice"
+  );
+
+  // Clean null fallback when OS has no Filipino voice installed
+  assert.equal(
+    selectBestSpeechSynthesisVoice([{ name: "Google US English", lang: "en-US" }], "fil-PH"),
+    null
+  );
+
+  // Standard BCP-47 locale match
+  assert.equal(
+    selectBestSpeechSynthesisVoice(voicesWithFil, "en-US")?.lang,
+    "en-US"
+  );
+
+  // 2. Detected Language badge formatting
+  assert.equal(
+    formatVoiceDetectedLanguageBadge("Tagalog / Taglish", "fil-PH"),
+    "Tagalog / Taglish (fil-PH)"
+  );
+  assert.equal(
+    formatVoiceDetectedLanguageBadge("", "fil-PH"),
+    "Tagalog / Taglish (fil-PH)"
+  );
+  assert.equal(
+    formatVoiceDetectedLanguageBadge("English", "en-US"),
+    "English (en-US)"
+  );
+  assert.equal(formatVoiceDetectedLanguageBadge("", ""), "Auto-Detect Language");
+
+  // 3. Engine status & quota warning resolver: Gemini Neural Audio vs Free-Tier Quota Exhausted
+  const geminiPlayed = resolveVoiceEngineStatus({
+    audio_base64: "UklGRiQAAABXQVZF",
+    speech_lang: "en-US",
+    detected_language: "English",
+    tts_provider: "gemini",
+    tts_quota_exhausted: false,
+  });
+  assert.equal(geminiPlayed.engineBadgeTone, "emerald");
+  assert.equal(geminiPlayed.engineBadgeLabel, "✨ Gemini Neural Voice");
+  assert.equal(geminiPlayed.showQuotaBanner, false);
+  assert.equal(geminiPlayed.languageBadgeLabel, "English (en-US)");
+
+  const quotaExhaustedTurn = resolveVoiceEngineStatus({
+    audio_base64: null,
+    speech_lang: "fil-PH",
+    detected_language: "Tagalog / Taglish",
+    tts_provider: "browser_fallback",
+    tts_quota_exhausted: true,
+    tts_fallback_reason: "quota_exhausted",
+    tts_status_message:
+      "⚠️ Gemini Free-Tier TTS Quota Reached — Switched to Browser Voice (fil-PH)",
+  });
+  assert.equal(quotaExhaustedTurn.engineBadgeTone, "amber");
+  assert.equal(quotaExhaustedTurn.showQuotaBanner, true);
+  assert.equal(
+    quotaExhaustedTurn.quotaBannerText,
+    "⚠️ Gemini Free-Tier TTS Quota Reached — Switched to Browser Voice (fil-PH)"
+  );
+  assert.equal(quotaExhaustedTurn.languageBadgeLabel, "Tagalog / Taglish (fil-PH)");
+
+  // Initial /api/demo/voice-status with quota exhausted immediately surfaces amber banner
+  const initialQuotaStatus = resolveVoiceEngineStatus(
+    {
+      active_orchestrator: "automations_modal",
+      tts_quota_exhausted: true,
+      tts_status_message:
+        "⚠️ Gemini Free-Tier TTS Quota Reached — Switched to Browser Voice (en-US)",
+    },
+    { isInitialStatus: true }
+  );
+  assert.equal(initialQuotaStatus.engineBadgeTone, "amber");
+  assert.equal(initialQuotaStatus.showQuotaBanner, true);
+
+  // parseVoiceTurnResponse preserves all 6 new auto-language & quota fields
+  const parsedTurn = parseVoiceTurnResponse(200, {
+    caller_transcript: "Magkano po yung automation?",
+    reply_text: "Depende po sa workflow scope!",
+    audio_base64: null,
+    speech_lang: "fil-PH",
+    detected_language: "Tagalog / Taglish",
+    tts_provider: "browser_fallback",
+    tts_quota_exhausted: true,
+    tts_fallback_reason: "quota_exhausted",
+    tts_status_message:
+      "⚠️ Gemini Free-Tier TTS Quota Reached — Switched to Browser Voice (fil-PH)",
+  });
+  assert.equal(parsedTurn.speechLang, "fil-PH");
+  assert.equal(parsedTurn.detectedLanguage, "Tagalog / Taglish");
+  assert.equal(parsedTurn.ttsProvider, "browser_fallback");
+  assert.equal(parsedTurn.ttsQuotaExhausted, true);
+  assert.equal(parsedTurn.ttsFallbackReason, "quota_exhausted");
+  assert.ok(parsedTurn.ttsStatusMessage.includes("Gemini Free-Tier TTS Quota Reached"));
+
+  // 4. Verify HTML, CSS, JS, and FastAPI proxy contracts
+  const fs = await import("node:fs");
+  const indexHtml = fs.readFileSync("templates/index.html", "utf8");
+  const styleCss = fs.readFileSync("static/css/style.css", "utf8");
+  const mainJs = fs.readFileSync("static/js/main.js", "utf8");
+  const mainPy = fs.readFileSync("main.py", "utf8");
+
+  assert.ok(indexHtml.includes('id="gb-voice-telemetry-row"'));
+  assert.ok(indexHtml.includes('id="gb-voice-lang-badge"'));
+  assert.ok(indexHtml.includes('id="gb-voice-engine-badge"'));
+  assert.ok(indexHtml.includes('id="gb-voice-quota-banner"'));
+  assert.ok(styleCss.includes(".gb-voice-telemetry-row"));
+  assert.ok(styleCss.includes(".gb-voice-quota-banner"));
+  assert.ok(styleCss.includes('[data-theme="light"] .gb-voice-quota-banner'));
+  assert.ok(styleCss.includes('[data-theme="light"] .gb-voice-meta-badge.is-emerald'));
+  assert.ok(styleCss.includes('[data-theme="light"] .gb-voice-meta-badge.is-amber'));
+  assert.ok(mainJs.includes("utter.lang = resolvedLang;"));
+  assert.ok(mainJs.includes("selectBestSpeechSynthesisVoiceLocal"));
+  assert.ok(mainJs.includes("updateVoiceTelemetryUi"));
+  assert.ok(mainJs.includes("tts_quota_exhausted"));
+  assert.ok(mainJs.includes("tts_status_message"));
+  // Proxy routes pass through upstream dict untouched
+  assert.ok(mainPy.includes("**upstream_data"));
+  assert.ok(mainPy.includes("return JSONResponse(status_code=200, content=upstream_data)"));
 });
 
 

@@ -2808,6 +2808,17 @@ export function parseVoiceTurnResponse(statusCode = 200, payload = {}) {
         .slice(0, 4)
     : [];
 
+  const speechLang = String(data.speech_lang || "en-US").trim() || "en-US";
+  const detectedLanguage = String(data.detected_language || "").trim();
+  const ttsProvider = String(
+    data.tts_provider || (audioDataUrl ? "gemini" : "browser_fallback")
+  )
+    .trim()
+    .toLowerCase();
+  const ttsQuotaExhausted = Boolean(data.tts_quota_exhausted);
+  const ttsFallbackReason = String(data.tts_fallback_reason || "").trim();
+  const ttsStatusMessage = String(data.tts_status_message || "").trim();
+
   return {
     ok: true,
     isWorkflowPaused: false,
@@ -2816,9 +2827,201 @@ export function parseVoiceTurnResponse(statusCode = 200, payload = {}) {
     replyText,
     audioDataUrl,
     ttsMode,
+    speechLang,
+    detectedLanguage,
+    ttsProvider,
+    ttsQuotaExhausted,
+    ttsFallbackReason,
+    ttsStatusMessage,
     wantsBooking: Boolean(data.wants_booking),
     ragSources,
     orchestrator: String(data.orchestrator || data.active_orchestrator || "").trim().toLowerCase(),
+  };
+}
+
+/**
+ * Select the best available browser SpeechSynthesisVoice matching a BCP-47 speech_lang tag.
+ * For Filipino/Tagalog (fil-PH / tl-PH), prioritizes voices with lang starting with "fil" or "tl"
+ * or voice names mentioning "Filipino" / "Tagalog", falling back cleanly to null if none installed.
+ */
+export function selectBestSpeechSynthesisVoice(voices = [], speechLang = "en-US") {
+  const list = Array.isArray(voices) ? voices.filter((v) => v && typeof v === "object") : [];
+  if (list.length === 0) return null;
+
+  const target = String(speechLang || "en-US").trim().toLowerCase() || "en-us";
+  const base = target.split("-")[0];
+
+  const isFilipinoTarget = base === "fil" || base === "tl";
+  if (isFilipinoTarget) {
+    const exactFil = list.find((v) => {
+      const l = String(v.lang || "").trim().toLowerCase();
+      return l === target || l === "fil-ph" || l === "tl-ph";
+    });
+    if (exactFil) return exactFil;
+
+    const prefixFil = list.find((v) => {
+      const l = String(v.lang || "").trim().toLowerCase();
+      return l.startsWith("fil") || l.startsWith("tl");
+    });
+    if (prefixFil) return prefixFil;
+
+    const nameFil = list.find((v) => {
+      const n = String(v.name || "").trim().toLowerCase();
+      return n.includes("filipino") || n.includes("tagalog");
+    });
+    if (nameFil) return nameFil;
+
+    return null;
+  }
+
+  const exactMatch = list.find((v) => String(v.lang || "").trim().toLowerCase() === target);
+  if (exactMatch) return exactMatch;
+
+  const baseMatch = list.find((v) => {
+    const l = String(v.lang || "").trim().toLowerCase();
+    return l === base || l.startsWith(`${base}-`);
+  });
+  if (baseMatch) return baseMatch;
+
+  return null;
+}
+
+/**
+ * Format a clean, compact Detected Language badge label for the Voice Modal.
+ */
+export function formatVoiceDetectedLanguageBadge(detectedLanguage = "", speechLang = "") {
+  const rawLang = String(detectedLanguage || "").trim();
+  const rawCode = String(speechLang || "").trim();
+  const lowerLang = rawLang.toLowerCase();
+  const lowerCode = rawCode.toLowerCase();
+
+  if (!rawLang && !rawCode) {
+    return "Auto-Detect Language";
+  }
+
+  if (
+    lowerCode.startsWith("fil") ||
+    lowerCode.startsWith("tl") ||
+    lowerLang.includes("tagalog") ||
+    lowerLang.includes("taglish") ||
+    lowerLang.includes("filipino")
+  ) {
+    const code = rawCode || "fil-PH";
+    const label =
+      rawLang && (lowerLang.includes("taglish") || lowerLang.includes("tagalog") || lowerLang.includes("filipino"))
+        ? rawLang
+        : "Tagalog / Taglish";
+    return label.includes(`(${code})`) ? label : `${label} (${code})`;
+  }
+
+  const KNOWN_LANG_LABELS = {
+    "en-us": "English",
+    "en-gb": "English (UK)",
+    "en-ph": "English (PH)",
+    en: "English",
+    "es-es": "Spanish",
+    "es-mx": "Spanish",
+    es: "Spanish",
+    "fr-fr": "French",
+    fr: "French",
+    "de-de": "German",
+    de: "German",
+    "ja-jp": "Japanese",
+    ja: "Japanese",
+    "ko-kr": "Korean",
+    ko: "Korean",
+    "zh-cn": "Chinese",
+    zh: "Chinese",
+    "pt-br": "Portuguese",
+    pt: "Portuguese",
+  };
+
+  if (rawLang && rawCode) {
+    return rawLang.includes(`(${rawCode})`) ? rawLang : `${rawLang} (${rawCode})`;
+  }
+  if (rawLang) {
+    return rawLang;
+  }
+  const baseCode = lowerCode.split("-")[0];
+  const mappedName = KNOWN_LANG_LABELS[lowerCode] || KNOWN_LANG_LABELS[baseCode] || "Detected";
+  return `${mappedName} (${rawCode})`;
+}
+
+/**
+ * Resolve Voice Engine badge tone/label and Free-Tier TTS Quota warning banner state
+ * from either /api/demo/voice-status or /api/demo/voice-turn responses.
+ */
+export function resolveVoiceEngineStatus(payload = {}, { isInitialStatus = false } = {}) {
+  const data = payload && typeof payload === "object" ? payload : {};
+  const speechLang = String(data.speech_lang || "").trim();
+  const effectiveSpeechLang = speechLang || "en-US";
+  const detectedLanguage = String(data.detected_language || "").trim();
+  const hasAudio = Boolean(data.audio_base64 && String(data.audio_base64).trim());
+  const ttsProvider = String(data.tts_provider || "").trim().toLowerCase();
+  const ttsQuotaExhausted = Boolean(data.tts_quota_exhausted);
+  const ttsFallbackReason = String(data.tts_fallback_reason || "").trim();
+  const ttsStatusMessage = String(data.tts_status_message || "").trim();
+
+  const languageBadgeLabel = formatVoiceDetectedLanguageBadge(detectedLanguage, speechLang);
+
+  if (ttsQuotaExhausted) {
+    return {
+      speechLang: effectiveSpeechLang,
+      detectedLanguage,
+      languageBadgeLabel,
+      ttsProvider: ttsProvider || "browser_fallback",
+      ttsQuotaExhausted: true,
+      ttsFallbackReason,
+      engineBadgeTone: "amber",
+      engineBadgeLabel: `⚠️ Browser Voice (${effectiveSpeechLang})`,
+      showQuotaBanner: true,
+      quotaBannerText:
+        ttsStatusMessage ||
+        `Gemini Free-Tier TTS Quota Reached — Switched to Browser Voice (${effectiveSpeechLang})`,
+    };
+  }
+
+  if (hasAudio || (!isInitialStatus && ttsProvider && ttsProvider !== "browser_fallback")) {
+    return {
+      speechLang: effectiveSpeechLang,
+      detectedLanguage,
+      languageBadgeLabel,
+      ttsProvider: ttsProvider || "gemini",
+      ttsQuotaExhausted: false,
+      ttsFallbackReason,
+      engineBadgeTone: "emerald",
+      engineBadgeLabel: "✨ Gemini Neural Voice",
+      showQuotaBanner: false,
+      quotaBannerText: "",
+    };
+  }
+
+  if (ttsProvider === "browser_fallback" || (!isInitialStatus && !hasAudio)) {
+    return {
+      speechLang: effectiveSpeechLang,
+      detectedLanguage,
+      languageBadgeLabel,
+      ttsProvider: "browser_fallback",
+      ttsQuotaExhausted: false,
+      ttsFallbackReason,
+      engineBadgeTone: "amber",
+      engineBadgeLabel: `🔊 Browser Voice (${effectiveSpeechLang})`,
+      showQuotaBanner: false,
+      quotaBannerText: ttsStatusMessage,
+    };
+  }
+
+  return {
+    speechLang: effectiveSpeechLang,
+    detectedLanguage,
+    languageBadgeLabel,
+    ttsProvider: ttsProvider || "gemini",
+    ttsQuotaExhausted: false,
+    ttsFallbackReason,
+    engineBadgeTone: "emerald",
+    engineBadgeLabel: "✨ Gemini Neural Voice",
+    showQuotaBanner: false,
+    quotaBannerText: "",
   };
 }
 

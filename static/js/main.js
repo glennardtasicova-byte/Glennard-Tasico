@@ -7546,6 +7546,11 @@ async def capture_paypal_order_and_sync_sheet(payload: PayPalCaptureRequest):
     const orchLabel = document.getElementById("gb-voice-orchestrator-label");
     const callerNameInput = document.getElementById("gb-voice-caller-name");
     const voiceSelect = document.getElementById("gb-voice-select");
+    const langLabel = document.getElementById("gb-voice-lang-label");
+    const engineBadge = document.getElementById("gb-voice-engine-badge");
+    const engineLabel = document.getElementById("gb-voice-engine-label");
+    const quotaBanner = document.getElementById("gb-voice-quota-banner");
+    const quotaText = document.getElementById("gb-voice-quota-text");
     const pausedNotice = document.getElementById("gb-voice-paused-notice");
     const pausedText = document.getElementById("gb-voice-paused-text");
     const errorBanner = document.getElementById("gb-voice-error-banner");
@@ -7580,7 +7585,184 @@ async def capture_paypal_order_and_sync_sheet(payload: PayPalCaptureRequest):
     let activeAudioEl = null;
     let lastAudioDataUrl = null;
     let lastReplyText = "";
+    let lastSpeechLang = "en-US";
     let lastTtsMode = "none"; // audio | browser_fallback | none
+    let cachedSpeechVoices = [];
+
+    function refreshSpeechVoicesCache() {
+      if (
+        typeof window.speechSynthesis !== "undefined" &&
+        window.speechSynthesis &&
+        typeof window.speechSynthesis.getVoices === "function"
+      ) {
+        try {
+          const list = window.speechSynthesis.getVoices();
+          if (Array.isArray(list) && list.length > 0) {
+            cachedSpeechVoices = list;
+          }
+        } catch (_e) {}
+      }
+      return cachedSpeechVoices;
+    }
+
+    refreshSpeechVoicesCache();
+    if (
+      typeof window.speechSynthesis !== "undefined" &&
+      window.speechSynthesis &&
+      typeof window.speechSynthesis.addEventListener === "function"
+    ) {
+      try {
+        window.speechSynthesis.addEventListener("voiceschanged", refreshSpeechVoicesCache);
+      } catch (_e) {}
+    }
+
+    function selectBestSpeechSynthesisVoiceLocal(speechLang) {
+      const voices = refreshSpeechVoicesCache();
+      if (!Array.isArray(voices) || voices.length === 0) return null;
+      const target = String(speechLang || "en-US").trim().toLowerCase() || "en-us";
+      const base = target.split("-")[0];
+
+      if (base === "fil" || base === "tl") {
+        const exactFil = voices.find((v) => {
+          const l = String(v.lang || "").trim().toLowerCase();
+          return l === target || l === "fil-ph" || l === "tl-ph";
+        });
+        if (exactFil) return exactFil;
+
+        const prefixFil = voices.find((v) => {
+          const l = String(v.lang || "").trim().toLowerCase();
+          return l.startsWith("fil") || l.startsWith("tl");
+        });
+        if (prefixFil) return prefixFil;
+
+        const nameFil = voices.find((v) => {
+          const n = String(v.name || "").trim().toLowerCase();
+          return n.includes("filipino") || n.includes("tagalog");
+        });
+        if (nameFil) return nameFil;
+
+        return null;
+      }
+
+      const exactMatch = voices.find((v) => String(v.lang || "").trim().toLowerCase() === target);
+      if (exactMatch) return exactMatch;
+
+      const baseMatch = voices.find((v) => {
+        const l = String(v.lang || "").trim().toLowerCase();
+        return l === base || l.startsWith(`${base}-`);
+      });
+      return baseMatch || null;
+    }
+
+    function formatDetectedLanguageBadgeLocal(detectedLanguage, speechLang) {
+      const rawLang = String(detectedLanguage || "").trim();
+      const rawCode = String(speechLang || "").trim();
+      const lowerLang = rawLang.toLowerCase();
+      const lowerCode = rawCode.toLowerCase();
+
+      if (!rawLang && !rawCode) {
+        return "Auto-Detect Language";
+      }
+
+      if (
+        lowerCode.startsWith("fil") ||
+        lowerCode.startsWith("tl") ||
+        lowerLang.includes("tagalog") ||
+        lowerLang.includes("taglish") ||
+        lowerLang.includes("filipino")
+      ) {
+        const code = rawCode || "fil-PH";
+        const label =
+          rawLang &&
+          (lowerLang.includes("taglish") ||
+            lowerLang.includes("tagalog") ||
+            lowerLang.includes("filipino"))
+            ? rawLang
+            : "Tagalog / Taglish";
+        return label.includes(`(${code})`) ? label : `${label} (${code})`;
+      }
+
+      const KNOWN_LANG_MAP = {
+        "en-us": "English",
+        "en-gb": "English (UK)",
+        "en-ph": "English (PH)",
+        en: "English",
+        "es-es": "Spanish",
+        "es-mx": "Spanish",
+        es: "Spanish",
+        "fr-fr": "French",
+        fr: "French",
+        "de-de": "German",
+        de: "German",
+        "ja-jp": "Japanese",
+        ja: "Japanese",
+        "ko-kr": "Korean",
+        ko: "Korean",
+        "zh-cn": "Chinese",
+        zh: "Chinese",
+        "pt-br": "Portuguese",
+        pt: "Portuguese",
+      };
+
+      if (rawLang && rawCode) {
+        return rawLang.includes(`(${rawCode})`) ? rawLang : `${rawLang} (${rawCode})`;
+      }
+      if (rawLang) return rawLang;
+
+      const baseCode = lowerCode.split("-")[0];
+      const mapped = KNOWN_LANG_MAP[lowerCode] || KNOWN_LANG_MAP[baseCode] || "Detected";
+      return `${mapped} (${rawCode})`;
+    }
+
+    function updateVoiceTelemetryUi(payload, isInitialStatus = false) {
+      const data = payload && typeof payload === "object" ? payload : {};
+      const speechLang = String(data.speech_lang || "").trim();
+      const effectiveSpeechLang = speechLang || lastSpeechLang || "en-US";
+      const detectedLanguage = String(data.detected_language || "").trim();
+      const hasAudio = Boolean(data.audio_base64 && String(data.audio_base64).trim());
+      const ttsProvider = String(data.tts_provider || "").trim().toLowerCase();
+      const ttsQuotaExhausted = Boolean(data.tts_quota_exhausted);
+      const ttsStatusMessage = String(data.tts_status_message || "").trim();
+
+      if (speechLang) {
+        lastSpeechLang = speechLang;
+      }
+
+      if (langLabel && (detectedLanguage || speechLang || !isInitialStatus)) {
+        langLabel.textContent = formatDetectedLanguageBadgeLocal(
+          detectedLanguage,
+          speechLang || (!isInitialStatus ? effectiveSpeechLang : "")
+        );
+      }
+
+      if (engineBadge && engineLabel) {
+        engineBadge.classList.remove("is-emerald", "is-amber");
+        if (ttsQuotaExhausted) {
+          engineBadge.classList.add("is-amber");
+          engineLabel.textContent = `⚠️ Browser Voice (${effectiveSpeechLang})`;
+        } else if (hasAudio || (!isInitialStatus && ttsProvider && ttsProvider !== "browser_fallback")) {
+          engineBadge.classList.add("is-emerald");
+          engineLabel.textContent = "✨ Gemini Neural Voice";
+        } else if (ttsProvider === "browser_fallback" || (!isInitialStatus && !hasAudio)) {
+          engineBadge.classList.add("is-amber");
+          engineLabel.textContent = `🔊 Browser Voice (${effectiveSpeechLang})`;
+        } else {
+          engineBadge.classList.add("is-emerald");
+          engineLabel.textContent = "✨ Gemini Neural Voice";
+        }
+      }
+
+      if (quotaBanner && quotaText) {
+        if (ttsQuotaExhausted) {
+          const fallbackMsg = `Gemini Free-Tier TTS Quota Reached — Switched to Browser Voice (${effectiveSpeechLang})`;
+          const cleanDisplayMsg = (ttsStatusMessage || fallbackMsg).replace(/^⚠️\s*/u, "").trim();
+          quotaText.textContent = cleanDisplayMsg || fallbackMsg;
+          quotaBanner.hidden = false;
+        } else {
+          quotaBanner.hidden = true;
+        }
+      }
+    }
 
     function setOrchestratorBadge(rawOrchestrator) {
       if (!orchBadge || !orchLabel) return;
@@ -7716,15 +7898,17 @@ async def capture_paypal_order_and_sync_sheet(payload: PayPalCaptureRequest):
       return `data:${safeMime};base64,${cleanB64}`;
     }
 
-    function playAssistantAudio(audioDataUrl, replyText) {
+    function playAssistantAudio(audioDataUrl, replyText, speechLang) {
       stopAudioPlayback();
       lastAudioDataUrl = audioDataUrl || null;
       lastReplyText = String(replyText || "").trim();
+      const resolvedLang = String(speechLang || lastSpeechLang || "en-US").trim() || "en-US";
+      lastSpeechLang = resolvedLang;
 
       if (audioDataUrl) {
         lastTtsMode = "audio";
         if (audioControls) audioControls.hidden = false;
-        if (audioModeTag) audioModeTag.textContent = "Gemini WAV Audio";
+        if (audioModeTag) audioModeTag.textContent = "✨ Gemini Neural Voice";
         try {
           const audio = new Audio(audioDataUrl);
           activeAudioEl = audio;
@@ -7754,10 +7938,17 @@ async def capture_paypal_order_and_sync_sheet(payload: PayPalCaptureRequest):
       if (lastReplyText && typeof window.speechSynthesis !== "undefined" && window.speechSynthesis) {
         lastTtsMode = "browser_fallback";
         if (audioControls) audioControls.hidden = false;
-        if (audioModeTag) audioModeTag.textContent = "Browser Speech Fallback";
+        if (audioModeTag) audioModeTag.textContent = `Browser Voice (${resolvedLang})`;
         try {
           const utter = new SpeechSynthesisUtterance(lastReplyText);
+          utter.lang = resolvedLang;
           utter.rate = 1.0;
+          const matchedVoice = selectBestSpeechSynthesisVoiceLocal(resolvedLang);
+          if (matchedVoice) {
+            try {
+              utter.voice = matchedVoice;
+            } catch (_voiceErr) {}
+          }
           utter.onstart = () => setVoiceState("speaking");
           utter.onend = () => {
             if (currentState === "speaking") setVoiceState("idle");
@@ -7919,6 +8110,8 @@ async def capture_paypal_order_and_sync_sheet(payload: PayPalCaptureRequest):
         } else {
           setPausedNotice(false);
         }
+
+        updateVoiceTelemetryUi(data, true);
       } catch (_err) {
         setOrchestratorBadge("none");
       }
@@ -8041,7 +8234,9 @@ async def capture_paypal_order_and_sync_sheet(payload: PayPalCaptureRequest):
         const safeAudioUrl = data.audio_base64
           ? buildSafeAudioDataUrlLocal(data.audio_base64, data.audio_mime_type || "audio/wav")
           : null;
-        playAssistantAudio(safeAudioUrl, aiReplyText);
+        const turnSpeechLang = String(data.speech_lang || "en-US").trim() || "en-US";
+        updateVoiceTelemetryUi(data, false);
+        playAssistantAudio(safeAudioUrl, aiReplyText, turnSpeechLang);
       } catch (_err) {
         setErrorBanner("Network error while contacting the AI Voice Receptionist. Please try again.");
         setVoiceState("idle");
@@ -8178,12 +8373,15 @@ async def capture_paypal_order_and_sync_sheet(payload: PayPalCaptureRequest):
       voiceHistory = [];
       lastAudioDataUrl = null;
       lastReplyText = "";
+      lastSpeechLang = "en-US";
       lastTtsMode = "none";
       if (audioControls) audioControls.hidden = true;
+      if (langLabel) langLabel.textContent = "Auto-Detect Language";
       setErrorBanner("");
       setPausedNotice(false);
       setVoiceState("idle");
       renderEmptyState();
+      fetchVoiceStatus();
     }
 
     function openSys02VoiceAgentModal() {
@@ -8211,9 +8409,9 @@ async def capture_paypal_order_and_sync_sheet(payload: PayPalCaptureRequest):
     if (replayBtn) {
       replayBtn.addEventListener("click", () => {
         if (lastTtsMode === "audio" && lastAudioDataUrl) {
-          playAssistantAudio(lastAudioDataUrl, lastReplyText);
+          playAssistantAudio(lastAudioDataUrl, lastReplyText, lastSpeechLang);
         } else if (lastReplyText) {
-          playAssistantAudio(null, lastReplyText);
+          playAssistantAudio(null, lastReplyText, lastSpeechLang);
         }
       });
     }

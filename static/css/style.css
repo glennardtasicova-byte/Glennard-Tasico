@@ -9273,6 +9273,7 @@ html.js-scroll-ready .web-card.scroll-reveal.is-visible:hover {
 
 .gb-voice-backdrop[hidden],
 .gb-voice-paused-notice[hidden],
+.gb-voice-quota-banner[hidden],
 .gb-voice-error-banner[hidden],
 .gb-voice-audio-controls[hidden] {
   display: none !important;
@@ -9528,6 +9529,72 @@ html.js-scroll-ready .web-card.scroll-reveal.is-visible:hover {
 .gb-voice-input:focus {
   border-color: #38bdf8;
   box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.16);
+}
+
+.gb-voice-telemetry-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.gb-voice-meta-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.015em;
+  line-height: 1.3;
+  border: 1px solid rgba(148, 163, 184, 0.28);
+  background: rgba(15, 23, 42, 0.72);
+  color: #e2e8f0;
+}
+
+.gb-voice-meta-badge.is-lang {
+  background: rgba(14, 165, 233, 0.14);
+  border-color: rgba(56, 189, 248, 0.4);
+  color: #bae6fd;
+}
+
+.gb-voice-meta-badge.is-emerald {
+  background: rgba(16, 185, 129, 0.16);
+  border-color: rgba(52, 211, 153, 0.45);
+  color: #a7f3d0;
+}
+
+.gb-voice-meta-badge.is-amber {
+  background: rgba(245, 158, 11, 0.18);
+  border-color: rgba(251, 191, 36, 0.5);
+  color: #fde68a;
+}
+
+.gb-voice-quota-banner {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 9px 12px;
+  border-radius: 10px;
+  background: rgba(120, 53, 15, 0.34);
+  border: 1px solid rgba(251, 191, 36, 0.52);
+  color: #fef3c7;
+  font-size: 0.77rem;
+  font-weight: 600;
+  line-height: 1.42;
+}
+
+.gb-voice-quota-icon {
+  flex-shrink: 0;
+  font-size: 0.92rem;
+  line-height: 1.3;
+}
+
+.gb-voice-quota-text {
+  flex: 1;
+  min-width: 0;
 }
 
 .gb-voice-paused-notice {
@@ -10133,6 +10200,30 @@ html.js-scroll-ready .web-card.scroll-reveal.is-visible:hover {
   background: #ffffff;
   border-color: #cbd5e1;
   color: #0f172a;
+}
+
+[data-theme="light"] .gb-voice-meta-badge.is-lang {
+  background: #e0f2fe;
+  border-color: #7dd3fc;
+  color: #0369a1;
+}
+
+[data-theme="light"] .gb-voice-meta-badge.is-emerald {
+  background: #d1fae5;
+  border-color: #34d399;
+  color: #065f46;
+}
+
+[data-theme="light"] .gb-voice-meta-badge.is-amber {
+  background: #fef3c7;
+  border-color: #f59e0b;
+  color: #92400e;
+}
+
+[data-theme="light"] .gb-voice-quota-banner {
+  background: #fffbeb;
+  border-color: #f59e0b;
+  color: #92400e;
 }
 
 [data-theme="light"] .gb-voice-paused-notice {

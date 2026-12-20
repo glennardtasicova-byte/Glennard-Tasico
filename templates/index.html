@@ -31,7 +31,7 @@
 
   <!-- Font Awesome Icons & Custom Stylesheet -->
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
-  <link rel="stylesheet" href="/static/css/style.css?v=86" />
+  <link rel="stylesheet" href="/static/css/style.css?v=87" />
   <script>
     window.__UPWORK_MODE__ = {{ 'true' if upwork_mode else 'false' }};
     window.__GLENNBOT_ENV__ = {
@@ -3271,6 +3271,33 @@
           </div>
         </div>
 
+        <!-- Compact Detected Language & Active Voice Engine Status Row -->
+        <div id="gb-voice-telemetry-row" class="gb-voice-telemetry-row" aria-live="polite">
+          <span
+            id="gb-voice-lang-badge"
+            class="gb-voice-meta-badge is-lang"
+            title="Auto-detected spoken language for STT and browser TTS fallback"
+          >
+            <span aria-hidden="true">🌐</span>
+            <span id="gb-voice-lang-label">Auto-Detect Language</span>
+          </span>
+          <span
+            id="gb-voice-engine-badge"
+            class="gb-voice-meta-badge is-emerald"
+            title="Active Text-to-Speech voice engine"
+          >
+            <span id="gb-voice-engine-label">✨ Gemini Neural Voice</span>
+          </span>
+        </div>
+
+        <!-- Free-Tier Gemini TTS Quota Warning Banner -->
+        <div id="gb-voice-quota-banner" class="gb-voice-quota-banner" role="status" hidden>
+          <span class="gb-voice-quota-icon" aria-hidden="true">⚠️</span>
+          <span id="gb-voice-quota-text" class="gb-voice-quota-text">
+            Gemini Free-Tier TTS Quota Reached — Switched to Browser Voice (en-US)
+          </span>
+        </div>
+
         <!-- Paused / Workflow Inactive Inline Notice (HTTP 503) -->
         <div id="gb-voice-paused-notice" class="gb-voice-paused-notice" role="status" hidden>
           <span class="gb-voice-paused-icon" aria-hidden="true">⏸️</span>
@@ -4636,6 +4663,6 @@
   </footer>
 
   <!-- Custom Script -->
-  <script src="/static/js/main.js?v=101"></script>
+  <script src="/static/js/main.js?v=102"></script>
 </body>
 </html>
