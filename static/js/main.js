@@ -3632,6 +3632,7 @@ window.startSys03BatchEmailSend = startSys03BatchEmailSend;
 
   function broadcastThemeChangeToGlennBotIframes(theme) {
     const currentTheme = theme === "light" ? "light" : "dark";
+    const targetOrigin = "https://glennbot.2.29.196.54.sslip.io";
     const payload = {
       type: "GLENNBOT_THEME_CHANGE",
       theme: currentTheme,
@@ -3640,7 +3641,7 @@ window.startSys03BatchEmailSend = startSys03BatchEmailSend;
     const spreadsheetIframe = document.getElementById("gb-spreadsheet-viewer-iframe");
     if (spreadsheetIframe && spreadsheetIframe.getAttribute("src") && spreadsheetIframe.contentWindow) {
       try {
-        spreadsheetIframe.contentWindow.postMessage(payload, "*");
+        spreadsheetIframe.contentWindow.postMessage(payload, targetOrigin);
       } catch (_e) {
         // Ignore cross-origin frame postMessage errors if iframe is unloading
       }
@@ -3648,7 +3649,28 @@ window.startSys03BatchEmailSend = startSys03BatchEmailSend;
       const activeSheetSlot = sheetModal ? sheetModal.getAttribute("data-spreadsheet-slot") : "";
       const sheetEndpointLabel = document.getElementById("gb-spreadsheet-viewer-endpoint-label");
       if (sheetEndpointLabel && activeSheetSlot) {
-        sheetEndpointLabel.textContent = `/api/automations/spreadsheet-viewer?slot=${activeSheetSlot}&theme=${currentTheme}`;
+        sheetEndpointLabel.textContent =
+          activeSheetSlot === "sys05"
+            ? `/api/v1/automations/spreadsheet-viewer?slot=sys05&theme=${currentTheme}`
+            : `/api/automations/spreadsheet-viewer?slot=${activeSheetSlot}&theme=${currentTheme}`;
+      }
+    }
+
+    const workflowIframe = document.getElementById("gb-workflow-viewer-iframe");
+    if (workflowIframe && workflowIframe.getAttribute("src") && workflowIframe.contentWindow) {
+      try {
+        workflowIframe.contentWindow.postMessage(payload, targetOrigin);
+      } catch (_e) {
+        // Ignore cross-origin frame postMessage errors if iframe is unloading
+      }
+      const wfModal = document.getElementById("gb-workflow-viewer-modal");
+      const activeWfSlot = wfModal ? wfModal.getAttribute("data-workflow-slot") : "";
+      const wfEndpointLabel = document.getElementById("gb-workflow-viewer-endpoint-label");
+      if (wfEndpointLabel && activeWfSlot) {
+        wfEndpointLabel.textContent =
+          activeWfSlot === "sys05"
+            ? `/api/v1/automations/workflow-viewer?slot=sys05&theme=${currentTheme}`
+            : `/api/automations/workflow-viewer?slot=${activeWfSlot}&theme=${currentTheme}`;
       }
     }
 
@@ -3656,7 +3678,7 @@ window.startSys03BatchEmailSend = startSys03BatchEmailSend;
     if (paypalIframe && paypalIframe.getAttribute("src")) {
       if (paypalIframe.contentWindow) {
         try {
-          paypalIframe.contentWindow.postMessage(payload, "*");
+          paypalIframe.contentWindow.postMessage(payload, targetOrigin);
         } catch (_e) {
           // Ignore cross-origin frame postMessage errors if iframe is unloading
         }
@@ -4953,9 +4975,229 @@ async def capture_paypal_order_and_sync_sheet(payload: PayPalCaptureRequest):
           },
         ],
       },
+      "vapi-voice-booking": {
+        sysId: "SYS-05",
+        title: "AI Voice Receptionist & Live Appointment Booking",
+        category: "Voice AI & Scheduling",
+        endpoint: "GET /api/portfolio/vapi/config • POST /api/v1/calendar/schedule • POST /api/v1/spreadsheets/append-row",
+        demoEndpoint: "/api/demo/vapi-booking",
+        tagline:
+          "Real-Time VAPI Voice AI, Multi-Timezone DST-Safe Calendar Availability, 3-Step Stop-and-Spell Email Verification & Live Appointment.xlsx Sync",
+        pipelineNodes: [
+          {
+            label: "01 • VAPI Voice AI",
+            title: "English, Tagalog & Taglish (Riley)",
+            accent: false,
+          },
+          {
+            label: "02 • Pure-JSON Tool",
+            title: "vapi.tool_call (Automations / n8n)",
+            accent: true,
+          },
+          {
+            label: "03 • Live Calendar",
+            title: "DST-Safe Multi-Timezone Overlap Check",
+            accent: false,
+          },
+          {
+            label: "04 • 3-Step Verify",
+            title: "Stop-and-Spell Email & Phone Confirm",
+            accent: true,
+          },
+          {
+            label: "05 • Invite & Log",
+            title: "Google Meet / Zoom + Appointment.xlsx",
+            accent: false,
+          },
+        ],
+        caseStudyHighlights: [
+          {
+            kicker: "Global Scheduling",
+            title: "Global Multi-Timezone",
+            body: "Supports callers in Asia/Manila, US Eastern/Pacific, Europe/London, Asia/Dubai, and Australia/Sydney with automatic DST-safe IANA conversion.",
+          },
+          {
+            kicker: "Conflict Prevention",
+            title: "Zero Double-Bookings",
+            body: "Every requested slot runs live overlap detection against existing Google Calendar events before confirming or offering alternative open windows.",
+          },
+          {
+            kicker: "High-Precision Capture",
+            title: "3-Step Email Accuracy",
+            body: "Stop-and-Spell protocol eliminates ASR typos: the caller spells the email, Riley repeats it back character-by-character, and waits for an explicit 'Yes'.",
+          },
+          {
+            kicker: "Zero-Lock-In Architecture",
+            title: "100% Pure JSON Portable",
+            body: "Zero hardcoded calendar or spreadsheet logic in the Portfolio backend—works seamlessly inside GlennBot Automations Modal or pasted into external n8n.",
+          },
+        ],
+        workflows: [
+          {
+            title: "Portfolio SYS-05 — VAPI Live Calendar Booking",
+            nodes: "Pure JSON",
+            meta: "Event: vapi.tool_call • Google Calendar / Zoom + Appointment.xlsx",
+            description:
+              "Handles check_calendar_availability and book_calendar_meeting VAPI tool calls with DST-safe global timezone overlap checks, Google Meet / Zoom invite creation, Pending fallback when organizer auth is offline, and 10-column Appointment.xlsx logging.",
+            jsonFile: "Portfolio_SYS05_VAPI_Appointment_Booking_Workflow.json",
+            viewerUrl:
+              "https://glennbot.2.29.196.54.sslip.io/api/v1/automations/workflow-viewer?slot=sys05",
+            isVoice: true,
+          },
+        ],
+        apiSpecs: [
+          {
+            method: "GET",
+            path: "/api/portfolio/vapi/config",
+            scope: "Public Config",
+            desc: "Returns public VAPI assistant_id, public_key, live booking_automation_active status, and viewer URLs with zero private secrets exposed.",
+          },
+          {
+            method: "GET",
+            path: "/api/v1/calendar/events",
+            scope: "Availability",
+            desc: "Queries live calendar events across global IANA timezones for real-time DST-safe overlap detection during voice calls.",
+          },
+          {
+            method: "POST",
+            path: "/api/v1/calendar/schedule",
+            scope: "Booking",
+            desc: "Creates the Google Meet or Zoom calendar invite and returns the confirmed join URL (or flags Pending if organizer is signed out).",
+          },
+          {
+            method: "POST",
+            path: "/api/v1/spreadsheets/append-row",
+            scope: "Live Log",
+            desc: "Appends all 10 verified appointment columns into Appointment.xlsx synced live with Google Drive and the Read-Only Viewer.",
+          },
+          {
+            method: "GET",
+            path: "/api/v1/automations/workflow-viewer?slot=sys05",
+            scope: "Canvas",
+            desc: "Theme-adaptive read-only workflow canvas supporting Dark/Light URL params and instant GLENNBOT_THEME_CHANGE postMessage updates.",
+          },
+          {
+            method: "GET",
+            path: "/api/v1/automations/spreadsheet-viewer?slot=sys05",
+            scope: "Live Sheet",
+            desc: "Theme-adaptive 10-column live Appointment.xlsx viewer with 8-second auto-refresh.",
+          },
+        ],
+        bottleneck:
+          "Manual phone and chat appointment booking creates missed calls, timezone math errors across global clients (PH, US, UK, Dubai, AU), double-booked calendar slots, and misheard email addresses from speech-to-text transcription that bounce meeting invites.",
+        solution:
+          "Built SYS-05 as a 100% pure JSON-driven VAPI Voice AI receptionist orchestrated through GlennBot Automations & n8n. Callers speak naturally in English, Tagalog, or Taglish to Riley—who checks real-time DST-safe multi-timezone availability, enforces a strict 3-Step Stop-and-Spell email & phone verification protocol, dispatches Google Meet or Zoom invites, and logs all 10 booking columns live to Appointment.xlsx with resilient Pending fallback whenever the organizer is signed out.",
+        architectureSteps: [
+          "Caller Speaks Naturally (English, Tagalog, or Taglish) → VAPI voice assistant invokes check_calendar_availability.",
+          "Pure-JSON Workflow Execution (vapi.tool_call) → GlennBot Automations / n8n queries GET /api/v1/calendar/events and performs DST-safe global timezone overlap checking across IANA zones (PH, US, UK, Dubai, AU).",
+          "3-Step Stop-and-Spell Email & Phone Verification → Caller spells email → AI repeats letter-by-letter → waits for explicit 'Yes' confirmation before booking.",
+          "Live Booking & Invite Dispatch → book_calendar_meeting calls POST /api/v1/calendar/schedule (creates Google Meet / Zoom link and dispatches calendar invites) + POST /api/v1/spreadsheets/append-row to log the booking into Appointment.xlsx.",
+          "Resilient Organizer Fallback → Even if the organizer is signed out of Google Calendar, the workflow gracefully preserves the booking in Appointment.xlsx with Status = Pending (Send Invite Later) and confirms orally to the caller.",
+        ],
+        metrics: [
+          { value: "Global IANA", label: "Multi-Timezone DST-Safe" },
+          { value: "0 Conflicts", label: "Live Calendar Overlap Check" },
+          { value: "3-Step Spell", label: "Verified Caller Email" },
+          { value: "100% JSON", label: "Portable Modal & n8n" },
+        ],
+        sourceFile: "glennbot_automations/workflows/Portfolio_SYS05_VAPI_Appointment_Booking_Workflow.json",
+        sourceCode: `// SYS-05 Pure-JSON VAPI Tool-Call Orchestration Contract
+// Executed inside GlennBot Automations Modal or external n8n (zero hardcoded Portfolio booking logic)
+
+async function handleVapiToolCall(event) {
+  const { toolName, args } = event; // event.type === "vapi.tool_call"
+
+  if (toolName === "check_calendar_availability") {
+    // 1. Query live events with DST-safe global IANA timezone window
+    const events = await fetchGlennBot("/api/v1/calendar/events", {
+      query: {
+        start_iso: args.start_iso,
+        end_iso: args.end_iso,
+        timezone: args.timezone_iana, // e.g., Asia/Manila, America/New_York, Europe/London
+      },
+    });
+    return detectOverlapAndSuggestSlots(events, args);
+  }
+
+  if (toolName === "book_calendar_meeting") {
+    // 2. Requires explicit 3-Step Stop-and-Spell email confirmation from caller
+    let inviteStatus = "Confirmed";
+    let meetingLink = "";
+    try {
+      const scheduled = await fetchGlennBot("/api/v1/calendar/schedule", {
+        method: "POST",
+        body: {
+          caller_name: args.caller_name,
+          caller_email: args.verified_email,
+          caller_phone: args.caller_phone,
+          start_iso: args.start_iso,
+          end_iso: args.end_iso,
+          timezone: args.timezone_iana,
+          platform: args.meeting_platform, // "Google Meet" | "Zoom"
+        },
+      });
+      meetingLink = scheduled.meeting_url || "";
+    } catch (_organizerSignedOut) {
+      // 3. Resilient fallback: preserve booking cleanly when organizer auth is offline
+      inviteStatus = "Pending (Send Invite Later)";
+    }
+
+    // 4. Append all 10 columns live into Appointment.xlsx
+    return fetchGlennBot("/api/v1/spreadsheets/append-row", {
+      method: "POST",
+      body: {
+        workbook: "Appointment.xlsx",
+        row: {
+          caller_name: args.caller_name,
+          caller_email: args.verified_email,
+          caller_phone: args.caller_phone,
+          timezone: args.timezone_iana,
+          platform: args.meeting_platform,
+          meeting_link: meetingLink,
+          status: inviteStatus,
+        },
+      },
+    });
+  }
+}`,
+        widgetFields: [
+          {
+            name: "caller_name",
+            label: "Caller Full Name",
+            type: "text",
+            value: "Alex Rivera",
+          },
+          {
+            name: "caller_email",
+            label: "Verified Caller Email (Stop-and-Spell)",
+            type: "text",
+            value: "alex.rivera@example.com",
+          },
+          {
+            name: "timezone_iana",
+            label: "Caller Timezone (IANA)",
+            type: "select",
+            options: [
+              "Asia/Manila",
+              "America/New_York",
+              "America/Los_Angeles",
+              "Europe/London",
+              "Asia/Dubai",
+              "Australia/Sydney",
+            ],
+          },
+          {
+            name: "meeting_platform",
+            label: "Meeting Platform",
+            type: "select",
+            options: ["Google Meet", "Zoom"],
+          },
+        ],
+      },
     };
     PROJECTS_DATA["crm-batch-outreach"] = PROJECTS_DATA["calendar-orchestrator"];
     PROJECTS_DATA["paypal-payment-sync"] = PROJECTS_DATA["sheets-capacity-sync"];
+    PROJECTS_DATA["sys05-vapi-booking"] = PROJECTS_DATA["vapi-voice-booking"];
     window.projectCaseStudies = PROJECTS_DATA;
 
     let activeProjectId = "social-scheduler";
@@ -5347,6 +5589,31 @@ async def capture_paypal_order_and_sync_sheet(payload: PayPalCaptureRequest):
             <span>🚀 Send Batch Email</span>
           </button>
         </div>`
+          : projectId === "vapi-voice-booking"
+          ? `
+        <div class="modal-case-footer modal-case-footer-sys02">
+          <button
+            type="button"
+            class="btn-sys01-popout btn-live-launcher"
+            data-workflow-slot="sys05"
+            data-workflow-title="Portfolio SYS-05 — VAPI Live Calendar Booking (Appointment.xlsx)"
+            onclick="event.stopPropagation(); openSys05VapiModal(this);"
+          >
+            <span>📞 Call AI Receptionist (Riley)</span>
+          </button>
+          <button
+            type="button"
+            class="btn-sys01-popout btn-live-launcher"
+            data-workflow-slot="sys05"
+            data-workflow-title="Portfolio SYS-05 — VAPI Live Calendar Booking (Appointment.xlsx)"
+            onclick="event.stopPropagation(); openGlennBotSpreadsheetViewerModal('sys05');"
+          >
+            <span>📊 View Appointment.xlsx</span>
+          </button>
+          <button type="button" class="btn-project-widget" data-switch-tab="live-widget">
+            <span>⚡ Preview Tool Payload &rarr;</span>
+          </button>
+        </div>`
           : `
         <div class="modal-case-footer modal-case-footer-sys02">
           <button
@@ -5430,12 +5697,17 @@ async def capture_paypal_order_and_sync_sheet(payload: PayPalCaptureRequest):
       }
 
       // 2. Render Source Code, Portable Workflows & Technical Specifications Tab
+      const workflowsSubnote =
+        Array.isArray(proj.workflows) && proj.workflows.length === 1
+          ? "This 100% pure-JSON workflow executes natively inside GlennBot Automations Modal or imports directly into external n8n with zero code changes."
+          : "All 4 live workflows execute natively inside GlennBot Automations Modal or import directly into external n8n with zero code changes and automatic failover.";
+
       const workflowsHtml =
         Array.isArray(proj.workflows) && proj.workflows.length > 0
           ? `
         <div class="modal-workflows-section">
           <h4 class="modal-section-heading">Portable Pure-JSON Workflows (Automations Modal &amp; External n8n)</h4>
-          <p class="modal-section-subnote">All 4 live workflows execute natively inside GlennBot Automations Modal or import directly into external n8n with zero code changes and automatic failover.</p>
+          <p class="modal-section-subnote">${workflowsSubnote}</p>
           <div class="modal-workflows-grid">
             ${proj.workflows
               .map(
@@ -5504,11 +5776,11 @@ async def capture_paypal_order_and_sync_sheet(payload: PayPalCaptureRequest):
         <div class="code-viewer-frame">
           <div class="code-viewer-topbar">
             <span class="code-file-path">${escapeHtml(proj.sourceFile)}</span>
-            <button type="button" class="btn-copy-code" id="modal-copy-code-btn">Copy FastAPI Code</button>
+            <button type="button" class="btn-copy-code" id="modal-copy-code-btn">Copy Code</button>
           </div>
           <pre class="code-viewer-pre"><code>${escapeHtml(proj.sourceCode)}</code></pre>
         </div>
-        ${projectId === "social-scheduler" || projectId === "omnichannel-inbox" || projectId === "calendar-orchestrator" ? caseFooterHtml : ""}
+        ${projectId === "social-scheduler" || projectId === "omnichannel-inbox" || projectId === "calendar-orchestrator" || projectId === "vapi-voice-booking" ? caseFooterHtml : ""}
       `;
 
       const copyBtn = document.getElementById("modal-copy-code-btn");
@@ -6104,7 +6376,7 @@ async def capture_paypal_order_and_sync_sheet(payload: PayPalCaptureRequest):
   window.openSys04PayPalPopupWindow = openSys04PayPalPopupWindow;
 
   // =========================================================================
-  // SYS-02, SYS-03 & SYS-04: FLOATING HOVER / MOBILE LONG-PRESS WORKFLOW BUBBLE MENU
+  // SYS-02, SYS-03, SYS-04 & SYS-05: FLOATING HOVER / MOBILE LONG-PRESS WORKFLOW BUBBLE MENU
   // =========================================================================
   const WORKFLOW_BACKEND_BASE_URL = "https://glennbot.2.29.196.54.sslip.io";
   const ALLOWED_WORKFLOW_SLOTS = {
@@ -6114,7 +6386,9 @@ async def capture_paypal_order_and_sync_sheet(payload: PayPalCaptureRequest):
     voice: "Auto Reply to Voice Calls (11-Node JSON Workflow)",
     sys03: "Portfolio SYS-03 — Custom Message & Batch Email Automation (Compose.xlsx)",
     sys04: "Portfolio SYS-04 — PayPal Paid Customer Logger (Paid Customer.xlsx)",
+    sys05: "Portfolio SYS-05 — VAPI Live Calendar Booking (Appointment.xlsx)",
   };
+  let _sys05VapiConfigCache = null;
   const WORKFLOW_LONG_PRESS_MS = 450;
 
   let _activeWorkflowTriggerBtn = null;
@@ -6245,6 +6519,19 @@ async def capture_paypal_order_and_sync_sheet(payload: PayPalCaptureRequest):
       titleEl.textContent = workflowTitle;
     }
 
+    const viewBtnEl = document.getElementById("gb-workflow-bubble-view-btn");
+    const sheetBtnEl = document.getElementById("gb-workflow-bubble-spreadsheet-btn");
+    const copyBtnEl = document.getElementById("gb-workflow-bubble-copy-btn");
+    if (slot === "sys05") {
+      if (viewBtnEl) viewBtnEl.innerHTML = "<span>🔍 View VAPI Workflow (Read-Only Canvas)</span>";
+      if (sheetBtnEl) sheetBtnEl.innerHTML = "<span>📊 View Appointment.xlsx (Live Sync)</span>";
+      if (copyBtnEl) copyBtnEl.innerHTML = "<span>📋 Copy JSON (Paste to n8n Canvas)</span>";
+    } else {
+      if (viewBtnEl) viewBtnEl.innerHTML = "<span>🔍 View Workflow</span>";
+      if (sheetBtnEl) sheetBtnEl.innerHTML = "<span>📊 View Live Spreadsheet</span>";
+      if (copyBtnEl) copyBtnEl.innerHTML = "<span>📋 Copy JSON (Paste to n8n Canvas)</span>";
+    }
+
     bubble.hidden = false;
     bubble.classList.add("is-visible");
     positionWorkflowBubbleAboveButton(btn, bubble);
@@ -6301,9 +6588,113 @@ async def capture_paypal_order_and_sync_sheet(payload: PayPalCaptureRequest):
     }
   }
 
+  function resolveSys05BubbleUrl(keys, fallbackPath) {
+    const urls =
+      _sys05VapiConfigCache && _sys05VapiConfigCache.bubble_menu_urls
+        ? _sys05VapiConfigCache.bubble_menu_urls
+        : null;
+    const keyList = Array.isArray(keys) ? keys : [keys];
+    for (let i = 0; i < keyList.length; i += 1) {
+      const candidate =
+        urls && typeof urls[keyList[i]] === "string" ? urls[keyList[i]].trim() : "";
+      if (candidate) {
+        if (/^https?:\/\//i.test(candidate)) return candidate;
+        return `${WORKFLOW_BACKEND_BASE_URL}${candidate.startsWith("/") ? "" : "/"}${candidate}`;
+      }
+    }
+    return `${WORKFLOW_BACKEND_BASE_URL}${fallbackPath}`;
+  }
+
+  function appendThemeQueryParam(rawUrl, theme, forceReload) {
+    const currentTheme = theme === "light" ? "light" : "dark";
+    let nextUrl = String(rawUrl || "").replace(/([?&])theme=[^&]*/i, `$1theme=${currentTheme}`);
+    if (!/[?&]theme=/i.test(nextUrl)) {
+      nextUrl += `${nextUrl.includes("?") ? "&" : "?"}theme=${encodeURIComponent(currentTheme)}`;
+    }
+    if (forceReload) {
+      nextUrl += `${nextUrl.includes("?") ? "&" : "?"}_t=${Date.now()}`;
+    }
+    return nextUrl;
+  }
+
+  function buildWorkflowViewerIframeUrl(slot, forceReload) {
+    const currentTheme = getActivePortfolioTheme();
+    const baseUrl =
+      slot === "sys05"
+        ? resolveSys05BubbleUrl("workflow_viewer", "/api/v1/automations/workflow-viewer?slot=sys05")
+        : `${WORKFLOW_BACKEND_BASE_URL}/api/automations/workflow-viewer?slot=${encodeURIComponent(slot)}`;
+    return appendThemeQueryParam(baseUrl, currentTheme, forceReload);
+  }
+
+  function openGlennBotWorkflowViewerModal(slot) {
+    const cleanSlot = String(slot || "").trim();
+    if (!cleanSlot || !ALLOWED_WORKFLOW_SLOTS[cleanSlot]) return;
+
+    const modal = document.getElementById("gb-workflow-viewer-modal");
+    const iframe = document.getElementById("gb-workflow-viewer-iframe");
+    const eyebrowEl = document.getElementById("gb-workflow-viewer-eyebrow");
+    const titleEl = document.getElementById("gb-workflow-viewer-modal-title");
+    const endpointEl = document.getElementById("gb-workflow-viewer-endpoint-label");
+    if (!modal || !iframe) return;
+
+    const currentTheme = getActivePortfolioTheme();
+    modal.setAttribute("data-workflow-slot", cleanSlot);
+    if (eyebrowEl) {
+      eyebrowEl.textContent =
+        cleanSlot === "sys05"
+          ? "SYS-05 • READ-ONLY WORKFLOW CANVAS • PURE JSON"
+          : "READ-ONLY WORKFLOW CANVAS • PURE JSON";
+    }
+    if (titleEl) {
+      titleEl.textContent =
+        cleanSlot === "sys05"
+          ? "🔍 SYS-05 VAPI Booking Workflow (Read-Only Canvas)"
+          : `🔍 ${ALLOWED_WORKFLOW_SLOTS[cleanSlot]}`;
+    }
+    if (endpointEl) {
+      endpointEl.textContent =
+        cleanSlot === "sys05"
+          ? `/api/v1/automations/workflow-viewer?slot=sys05&theme=${currentTheme}`
+          : `/api/automations/workflow-viewer?slot=${cleanSlot}&theme=${currentTheme}`;
+    }
+
+    iframe.setAttribute("src", buildWorkflowViewerIframeUrl(cleanSlot, false));
+    modal.hidden = false;
+    modal.classList.add("is-open");
+    document.body.style.overflow = "hidden";
+  }
+
+  function closeGlennBotWorkflowViewerModal() {
+    const modal = document.getElementById("gb-workflow-viewer-modal");
+    if (!modal) return;
+    modal.classList.remove("is-open");
+    modal.hidden = true;
+    document.body.style.overflow = "";
+  }
+
+  function reloadGlennBotWorkflowViewerIframe() {
+    const modal = document.getElementById("gb-workflow-viewer-modal");
+    const iframe = document.getElementById("gb-workflow-viewer-iframe");
+    if (!modal || !iframe) return;
+    const slot = modal.getAttribute("data-workflow-slot") || "sys05";
+    const currentTheme = getActivePortfolioTheme();
+    const endpointEl = document.getElementById("gb-workflow-viewer-endpoint-label");
+    if (endpointEl) {
+      endpointEl.textContent =
+        slot === "sys05"
+          ? `/api/v1/automations/workflow-viewer?slot=sys05&theme=${currentTheme}`
+          : `/api/automations/workflow-viewer?slot=${slot}&theme=${currentTheme}`;
+    }
+    iframe.setAttribute("src", buildWorkflowViewerIframeUrl(slot, true));
+  }
+
   function openGlennBotWorkflowViewerPopup(slot) {
     const cleanSlot = String(slot || "").trim();
     if (!cleanSlot || !ALLOWED_WORKFLOW_SLOTS[cleanSlot]) return;
+    if (cleanSlot === "sys05") {
+      openGlennBotWorkflowViewerModal("sys05");
+      return;
+    }
     const viewerUrl =
       "https://glennbot.2.29.196.54.sslip.io/api/automations/workflow-viewer?slot=" + cleanSlot;
     window.open(
@@ -6325,15 +6716,24 @@ async def capture_paypal_order_and_sync_sheet(payload: PayPalCaptureRequest):
       copyBtn.innerHTML = "<span>⏳ Copying n8n Workflow JSON...</span>";
     }
     try {
-      const resp = await fetch(
-        "https://glennbot.2.29.196.54.sslip.io/api/automations/public-workflow?slot=" + cleanSlot
-      );
+      const fetchUrl =
+        cleanSlot === "sys05"
+          ? resolveSys05BubbleUrl(
+              ["workflow_json", "copy_workflow_json"],
+              "/api/v1/automations/public-workflow?slot=sys05&raw=1"
+            )
+          : "https://glennbot.2.29.196.54.sslip.io/api/automations/public-workflow?slot=" +
+            cleanSlot;
+      const resp = await fetch(fetchUrl);
       const data = await resp.json();
       const workflowObj =
         data && data.workflow_json ? data.workflow_json : data;
       const jsonString = JSON.stringify(workflowObj, null, 2);
       await copyTextToClipboardWithFallback(jsonString);
-      const toastMsg = `✅ Copied '${resolvedTitle}' JSON! Open your n8n Canvas and press Ctrl+V.`;
+      const toastMsg =
+        cleanSlot === "sys05"
+          ? "✅ Copied SYS-05 VAPI Booking Workflow JSON! Paste (Ctrl+V) in n8n Canvas."
+          : `✅ Copied '${resolvedTitle}' JSON! Open your n8n Canvas and press Ctrl+V.`;
       showWorkflowCopyToast(toastMsg, false);
       hideWorkflowBubbleMenu();
       return true;
@@ -6369,11 +6769,21 @@ async def capture_paypal_order_and_sync_sheet(payload: PayPalCaptureRequest):
     if (cleanSlot === "sys04") {
       return "sys04";
     }
+    if (cleanSlot === "sys05") {
+      return "sys05";
+    }
     return "";
   }
 
   function buildSpreadsheetViewerIframeUrl(spreadsheetSlot, forceReload) {
     const currentTheme = getActivePortfolioTheme();
+    if (spreadsheetSlot === "sys05") {
+      const baseSys05 = resolveSys05BubbleUrl(
+        "spreadsheet_viewer",
+        "/api/v1/automations/spreadsheet-viewer?slot=sys05"
+      );
+      return appendThemeQueryParam(baseSys05, currentTheme, forceReload);
+    }
     const base = `${WORKFLOW_BACKEND_BASE_URL}/api/automations/spreadsheet-viewer?slot=${encodeURIComponent(
       spreadsheetSlot
     )}&theme=${encodeURIComponent(currentTheme)}`;
@@ -6393,13 +6803,17 @@ async def capture_paypal_order_and_sync_sheet(payload: PayPalCaptureRequest):
 
     const currentTheme = getActivePortfolioTheme();
     const sysLabel =
-      spreadsheetSlot === "sys04"
+      spreadsheetSlot === "sys05"
+        ? "SYS-05"
+        : spreadsheetSlot === "sys04"
         ? "SYS-04"
         : spreadsheetSlot === "sys03"
         ? "SYS-03"
         : "SYS-02";
     const sheetTitle =
-      spreadsheetSlot === "sys04"
+      spreadsheetSlot === "sys05"
+        ? "📊 SYS-05 Live Appointments (Appointment.xlsx)"
+        : spreadsheetSlot === "sys04"
         ? "📊 SYS-04 Paid Customer List (Paid Customer.xlsx)"
         : spreadsheetSlot === "sys03"
         ? "📊 SYS-03 Read-Only Spreadsheet (Compose.xlsx)"
@@ -6413,7 +6827,10 @@ async def capture_paypal_order_and_sync_sheet(payload: PayPalCaptureRequest):
       titleEl.textContent = sheetTitle;
     }
     if (endpointEl) {
-      endpointEl.textContent = `/api/automations/spreadsheet-viewer?slot=${spreadsheetSlot}&theme=${currentTheme}`;
+      endpointEl.textContent =
+        spreadsheetSlot === "sys05"
+          ? `/api/v1/automations/spreadsheet-viewer?slot=sys05&theme=${currentTheme}`
+          : `/api/automations/spreadsheet-viewer?slot=${spreadsheetSlot}&theme=${currentTheme}`;
     }
 
     iframe.setAttribute("src", buildSpreadsheetViewerIframeUrl(spreadsheetSlot, false));
@@ -6438,10 +6855,17 @@ async def capture_paypal_order_and_sync_sheet(payload: PayPalCaptureRequest):
     const currentTheme = getActivePortfolioTheme();
     const endpointEl = document.getElementById("gb-spreadsheet-viewer-endpoint-label");
     if (endpointEl) {
-      endpointEl.textContent = `/api/automations/spreadsheet-viewer?slot=${spreadsheetSlot}&theme=${currentTheme}`;
+      endpointEl.textContent =
+        spreadsheetSlot === "sys05"
+          ? `/api/v1/automations/spreadsheet-viewer?slot=sys05&theme=${currentTheme}`
+          : `/api/automations/spreadsheet-viewer?slot=${spreadsheetSlot}&theme=${currentTheme}`;
     }
     iframe.setAttribute("src", buildSpreadsheetViewerIframeUrl(spreadsheetSlot, true));
   }
+
+  window.openGlennBotWorkflowViewerModal = openGlennBotWorkflowViewerModal;
+  window.closeGlennBotWorkflowViewerModal = closeGlennBotWorkflowViewerModal;
+  window.reloadGlennBotWorkflowViewerIframe = reloadGlennBotWorkflowViewerIframe;
 
   function handleWorkflowBubbleViewClick() {
     const bubble = document.getElementById("gb-workflow-bubble-menu");
@@ -8471,6 +8895,421 @@ async def capture_paypal_order_and_sync_sheet(payload: PayPalCaptureRequest):
     window.closeSys02VoiceAgentModal = closeSys02VoiceAgentModal;
   }
 
+  // =========================================================================
+  // SYS-05: VAPI AI VOICE RECEPTIONIST & LIVE APPOINTMENT BOOKING MODAL
+  // =========================================================================
+  function initSys05VapiVoiceModal() {
+    const VAPI_CONFIG_URL = "https://glennbot.2.29.196.54.sslip.io/api/portfolio/vapi/config";
+    const VAPI_SDK_ESM_URL = "https://esm.sh/@vapi-ai/web@2.5.2?bundle";
+
+    const modal = document.getElementById("gb-sys05-vapi-modal");
+    if (!modal) return;
+
+    const closeBtn = document.getElementById("gb-sys05-vapi-close-btn");
+    const cardStatusPill = document.getElementById("gb-sys05-live-status-pill");
+    const cardStatusText = document.getElementById("gb-sys05-live-status-text");
+    const modalStatusPill = document.getElementById("gb-sys05-modal-status-badge");
+    const modalStatusText = document.getElementById("gb-sys05-modal-status-text");
+    const callStateLabel = document.getElementById("gb-sys05-call-state-label");
+    const callTimerEl = document.getElementById("gb-sys05-call-timer");
+    const volumeBarsEl = document.getElementById("gb-sys05-volume-bars");
+    const startCallBtn = document.getElementById("gb-sys05-start-call-btn");
+    const startCallLabel = document.getElementById("gb-sys05-start-call-label");
+    const muteBtn = document.getElementById("gb-sys05-mute-btn");
+    const muteLabel = document.getElementById("gb-sys05-mute-label");
+    const endCallBtn = document.getElementById("gb-sys05-end-call-btn");
+    const errorBanner = document.getElementById("gb-sys05-error-banner");
+    const postCallCta = document.getElementById("gb-sys05-postcall-cta");
+    const transcriptList = document.getElementById("gb-sys05-transcript-list");
+
+    let vapiClient = null;
+    let callActive = false;
+    let callConnecting = false;
+    let isMuted = false;
+    let elapsedSeconds = 0;
+    let timerInterval = null;
+    let transcriptEntries = [];
+
+    function formatMMSS(sec) {
+      const safe = Math.max(0, Math.floor(sec || 0));
+      const m = String(Math.floor(safe / 60)).padStart(2, "0");
+      const s = String(safe % 60).padStart(2, "0");
+      return `${m}:${s}`;
+    }
+
+    function applyStatusPill(el, textEl, variant, label) {
+      if (!el || !textEl) return;
+      el.classList.remove("is-emerald", "is-amber", "is-neutral");
+      el.classList.add(variant);
+      textEl.textContent = label;
+    }
+
+    function applySys05ConfigToUI(cfg) {
+      const configured = Boolean(cfg && cfg.configured === true);
+      const bookingActive = Boolean(cfg && cfg.booking_automation_active === true);
+      let variant = "is-neutral";
+      let label = "VOICE DEMO STANDBY";
+
+      if (configured && bookingActive) {
+        variant = "is-emerald";
+        label = "LIVE VOICE BOOKING";
+      } else if (configured && !bookingActive) {
+        variant = "is-amber";
+        label = "VOICE Q&A ONLY (BOOKING PAUSED)";
+      }
+
+      applyStatusPill(cardStatusPill, cardStatusText, variant, label);
+      applyStatusPill(modalStatusPill, modalStatusText, variant, label);
+
+      const assistantName =
+        cfg && cfg.assistant_name && String(cfg.assistant_name).trim()
+          ? String(cfg.assistant_name).trim()
+          : "Riley";
+      if (startCallLabel && !callActive && !callConnecting) {
+        startCallLabel.textContent = `Call AI Receptionist (${assistantName})`;
+      }
+    }
+
+    function setErrorBanner(message) {
+      if (!errorBanner) return;
+      if (!message) {
+        errorBanner.textContent = "";
+        errorBanner.hidden = true;
+      } else {
+        errorBanner.textContent = message;
+        errorBanner.hidden = false;
+      }
+    }
+
+    function updateVolumeBars(level) {
+      if (!volumeBarsEl) return;
+      const bars = volumeBarsEl.querySelectorAll("span");
+      const active = callActive && Number(level) > 0.01;
+      volumeBarsEl.setAttribute("data-active", active ? "true" : "false");
+      const clamped = Math.max(0, Math.min(1, Number(level) || 0));
+      bars.forEach((bar, idx) => {
+        const wave = Math.sin((idx + 1) * 0.72 + Date.now() / 160) * 0.35 + 0.65;
+        const heightPx = callActive
+          ? Math.max(8, Math.round(8 + clamped * 32 * wave))
+          : 10;
+        bar.style.height = `${heightPx}px`;
+      });
+    }
+
+    function startTimer() {
+      stopTimer();
+      elapsedSeconds = 0;
+      if (callTimerEl) callTimerEl.textContent = "00:00";
+      timerInterval = window.setInterval(() => {
+        elapsedSeconds += 1;
+        if (callTimerEl) callTimerEl.textContent = formatMMSS(elapsedSeconds);
+      }, 1000);
+    }
+
+    function stopTimer() {
+      if (timerInterval) {
+        window.clearInterval(timerInterval);
+        timerInterval = null;
+      }
+    }
+
+    function syncControlButtons() {
+      const assistantName =
+        _sys05VapiConfigCache && _sys05VapiConfigCache.assistant_name
+          ? _sys05VapiConfigCache.assistant_name
+          : "Riley";
+
+      if (startCallBtn) {
+        startCallBtn.hidden = callActive;
+        startCallBtn.disabled = callConnecting;
+      }
+      if (startCallLabel && !callActive) {
+        startCallLabel.textContent = callConnecting
+          ? "Connecting Microphone & VAPI…"
+          : `Call AI Receptionist (${assistantName})`;
+      }
+      if (muteBtn) {
+        muteBtn.hidden = !callActive;
+        muteBtn.disabled = !callActive;
+        muteBtn.classList.toggle("is-muted", isMuted);
+      }
+      if (muteLabel) {
+        muteLabel.textContent = isMuted ? "Unmute Mic" : "Mute Mic";
+      }
+      if (endCallBtn) {
+        endCallBtn.hidden = !callActive;
+        endCallBtn.disabled = !callActive;
+      }
+    }
+
+    function renderTranscripts() {
+      if (!transcriptList) return;
+      if (!transcriptEntries.length) {
+        transcriptList.innerHTML = `
+          <div id="gb-sys05-transcript-empty" class="gb-sys05-transcript-empty">
+            <p>
+              Click <strong>Call AI Receptionist (Riley)</strong> above to speak live with the VAPI Voice Receptionist. Riley checks live multi-timezone calendar availability, verifies your email letter-by-letter, and books your Google Meet or Zoom invite directly into <strong>Appointment.xlsx</strong>.
+            </p>
+          </div>`;
+        return;
+      }
+
+      transcriptList.innerHTML = transcriptEntries
+        .map((entry) => {
+          const isUser = entry.role === "user";
+          const roleLabel = isUser ? "You" : "Riley (AI Receptionist)";
+          const safeText = String(entry.text || "")
+            .replace(/&/g, "&amp;")
+            .replace(/</g, "&lt;")
+            .replace(/>/g, "&gt;");
+          return `
+            <div class="gb-sys05-msg ${isUser ? "is-user" : "is-assistant"}">
+              <span class="gb-sys05-msg-role">${roleLabel}</span>
+              <span>${safeText}</span>
+            </div>`;
+        })
+        .join("");
+      transcriptList.scrollTop = transcriptList.scrollHeight;
+    }
+
+    function pushTranscriptMessage(msg) {
+      if (!msg || msg.type !== "transcript") return;
+      const text = String(msg.transcript || "").trim();
+      if (!text) return;
+      const role = String(msg.role || "").toLowerCase() === "user" ? "user" : "assistant";
+      const isFinal = String(msg.transcriptType || "final").toLowerCase() === "final";
+
+      const last = transcriptEntries[transcriptEntries.length - 1];
+      if (last && last.role === role && !last.isFinal) {
+        last.text = text;
+        last.isFinal = isFinal;
+      } else {
+        transcriptEntries.push({ role, text, isFinal });
+      }
+      renderTranscripts();
+    }
+
+    async function refreshSys05VapiConfig() {
+      try {
+        const resp = await fetch(VAPI_CONFIG_URL, {
+          method: "GET",
+          headers: { Accept: "application/json" },
+        });
+        if (!resp.ok) {
+          throw new Error(`HTTP ${resp.status}`);
+        }
+        const data = await resp.json();
+        _sys05VapiConfigCache = data;
+        applySys05ConfigToUI(data);
+        return data;
+      } catch (_err) {
+        applySys05ConfigToUI(null);
+        return null;
+      }
+    }
+
+    async function loadVapiConstructor() {
+      if (window.__VAPI_SDK_CONSTRUCTOR__) {
+        return window.__VAPI_SDK_CONSTRUCTOR__;
+      }
+      const mod = await import(VAPI_SDK_ESM_URL);
+      const VapiCtor = (mod && (mod.default || mod.Vapi)) || mod;
+      if (typeof VapiCtor !== "function") {
+        throw new Error("Unable to initialize @vapi-ai/web SDK constructor.");
+      }
+      window.__VAPI_SDK_CONSTRUCTOR__ = VapiCtor;
+      return VapiCtor;
+    }
+
+    async function startVapiCall() {
+      if (callActive || callConnecting) return;
+      setErrorBanner("");
+      if (postCallCta) postCallCta.hidden = true;
+      callConnecting = true;
+      if (callStateLabel) callStateLabel.textContent = "Connecting…";
+      syncControlButtons();
+
+      try {
+        const cfg = _sys05VapiConfigCache || (await refreshSys05VapiConfig());
+        if (!cfg || !cfg.configured || !cfg.public_key || !cfg.assistant_id) {
+          throw new Error(
+            "VAPI live voice configuration is currently unavailable on GlennBot. Please try again in a moment."
+          );
+        }
+
+        const VapiCtor = await loadVapiConstructor();
+        const client = new VapiCtor(cfg.public_key);
+        vapiClient = client;
+
+        client.on("call-start", () => {
+          callConnecting = false;
+          callActive = true;
+          isMuted = false;
+          transcriptEntries = [];
+          renderTranscripts();
+          startTimer();
+          if (callStateLabel) callStateLabel.textContent = "Live Call Active";
+          updateVolumeBars(0.25);
+          syncControlButtons();
+        });
+
+        client.on("speech-start", () => {
+          if (callStateLabel && callActive) {
+            callStateLabel.textContent = "Riley is Speaking…";
+          }
+        });
+
+        client.on("speech-end", () => {
+          if (callStateLabel && callActive) {
+            callStateLabel.textContent = "Listening to You…";
+          }
+        });
+
+        client.on("volume-level", (level) => {
+          updateVolumeBars(level);
+        });
+
+        client.on("message", (msg) => {
+          pushTranscriptMessage(msg);
+        });
+
+        client.on("call-end", () => {
+          callConnecting = false;
+          callActive = false;
+          isMuted = false;
+          stopTimer();
+          updateVolumeBars(0);
+          if (callStateLabel) callStateLabel.textContent = "Call Ended";
+          if (postCallCta) postCallCta.hidden = false;
+          syncControlButtons();
+        });
+
+        client.on("error", (err) => {
+          const msg =
+            (err && (err.message || err.errorMsg || err.error)) ||
+            "Voice connection interrupted. Please check microphone permissions and retry.";
+          setErrorBanner(`⚠️ ${msg}`);
+          callConnecting = false;
+          callActive = false;
+          stopTimer();
+          updateVolumeBars(0);
+          if (callStateLabel) callStateLabel.textContent = "Call Disconnected";
+          syncControlButtons();
+        });
+
+        await client.start(cfg.assistant_id);
+      } catch (err) {
+        callConnecting = false;
+        callActive = false;
+        stopTimer();
+        updateVolumeBars(0);
+        if (callStateLabel) callStateLabel.textContent = "Ready to Call";
+        setErrorBanner(
+          `⚠️ ${err && err.message ? err.message : "Could not start VAPI call."}`
+        );
+        syncControlButtons();
+      }
+    }
+
+    function toggleMuteMic() {
+      if (!vapiClient || !callActive) return;
+      isMuted = !isMuted;
+      try {
+        if (typeof vapiClient.setMuted === "function") {
+          vapiClient.setMuted(isMuted);
+        }
+      } catch (_e) {
+        // Ignore SDK mute toggle errors
+      }
+      syncControlButtons();
+    }
+
+    function endVapiCall() {
+      if (vapiClient) {
+        try {
+          if (typeof vapiClient.stop === "function") {
+            vapiClient.stop();
+          }
+        } catch (_e) {
+          // Ignore stop errors
+        }
+      }
+      callConnecting = false;
+      callActive = false;
+      isMuted = false;
+      stopTimer();
+      updateVolumeBars(0);
+      if (callStateLabel) callStateLabel.textContent = "Call Ended";
+      if (postCallCta) postCallCta.hidden = false;
+      syncControlButtons();
+    }
+
+    function openSys05VapiModal() {
+      setErrorBanner("");
+      modal.hidden = false;
+      modal.classList.add("is-open");
+      document.body.style.overflow = "hidden";
+      refreshSys05VapiConfig();
+      syncControlButtons();
+    }
+
+    function closeSys05VapiModal() {
+      if (callActive || callConnecting) {
+        endVapiCall();
+      }
+      modal.classList.remove("is-open");
+      modal.hidden = true;
+      document.body.style.overflow = "";
+    }
+
+    if (startCallBtn) {
+      startCallBtn.addEventListener("click", () => {
+        startVapiCall();
+      });
+    }
+
+    if (muteBtn) {
+      muteBtn.addEventListener("click", () => {
+        toggleMuteMic();
+      });
+    }
+
+    if (endCallBtn) {
+      endCallBtn.addEventListener("click", () => {
+        endVapiCall();
+      });
+    }
+
+    if (closeBtn) {
+      closeBtn.addEventListener("click", closeSys05VapiModal);
+    }
+
+    modal.addEventListener("click", (e) => {
+      if (e.target === modal) {
+        closeSys05VapiModal();
+      }
+    });
+
+    document.addEventListener("keydown", (e) => {
+      if (e.key === "Escape") {
+        if (!modal.hidden) {
+          closeSys05VapiModal();
+        }
+        const wfModal = document.getElementById("gb-workflow-viewer-modal");
+        if (wfModal && !wfModal.hidden) {
+          closeGlennBotWorkflowViewerModal();
+        }
+      }
+    });
+
+    // Fetch live VAPI status on page mount so SYS-05 webcard pill updates immediately
+    refreshSys05VapiConfig();
+
+    window.openSys05VapiModal = openSys05VapiModal;
+    window.closeSys05VapiModal = closeSys05VapiModal;
+    window.refreshSys05VapiConfig = refreshSys05VapiConfig;
+  }
+
   function initAll() {
     initThemeToggle();
     initRoleTypingEffect();
@@ -8481,6 +9320,7 @@ async def capture_paypal_order_and_sync_sheet(payload: PayPalCaptureRequest):
     initWebcardBannerMagnifier();
     initSys02Sys03WorkflowBubbleMenu();
     initSys02VoiceAgentModal();
+    initSys05VapiVoiceModal();
     initClientAcquisitionSections();
     initPortfolioEmailComposerModal();
     initSys03SenderAccountSelector();

@@ -3090,6 +3090,138 @@ export function shouldSwitchWorkflowBubbleOnHover(state, nextMenuKey) {
   return true;
 }
 
+/**
+ * SYS-05: VAPI AI Voice Receptionist & Live Appointment Booking — pure configuration,
+ * status badge, bubble viewer URL, and live transcript state helpers (zero secrets).
+ */
+export const SYS05_VAPI_CONFIG_URL = `${GLENNBOT_WORKFLOW_BACKEND_BASE_URL}/api/portfolio/vapi/config`;
+export const SYS05_VAPI_SDK_ESM_URL = "https://esm.sh/@vapi-ai/web@2.5.2?bundle";
+export const SYS05_DEFAULT_BUBBLE_URLS = {
+  workflow_viewer: "/api/v1/automations/workflow-viewer?slot=sys05",
+  workflow_json: "/api/v1/automations/public-workflow?slot=sys05&raw=1",
+  spreadsheet_viewer: "/api/v1/automations/spreadsheet-viewer?slot=sys05",
+  spreadsheet_json: "/api/v1/automations/public-spreadsheet?slot=sys05",
+};
+
+export const SYS05_PROJECT_SPEC = {
+  sysId: "SYS-05",
+  projectId: "vapi-voice-booking",
+  title: "AI Voice Receptionist & Live Appointment Booking",
+  category: "AI Voice & Scheduling",
+  subtitle:
+    "Real-time VAPI voice AI that checks live multi-timezone calendar availability, verifies caller email letter-by-letter, sends Google Meet / Zoom invites, and logs every booking to Appointment.xlsx.",
+  techStack: [
+    "VAPI Voice AI",
+    "n8n / Pure JSON",
+    "Multi-Timezone Calendar",
+    "Google Meet & Zoom",
+    "Appointment.xlsx",
+  ],
+  appointmentColumns: [
+    "Timestamp",
+    "Full Name",
+    "Phone Number",
+    "Email Address",
+    "Meeting Date",
+    "Meeting Time",
+    "Platform",
+    "Meeting Link",
+    "Status",
+    "Notes / Purpose",
+  ],
+  highlights: [
+    {
+      kicker: "Global Multi-Timezone",
+      title: "Automatic DST-Safe Conversion",
+      body: "Resolves any caller IANA timezone (PH, US, UK, Dubai, AU) with DST-safe conversion and dual Caller + Manila host time logging.",
+    },
+    {
+      kicker: "Zero Double-Bookings",
+      title: "Real-Time Interval Overlap Guard",
+      body: "Checks exact caller-requested From → To windows against live synced Google Calendar & Zoom events before confirming.",
+    },
+    {
+      kicker: "3-Step Email Accuracy",
+      title: "Letter-by-Letter Verification",
+      body: "Mandatory 3-Step Stop-and-Spell email & phone read-back verification eliminates speech-to-text typos prior to booking.",
+    },
+    {
+      kicker: "100% Pure JSON Portable",
+      title: "Dual-Orchestrator Ready",
+      body: "Zero hardcoded backend booking rules; pause, resume, or import anytime inside GlennBot Automations Modal or external n8n.",
+    },
+  ],
+};
+
+export function resolveSys05LiveStatusPill(config = {}) {
+  const data = config && typeof config === "object" ? config : {};
+  const configured = Boolean(data.configured);
+  const bookingActive = Boolean(data.booking_automation_active);
+
+  if (configured && bookingActive) {
+    return {
+      label: "LIVE VOICE BOOKING",
+      tone: "emerald",
+      canCall: Boolean(data.public_key && data.assistant_id),
+      bookingActive: true,
+    };
+  }
+  if (configured && !bookingActive) {
+    return {
+      label: "VOICE Q&A ONLY (BOOKING PAUSED)",
+      tone: "amber",
+      canCall: Boolean(data.public_key && data.assistant_id),
+      bookingActive: false,
+    };
+  }
+  return {
+    label: "VAPI VOICE READY",
+    tone: "neutral",
+    canCall: false,
+    bookingActive: false,
+  };
+}
+
+export function buildSys05ViewerUrl(pathOrUrl, theme = "dark", forceReload = false) {
+  const cleanTheme = normalizePortfolioTheme(theme);
+  const raw = String(pathOrUrl || SYS05_DEFAULT_BUBBLE_URLS.workflow_viewer).trim();
+  const fullBase = raw.startsWith("http://") || raw.startsWith("https://")
+    ? raw
+    : `${GLENNBOT_WORKFLOW_BACKEND_BASE_URL}${raw.startsWith("/") ? raw : `/${raw}`}`;
+  const sep = fullBase.includes("?") ? "&" : "?";
+  const withTheme = fullBase.includes("theme=")
+    ? fullBase.replace(/([?&]theme=)[^&]*/i, `$1${encodeURIComponent(cleanTheme)}`)
+    : `${fullBase}${sep}theme=${encodeURIComponent(cleanTheme)}`;
+  return forceReload ? `${withTheme}&_t=${Date.now()}` : withTheme;
+}
+
+export function formatCallDurationMMSS(totalSeconds = 0) {
+  const sec = Math.max(0, Math.floor(Number(totalSeconds) || 0));
+  const mm = String(Math.floor(sec / 60)).padStart(2, "0");
+  const ss = String(sec % 60).padStart(2, "0");
+  return `${mm}:${ss}`;
+}
+
+export function upsertVapiTranscriptEntry(entries = [], msg = {}) {
+  const list = Array.isArray(entries) ? entries.slice() : [];
+  if (!msg || typeof msg !== "object" || msg.type !== "transcript") {
+    return list;
+  }
+  const text = String(msg.transcript || "").trim();
+  if (!text) return list;
+
+  const role = String(msg.role || "assistant").trim().toLowerCase() === "user" ? "user" : "assistant";
+  const isFinal = String(msg.transcriptType || "final").trim().toLowerCase() === "final";
+
+  const last = list[list.length - 1];
+  if (last && last.role === role && !last.isFinal) {
+    list[list.length - 1] = { role, text, isFinal };
+  } else {
+    list.push({ role, text, isFinal });
+  }
+  return list.slice(-40);
+}
+
 
 
 

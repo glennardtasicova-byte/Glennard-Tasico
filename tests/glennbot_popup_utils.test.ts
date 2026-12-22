@@ -101,6 +101,14 @@ import {
   selectBestSpeechSynthesisVoice,
   formatVoiceDetectedLanguageBadge,
   resolveVoiceEngineStatus,
+  SYS05_VAPI_CONFIG_URL,
+  SYS05_VAPI_SDK_ESM_URL,
+  SYS05_DEFAULT_BUBBLE_URLS,
+  SYS05_PROJECT_SPEC,
+  resolveSys05LiveStatusPill,
+  buildSys05ViewerUrl,
+  formatCallDurationMMSS,
+  upsertVapiTranscriptEntry,
 } from "../static/js/glennbot_popup_utils.mjs";
 
 const TEST_BASE_URL = getGlennBotBaseUrl();
@@ -1674,8 +1682,8 @@ test("01. Core Tech Stack updates, client-focused top navbar, and subtle footer 
   const mainJs = fs.readFileSync("static/js/main.js", "utf8");
 
   // 1. Cache-busting versions incremented
-  assert.ok(indexHtml.includes('/static/css/style.css?v=87'));
-  assert.ok(indexHtml.includes('/static/js/main.js?v=102'));
+  assert.ok(indexHtml.includes('/static/css/style.css?v=88'));
+  assert.ok(indexHtml.includes('/static/js/main.js?v=103'));
 
   // 2. Top header/navbar has NO Health Check link and retains client-focused navigation
   const headerStart = indexHtml.indexOf('<header class="site-header">');
@@ -1742,7 +1750,7 @@ test("Section 02 includes 3-column Enterprise SaaS Architecture Backbone strip d
   assert.ok(idxSys04 > 0 && idxBackbone > idxSys04 && idxSec02End > idxBackbone && idxServices > idxSec02End);
 
   const backboneHtml = indexHtml.slice(idxBackbone, idxSec02End);
-  assert.ok(backboneHtml.includes("PRODUCTION ENGINE BEHIND SYS-01 – SYS-04"));
+  assert.ok(backboneHtml.includes("PRODUCTION ENGINE BEHIND SYS-01 – SYS-05"));
   assert.ok(backboneHtml.includes("Built on the GlennBot Automations SaaS Architecture"));
   assert.ok(backboneHtml.includes("12-Module Unified SaaS Workspace"));
   assert.ok(backboneHtml.includes("12 Live Modules"));
@@ -2197,7 +2205,7 @@ test("SYS-03 pure JSON-driven email.batch architecture removes hardcoded spreads
   assert.ok(batchFnBody.includes('queuedContacts[i].batch_status = "Waiting"'));
 
   // 4. Cache-buster bumped
-  assert.ok(indexHtml.includes('/static/js/main.js?v=102'));
+  assert.ok(indexHtml.includes('/static/js/main.js?v=103'));
 });
 
 test("SYS-02 WhatsApp DM migrated completely to live connected GlennBot Automations (+63 995 260 1753 / wa.me/639952601753 / account_id 6b2217a2f209312492278d5b)", async () => {
@@ -2495,9 +2503,11 @@ test("SYS-02 4-channel showcase content: Webcard, Dark/Light banners, Case Study
   assert.ok(styleCss.includes('[data-theme="light"] .modal-workflow-card'));
   assert.ok(styleCss.includes('[data-theme="light"] .modal-specs-table'));
 
-  // 5. No stale /api/v1/automations/workflow-viewer or 3 Live Channels in SYS-02
-  assert.ok(!indexHtml.includes("/api/v1/automations/workflow-viewer"));
-  assert.ok(!mainJs.includes("/api/v1/automations/workflow-viewer"));
+  // 5. No stale /api/v1/automations/workflow-viewer on SYS-02 slots or 3 Live Channels in SYS-02
+  for (const sys02Slot of ["post", "dm", "email", "voice"]) {
+    assert.ok(!indexHtml.includes(`/api/v1/automations/workflow-viewer?slot=${sys02Slot}`));
+    assert.ok(!mainJs.includes(`/api/v1/automations/workflow-viewer?slot=${sys02Slot}`));
+  }
   assert.ok(!mainJs.includes("3 Live Channels"));
 
   // 6. Backend /api/demo/inbox-triage supports the 4th voice_call channel
@@ -2724,5 +2734,126 @@ test("SYS-02 AI Voice Modal auto-language SpeechSynthesis fallback, Detected Lan
   assert.ok(mainPy.includes("**upstream_data"));
   assert.ok(mainPy.includes("return JSONResponse(status_code=200, content=upstream_data)"));
 });
+
+test("SYS-05 VAPI AI Voice Receptionist & Live Appointment Booking: pure helpers, live status pill, hover bubble, theme sync, zero secrets, and UI contracts", async () => {
+  // 1. Constants & spec verification
+  assert.equal(
+    SYS05_VAPI_CONFIG_URL,
+    "https://glennbot.2.29.196.54.sslip.io/api/portfolio/vapi/config"
+  );
+  assert.equal(SYS05_VAPI_SDK_ESM_URL, "https://esm.sh/@vapi-ai/web@2.5.2?bundle");
+  assert.equal(SYS05_PROJECT_SPEC.sysId, "SYS-05");
+  assert.equal(SYS05_PROJECT_SPEC.projectId, "vapi-voice-booking");
+  assert.equal(SYS05_PROJECT_SPEC.highlights.length, 4);
+  assert.ok(SYS05_DEFAULT_BUBBLE_URLS.workflow_viewer.includes("slot=sys05"));
+  assert.ok(SYS05_DEFAULT_BUBBLE_URLS.spreadsheet_viewer.includes("slot=sys05"));
+  assert.ok(SYS05_DEFAULT_BUBBLE_URLS.workflow_json.includes("slot=sys05&raw=1"));
+
+  // 2. Dynamic Live Status Pill resolution
+  const activePill = resolveSys05LiveStatusPill({
+    configured: true,
+    booking_automation_active: true,
+  });
+  assert.equal(activePill.tone, "emerald");
+  assert.equal(activePill.label, "LIVE VOICE BOOKING");
+
+  const pausedPill = resolveSys05LiveStatusPill({
+    configured: true,
+    booking_automation_active: false,
+  });
+  assert.equal(pausedPill.tone, "amber");
+  assert.equal(pausedPill.label, "VOICE Q&A ONLY (BOOKING PAUSED)");
+
+  const standbyPill = resolveSys05LiveStatusPill({ configured: false });
+  assert.equal(standbyPill.tone, "neutral");
+  assert.equal(standbyPill.label, "VAPI VOICE READY");
+
+  // 3. Viewer URL builder with theme sync
+  assert.equal(
+    buildSys05ViewerUrl(SYS05_DEFAULT_BUBBLE_URLS.workflow_viewer, "light"),
+    "https://glennbot.2.29.196.54.sslip.io/api/v1/automations/workflow-viewer?slot=sys05&theme=light"
+  );
+  assert.equal(
+    buildSys05ViewerUrl(SYS05_DEFAULT_BUBBLE_URLS.spreadsheet_viewer, "dark"),
+    "https://glennbot.2.29.196.54.sslip.io/api/v1/automations/spreadsheet-viewer?slot=sys05&theme=dark"
+  );
+
+  // 4. Timer formatting & live transcript upsert
+  assert.equal(formatCallDurationMMSS(0), "00:00");
+  assert.equal(formatCallDurationMMSS(65), "01:05");
+  assert.equal(formatCallDurationMMSS(600), "10:00");
+
+  let thread = upsertVapiTranscriptEntry([], {
+    type: "transcript",
+    role: "user",
+    transcript: "Can we book",
+    transcriptType: "partial",
+  });
+  assert.equal(thread.length, 1);
+  thread = upsertVapiTranscriptEntry(thread, {
+    type: "transcript",
+    role: "user",
+    transcript: "Can we book a Google Meet tomorrow at 3 PM Manila?",
+    transcriptType: "final",
+  });
+  assert.equal(thread.length, 1);
+  assert.equal(thread[0].isFinal, true);
+  thread = upsertVapiTranscriptEntry(thread, {
+    type: "transcript",
+    role: "assistant",
+    transcript: "Sure! Let me check live calendar availability in Asia/Manila.",
+    transcriptType: "final",
+  });
+  assert.equal(thread.length, 2);
+  assert.equal(thread[1].role, "assistant");
+
+  // 5. Verify assets, HTML, CSS, JS, Python, and ZERO secrets
+  const fs = await import("node:fs");
+  assert.ok(fs.existsSync("static/images/sys-05-banner.webp"));
+  assert.ok(fs.existsSync("static/images/sys-05-banner-light.webp"));
+
+  const indexHtml = fs.readFileSync("templates/index.html", "utf8");
+  const styleCss = fs.readFileSync("static/css/style.css", "utf8");
+  const mainJs = fs.readFileSync("static/js/main.js", "utf8");
+  const mainPy = fs.readFileSync("main.py", "utf8");
+
+  assert.ok(indexHtml.includes('data-project-id="vapi-voice-booking"'));
+  assert.ok(indexHtml.includes('src="/static/images/sys-05-banner.webp?v=88"'));
+  assert.ok(indexHtml.includes('src="/static/images/sys-05-banner-light.webp?v=88"'));
+  assert.ok(indexHtml.includes('id="gb-sys05-live-status-pill"'));
+  assert.ok(indexHtml.includes('id="gb-sys05-vapi-modal"'));
+  assert.ok(indexHtml.includes('id="gb-workflow-viewer-modal"'));
+  assert.ok(indexHtml.includes('id="gb-workflow-viewer-iframe"'));
+  assert.ok(indexHtml.includes('data-workflow-slot="sys05"'));
+  assert.ok(indexHtml.includes("Use earphones on mobile to prevent echo"));
+
+  assert.ok(styleCss.includes(".gb-sys05-status-pill.is-emerald"));
+  assert.ok(styleCss.includes(".gb-sys05-status-pill.is-amber"));
+  assert.ok(styleCss.includes('[data-theme="light"] .gb-sys05-vapi-status-strip'));
+  assert.ok(styleCss.includes(".gb-sys05-volume-bars"));
+
+  assert.ok(mainJs.includes('"vapi-voice-booking": {'));
+  assert.ok(mainJs.includes("https://esm.sh/@vapi-ai/web@2.5.2?bundle"));
+  assert.ok(mainJs.includes("https://glennbot.2.29.196.54.sslip.io/api/portfolio/vapi/config"));
+  assert.ok(mainJs.includes("GLENNBOT_THEME_CHANGE"));
+  assert.ok(mainJs.includes("gb-workflow-viewer-iframe"));
+  assert.ok(mainJs.includes("✅ Copied SYS-05 VAPI Booking Workflow JSON! Paste (Ctrl+V) in n8n Canvas."));
+  assert.ok(mainJs.includes("initSys05VapiVoiceModal();"));
+
+  // Zero private VAPI secrets or hardcoded booking logic in Portfolio codebase
+  for (const [name, content] of [
+    ["templates/index.html", indexHtml],
+    ["static/js/main.js", mainJs],
+    ["main.py", mainPy],
+  ]) {
+    assert.ok(!/VAPI_PRIVATE_KEY/i.test(content), `${name} must never reference VAPI_PRIVATE_KEY`);
+    assert.ok(
+      !/VAPI_TOOL_WEBHOOK_SECRET/i.test(content),
+      `${name} must never reference VAPI_TOOL_WEBHOOK_SECRET`
+    );
+  }
+  assert.ok(mainPy.includes('@app.post("/api/demo/vapi-booking")'));
+});
+
 
 

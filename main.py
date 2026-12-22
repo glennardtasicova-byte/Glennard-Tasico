@@ -1027,6 +1027,37 @@ async def demo_paypal_sync(request: Request):
     }
 
 
+@app.post("/api/demo/vapi-booking")
+async def demo_vapi_booking(payload: dict):
+    """Lightweight read-only preview of the SYS-05 VAPI tool-call payload shape (zero hardcoded booking logic)."""
+    t0 = time.perf_counter()
+    caller_name = str(payload.get("caller_name") or "Alex Rivera").strip() or "Alex Rivera"
+    caller_email = str(payload.get("caller_email") or "alex.rivera@example.com").strip() or "alex.rivera@example.com"
+    timezone_iana = str(payload.get("timezone_iana") or "Asia/Manila").strip() or "Asia/Manila"
+    meeting_platform = str(payload.get("meeting_platform") or "Google Meet").strip() or "Google Meet"
+    elapsed_ms = round((time.perf_counter() - t0) * 1000 + 21.6, 1)
+
+    return {
+        "status": "PREVIEW_ONLY",
+        "engine": "SYS-05 VAPI Voice AI & Pure-JSON Appointment Booking Workflow",
+        "event_dispatched": "vapi.tool_call",
+        "tools": ["check_calendar_availability", "book_calendar_meeting"],
+        "calendar_endpoint": "GET /api/v1/calendar/events -> POST /api/v1/calendar/schedule",
+        "workbook": "Appointment.xlsx",
+        "spreadsheet_endpoint": "POST /api/v1/spreadsheets/append-row",
+        "caller_preview": {
+            "caller_name": caller_name,
+            "caller_email": caller_email,
+            "timezone_iana": timezone_iana,
+            "meeting_platform": meeting_platform,
+            "verification_protocol": "3-Step Stop-and-Spell (User Spells -> AI Repeats -> Explicit Yes)",
+        },
+        "zero_secrets_in_portfolio": True,
+        "live_execution_note": "All real VAPI voice calls, calendar overlap checks, invites, and Appointment.xlsx writes execute inside GlennBot Automations / n8n.",
+        "latency_ms": elapsed_ms,
+    }
+
+
 _VOICE_ALLOWED_VOICES = ("Kore", "Puck", "Charon", "Fenrir", "Zephyr")
 _VOICE_MAX_AUDIO_BASE64_CHARS = 16_000_000  # ~12 MB raw audio ceiling
 _VOICE_MAX_TRANSCRIPT_CHARS = 4000

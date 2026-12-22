@@ -31,7 +31,7 @@
 
   <!-- Font Awesome Icons & Custom Stylesheet -->
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
-  <link rel="stylesheet" href="/static/css/style.css?v=87" />
+  <link rel="stylesheet" href="/static/css/style.css?v=88" />
   <script>
     window.__UPWORK_MODE__ = {{ 'true' if upwork_mode else 'false' }};
     window.__GLENNBOT_ENV__ = {
@@ -147,14 +147,44 @@
     }
     .projects-grid-2x2 {
       display: grid;
-      grid-template-columns: repeat(4, minmax(0, 1fr));
-      gap: clamp(10px, 1vw, 16px);
+      grid-template-columns: repeat(6, minmax(0, 1fr));
+      gap: clamp(12px, 1.15vw, 18px);
       align-items: stretch;
       width: 100%;
+    }
+    .projects-grid-2x2 > .project-showcase-card {
+      grid-column: span 2;
+    }
+    .projects-grid-2x2 > .project-showcase-card:nth-child(4) {
+      grid-column: 2 / span 2;
+    }
+    .projects-grid-2x2 > .project-showcase-card:nth-child(5) {
+      grid-column: 4 / span 2;
+    }
+    @media (max-width: 1079px) and (min-width: 769px) {
+      .projects-grid-2x2 {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+      .projects-grid-2x2 > .project-showcase-card,
+      .projects-grid-2x2 > .project-showcase-card:nth-child(4) {
+        grid-column: auto;
+      }
+      .projects-grid-2x2 > .project-showcase-card:nth-child(5) {
+        grid-column: 1 / -1;
+        width: calc(50% - 8px);
+        justify-self: center;
+      }
     }
     @media (max-width: 768px) {
       .projects-grid-2x2 {
         grid-template-columns: 1fr !important;
+      }
+      .projects-grid-2x2 > .project-showcase-card,
+      .projects-grid-2x2 > .project-showcase-card:nth-child(4),
+      .projects-grid-2x2 > .project-showcase-card:nth-child(5) {
+        grid-column: auto !important;
+        width: 100%;
+        justify-self: stretch;
       }
     }
     .web-card.project-showcase-card {
@@ -1776,12 +1806,127 @@
             </div>
           </div>
         </article>
+
+        <!-- Project Card 05: AI Voice Receptionist & Live Appointment Booking (VAPI) -->
+        <article
+          class="web-card project-showcase-card p-6 scroll-reveal"
+          data-reveal-delay="360"
+          data-project-id="vapi-voice-booking"
+          tabindex="0"
+          role="button"
+          aria-label="Inspect AI Voice Receptionist &amp; Live Appointment Booking Project"
+        >
+          <div class="webcard-banner" data-banner-slot="sys-05">
+            <img
+              class="webcard-banner-dark"
+              src="/static/images/sys-05-banner.webp?v=88"
+              alt="SYS-05 VAPI AI Voice Receptionist &amp; Live Appointment Booking Architecture Banner"
+            />
+            <img
+              class="webcard-banner-light"
+              src="/static/images/sys-05-banner-light.webp?v=88"
+              alt="SYS-05 VAPI AI Voice Receptionist &amp; Live Appointment Booking Architecture Banner (Light Mode)"
+            />
+          </div>
+
+          <!-- 1. Top Meta Row -->
+          <div class="project-card-topbar">
+            <div class="project-badge-group">
+              <span class="project-sys-id">05</span>
+              <span class="project-category-tag">Voice AI &amp; Scheduling</span>
+            </div>
+            <span
+              id="gb-sys05-live-status-pill"
+              class="project-impact-pill gb-sys05-status-pill is-neutral"
+              data-testid="sys05-live-status-pill"
+              aria-live="polite"
+            >
+              <span class="gb-sys05-status-dot" aria-hidden="true"></span>
+              <span id="gb-sys05-live-status-text">CHECKING LIVE STATUS…</span>
+            </span>
+          </div>
+
+          <!-- 2. Title & Concise Summary -->
+          <div class="project-card-body">
+            <div class="project-title-row">
+              <div class="project-icon-box" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M12 2a3 3 0 0 0-3 3v6a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3z" />
+                  <path d="M19 10v1a7 7 0 0 1-14 0v-1" />
+                  <line x1="12" y1="18" x2="12" y2="22" />
+                  <line x1="8" y1="22" x2="16" y2="22" />
+                </svg>
+              </div>
+              <h3 class="project-card-title text-lg font-bold">AI Voice Receptionist &amp; Live Appointment Booking</h3>
+            </div>
+
+            <p class="project-card-desc">
+              Real-time VAPI voice AI that checks live multi-timezone calendar availability, verifies caller email letter-by-letter, sends Google Meet / Zoom invites, and logs every booking to Appointment.xlsx.
+            </p>
+
+            <!-- 3. Compact Tech Stack Row -->
+            <div class="project-stack-pills">
+              <span>VAPI Voice AI</span>
+              <span>n8n / Pure JSON</span>
+              <span>Multi-Timezone Calendar</span>
+              <span>Google Meet &amp; Zoom</span>
+              <span>Appointment.xlsx</span>
+            </div>
+          </div>
+
+          <!-- 4. Single Unified Footer Bar -->
+          <div class="project-card-actions">
+            <div class="project-footer-links">
+              <button type="button" class="btn-project-ghost" data-project-open="vapi-voice-booking" data-tab="case-study">
+                <span>📖 Case Study</span>
+              </button>
+              <button type="button" class="btn-project-ghost" data-project-open="vapi-voice-booking" data-tab="source-code">
+                <span>&lt;&gt; Code</span>
+              </button>
+            </div>
+            <div class="project-footer-right project-tryme-dock">
+              <div class="project-tryme-callout" onclick="event.stopPropagation();">
+                <span class="tryme-dot-wrapper" aria-hidden="true">
+                  <span class="tryme-dot-ping"></span>
+                  <span class="tryme-dot-core"></span>
+                </span>
+                <span class="tryme-bolt-icon" aria-hidden="true">⚡</span>
+                <strong class="tryme-callout-text">Try Me! Click Below Options</strong>
+                <span class="tryme-pointer-icon" aria-hidden="true">✦</span>
+              </div>
+              <div class="project-tryme-buttons">
+                <button
+                  type="button"
+                  id="project5CallVapiBtn"
+                  class="btn-project-widget btn-live-launcher"
+                  data-workflow-slot="sys05"
+                  data-workflow-title="Portfolio SYS-05 — VAPI Live Calendar Booking (Appointment.xlsx)"
+                  onclick="event.stopPropagation(); openSys05VapiModal(this);"
+                  title="Call AI Receptionist (Riley) — Live VAPI Voice Booking Demo"
+                >
+                  <span>📞 Call AI Receptionist</span>
+                </button>
+                <button
+                  type="button"
+                  id="project5ViewAppointmentsBtn"
+                  class="btn-project-widget btn-live-launcher"
+                  data-workflow-slot="sys05"
+                  data-workflow-title="Portfolio SYS-05 — VAPI Live Calendar Booking (Appointment.xlsx)"
+                  onclick="event.stopPropagation(); openGlennBotSpreadsheetViewerModal('sys05');"
+                  title="View Appointment.xlsx (Live Sync Spreadsheet)"
+                >
+                  <span>📊 View Appointments</span>
+                </button>
+              </div>
+            </div>
+          </div>
+        </article>
       </div>
 
       <!-- Enterprise SaaS Architecture Backbone Highlight Strip -->
       <div id="saas-backbone-strip" class="saas-backbone-strip" aria-labelledby="saas-backbone-heading">
         <div class="saas-backbone-header scroll-reveal" data-reveal-delay="0">
-          <span class="saas-backbone-eyebrow">PRODUCTION ENGINE BEHIND SYS-01 – SYS-04</span>
+          <span class="saas-backbone-eyebrow">PRODUCTION ENGINE BEHIND SYS-01 – SYS-05</span>
           <h3 id="saas-backbone-heading" class="saas-backbone-title">Built on the GlennBot Automations SaaS Architecture</h3>
           <p class="saas-backbone-subtitle">
             Every live widget above runs on a custom-engineered, self-hosted Hetzner Cloud FastAPI + PostgreSQL (pgvector HNSW) platform built for security, concurrency, and full operational visibility.
@@ -3415,6 +3560,173 @@
     </div>
   </div>
 
+  <!-- SYS-05 Live VAPI AI Voice Receptionist & Appointment Booking Modal -->
+  <div
+    id="gb-sys05-vapi-modal"
+    class="gb-comment-chooser-backdrop gb-sys05-vapi-backdrop"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="gb-sys05-vapi-title"
+    hidden
+  >
+    <div
+      class="gb-comment-chooser-dialog gb-sys05-vapi-dialog"
+      onclick="event.stopPropagation();"
+    >
+      <div class="gb-comment-chooser-header gb-sys05-vapi-header">
+        <div>
+          <span class="gb-comment-chooser-eyebrow">
+            SYS-05 &bull; VAPI REAL-TIME VOICE AI &bull; PURE JSON BOOKING
+          </span>
+          <h3 id="gb-sys05-vapi-title" class="gb-comment-chooser-title">
+            📞 AI Voice Receptionist (Riley) — Live Appointment Booking
+          </h3>
+        </div>
+        <button
+          type="button"
+          id="gb-sys05-vapi-close-btn"
+          class="gb-comment-chooser-close"
+          aria-label="Close SYS-05 VAPI Voice Booking Modal"
+        >
+          <span>&times;</span>
+        </button>
+      </div>
+
+      <div class="gb-sys05-vapi-body">
+        <!-- Live Status Row -->
+        <div class="gb-sys05-vapi-status-strip">
+          <span
+            id="gb-sys05-modal-status-badge"
+            class="gb-sys05-status-pill is-neutral"
+            data-testid="sys05-modal-status-badge"
+          >
+            <span class="gb-sys05-status-dot" aria-hidden="true"></span>
+            <span id="gb-sys05-modal-status-text">Checking GlennBot VAPI config…</span>
+          </span>
+          <div class="gb-sys05-call-meta">
+            <span id="gb-sys05-call-state-label" class="gb-sys05-call-state">Ready to Call</span>
+            <span id="gb-sys05-call-timer" class="gb-sys05-call-timer" aria-label="Call duration">00:00</span>
+          </div>
+        </div>
+
+        <!-- Call Controls & Live Reactive Volume Bars -->
+        <div class="gb-sys05-call-stage">
+          <div class="gb-sys05-visualizer-wrap" aria-hidden="true">
+            <div id="gb-sys05-volume-bars" class="gb-sys05-volume-bars" data-active="false">
+              <span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span>
+            </div>
+          </div>
+
+          <div class="gb-sys05-call-controls">
+            <button
+              type="button"
+              id="gb-sys05-start-call-btn"
+              class="gb-sys05-btn-primary"
+              data-testid="sys05-start-call-btn"
+            >
+              <span aria-hidden="true">📞</span>
+              <span id="gb-sys05-start-call-label">Call AI Receptionist (Riley)</span>
+            </button>
+            <button
+              type="button"
+              id="gb-sys05-mute-btn"
+              class="gb-sys05-btn-secondary"
+              disabled
+              hidden
+              data-testid="sys05-mute-btn"
+            >
+              <span aria-hidden="true">🎙️</span>
+              <span id="gb-sys05-mute-label">Mute Mic</span>
+            </button>
+            <button
+              type="button"
+              id="gb-sys05-end-call-btn"
+              class="gb-sys05-btn-danger"
+              disabled
+              hidden
+              data-testid="sys05-end-call-btn"
+            >
+              <span aria-hidden="true">⏹</span>
+              <span>End Call</span>
+            </button>
+          </div>
+
+          <!-- Visitor Quick-Tips Bar -->
+          <div class="gb-sys05-quick-tips" data-testid="sys05-quick-tips">
+            <span class="gb-sys05-tips-icon" aria-hidden="true">💡</span>
+            <p>
+              Use earphones on mobile to prevent echo &middot; Ask to book a <strong>Google Meet</strong> or <strong>Zoom</strong> meeting in <strong>ANY timezone</strong> (PH, US, UK, Dubai, AU) with your preferred From &rarr; To time.
+            </p>
+          </div>
+        </div>
+
+        <!-- Error / Info Banner -->
+        <div id="gb-sys05-error-banner" class="gb-sys05-error-banner" role="alert" hidden></div>
+
+        <!-- Post-Call CTA Banner -->
+        <div id="gb-sys05-postcall-cta" class="gb-sys05-postcall-cta" hidden data-testid="sys05-postcall-cta">
+          <div class="gb-sys05-postcall-copy">
+            <strong>Call ended &mdash; check your live booking log!</strong>
+            <span>Every confirmed appointment syncs automatically to Appointment.xlsx with Google Meet / Zoom links.</span>
+          </div>
+          <button
+            type="button"
+            id="gb-sys05-view-booking-btn"
+            class="gb-sys05-btn-view-sheet"
+            onclick="event.stopPropagation(); closeSys05VapiModal(); openGlennBotSpreadsheetViewerModal('sys05');"
+          >
+            <span>View Your Booking in Appointment.xlsx &rarr;</span>
+          </button>
+        </div>
+
+        <!-- Live Call Transcript Box -->
+        <div class="gb-sys05-transcript-panel">
+          <div class="gb-sys05-transcript-header">
+            <span>Live Call Transcript</span>
+            <span class="gb-sys05-transcript-legend">English &middot; Tagalog &middot; Taglish</span>
+          </div>
+          <div
+            id="gb-sys05-transcript-list"
+            class="gb-sys05-transcript-list"
+            aria-live="polite"
+            data-testid="sys05-transcript-list"
+          >
+            <div id="gb-sys05-transcript-empty" class="gb-sys05-transcript-empty">
+              <p>
+                Click <strong>Call AI Receptionist (Riley)</strong> above to speak live with the VAPI Voice Receptionist. Riley checks live multi-timezone calendar availability, verifies your email letter-by-letter, and books your Google Meet or Zoom invite directly into <strong>Appointment.xlsx</strong>.
+              </p>
+            </div>
+          </div>
+        </div>
+
+        <!-- Modal Footer Quick Actions -->
+        <div class="gb-sys05-modal-footer">
+          <button
+            type="button"
+            class="gb-sys05-footer-link"
+            onclick="event.stopPropagation(); openGlennBotWorkflowViewerPopup('sys05');"
+          >
+            <span>🔍 View VAPI Workflow (Read-Only Canvas)</span>
+          </button>
+          <button
+            type="button"
+            class="gb-sys05-footer-link"
+            onclick="event.stopPropagation(); openGlennBotSpreadsheetViewerModal('sys05');"
+          >
+            <span>📊 View Appointment.xlsx (Live Sync)</span>
+          </button>
+          <button
+            type="button"
+            class="gb-sys05-footer-link"
+            onclick="event.stopPropagation(); copyGlennBotPublicWorkflowJson('sys05', 'Portfolio SYS-05 — VAPI Live Calendar Booking (Appointment.xlsx)');"
+          >
+            <span>📋 Copy JSON (Paste to n8n Canvas)</span>
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
   <!-- 2-Column Side-by-Side Live DM Showcase Modal (Idea B: Left Interactive In-Portfolio Messenger Client Window + Right Live GlennBot Dashboard) -->
   <div id="gb-dm-split-workspace-modal" class="gb-split-workspace-backdrop" role="dialog" aria-modal="true" aria-labelledby="gb-dm-split-workspace-title" hidden>
     <div class="gb-split-workspace-dialog w-[98.5vw] max-w-[1900px] h-[92vh]" onclick="event.stopPropagation();">
@@ -4400,6 +4712,72 @@
     </div>
   </div>
 
+  <!-- Embedded Read-Only Workflow Canvas Viewer Modal (SYS-05 Live Theme Sync) -->
+  <div
+    id="gb-workflow-viewer-modal"
+    class="gb-comment-chooser-backdrop"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="gb-workflow-viewer-modal-title"
+    onclick="if(event.target===this) closeGlennBotWorkflowViewerModal();"
+    hidden
+  >
+    <div
+      class="gb-comment-chooser-dialog gb-spreadsheet-viewer-dialog"
+      onclick="event.stopPropagation();"
+    >
+      <div class="gb-comment-chooser-header">
+        <div>
+          <span id="gb-workflow-viewer-eyebrow" class="gb-comment-chooser-eyebrow">
+            SYS-05 &bull; READ-ONLY WORKFLOW CANVAS &bull; PURE JSON
+          </span>
+          <h3 id="gb-workflow-viewer-modal-title" class="gb-comment-chooser-title">
+            🔍 SYS-05 VAPI Booking Workflow (Read-Only Canvas)
+          </h3>
+        </div>
+        <button
+          type="button"
+          class="gb-comment-chooser-close"
+          onclick="closeGlennBotWorkflowViewerModal()"
+          aria-label="Close Read-Only Workflow Viewer Modal"
+        >
+          <span>&times;</span>
+        </button>
+      </div>
+
+      <div class="gb-spreadsheet-viewer-shell">
+        <div class="gb-spreadsheet-viewer-bar">
+          <div style="display: flex; align-items: center; gap: 8px; min-width: 0; flex-wrap: wrap;">
+            <span style="font-size: 11px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.05em; color: #38bdf8;">
+              100% Read-Only Live Canvas
+            </span>
+            <code
+              id="gb-workflow-viewer-endpoint-label"
+              style="font-size: 11px; color: #a78bfa; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;"
+            >
+              /api/v1/automations/workflow-viewer?slot=sys05&amp;theme=dark
+            </code>
+          </div>
+          <div style="display: flex; align-items: center; gap: 6px; flex-shrink: 0;">
+            <button
+              type="button"
+              class="gb-embed-toolbar-btn"
+              onclick="reloadGlennBotWorkflowViewerIframe()"
+              title="Reload Read-Only Workflow Canvas"
+            >
+              ↻ Reload
+            </button>
+          </div>
+        </div>
+        <iframe
+          id="gb-workflow-viewer-iframe"
+          class="gb-spreadsheet-viewer-iframe"
+          title="GlennBot Automations Read-Only Workflow Viewer"
+        ></iframe>
+      </div>
+    </div>
+  </div>
+
   <!-- SYS-02 & SYS-03 ONLY: Floating Hover / Mobile Long-Press n8n Workflow Bubble Menu -->
   <div
     id="gb-workflow-bubble-menu"
@@ -4663,6 +5041,6 @@
   </footer>
 
   <!-- Custom Script -->
-  <script src="/static/js/main.js?v=102"></script>
+  <script src="/static/js/main.js?v=103"></script>
 </body>
 </html>
