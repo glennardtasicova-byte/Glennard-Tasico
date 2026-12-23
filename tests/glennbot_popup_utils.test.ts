@@ -1682,8 +1682,8 @@ test("01. Core Tech Stack updates, client-focused top navbar, and subtle footer 
   const mainJs = fs.readFileSync("static/js/main.js", "utf8");
 
   // 1. Cache-busting versions incremented
-  assert.ok(indexHtml.includes('/static/css/style.css?v=90'));
-  assert.ok(indexHtml.includes('/static/js/main.js?v=105'));
+  assert.ok(indexHtml.includes('/static/css/style.css?v=91'));
+  assert.ok(indexHtml.includes('/static/js/main.js?v=106'));
 
   // 2. Top header/navbar has NO Health Check link and retains client-focused navigation
   const headerStart = indexHtml.indexOf('<header class="site-header">');
@@ -2205,7 +2205,7 @@ test("SYS-03 pure JSON-driven email.batch architecture removes hardcoded spreads
   assert.ok(batchFnBody.includes('queuedContacts[i].batch_status = "Waiting"'));
 
   // 4. Cache-buster bumped
-  assert.ok(indexHtml.includes('/static/js/main.js?v=105'));
+  assert.ok(indexHtml.includes('/static/js/main.js?v=106'));
 });
 
 test("SYS-02 WhatsApp DM migrated completely to live connected GlennBot Automations (+63 995 260 1753 / wa.me/639952601753 / account_id 6b2217a2f209312492278d5b)", async () => {
@@ -2833,7 +2833,7 @@ test("SYS-05 VAPI AI Voice Receptionist & Live Appointment Booking: pure helpers
   assert.ok(indexHtml.includes('id="gb-sys05-vapi-modal"'));
   assert.ok(!indexHtml.includes('id="gb-workflow-viewer-modal"'), "Unused #gb-workflow-viewer-modal must be removed");
   assert.ok(!indexHtml.includes('id="gb-workflow-viewer-iframe"'), "Unused #gb-workflow-viewer-iframe must be removed");
-  assert.ok(indexHtml.includes('id="gb-spreadsheet-viewer-modal"'), "#gb-spreadsheet-viewer-modal must remain for SYS-02..04");
+  assert.ok(indexHtml.includes('id="gb-spreadsheet-viewer-modal"'), "#gb-spreadsheet-viewer-modal must remain for SYS-02..05");
   assert.ok(indexHtml.includes('id="gb-sys05-footer-workflow-link"'));
   assert.ok(indexHtml.includes('id="gb-sys05-footer-spreadsheet-link"'));
   assert.ok(indexHtml.includes('id="gb-sys05-footer-calendar-link"'));
@@ -2842,8 +2842,17 @@ test("SYS-05 VAPI AI Voice Receptionist & Live Appointment Booking: pure helpers
   assert.ok(indexHtml.includes('data-sys05-viewer-kind="workflow"'));
   assert.ok(indexHtml.includes('data-sys05-viewer-kind="spreadsheet"'));
   assert.ok(indexHtml.includes('data-sys05-viewer-kind="calendar"'));
-  assert.ok(indexHtml.includes('onclick="event.stopPropagation(); openSys05SpreadsheetViewerTab();"'));
-  assert.ok(indexHtml.includes('onclick="event.stopPropagation(); openSys05CalendarViewerTab();"'));
+  assert.ok(indexHtml.includes("onclick=\"event.stopPropagation(); openGlennBotSpreadsheetViewerModal('sys05');\""));
+  assert.ok(indexHtml.includes('onclick="event.stopPropagation(); openSys05CalendarViewerPopup();"'));
+  assert.ok(
+    indexHtml.includes("onclick=\"event.preventDefault(); event.stopPropagation(); openGlennBotWorkflowViewerPopup('sys05');\"")
+  );
+  assert.ok(
+    indexHtml.includes("onclick=\"event.preventDefault(); event.stopPropagation(); openGlennBotSpreadsheetViewerModal('sys05');\"")
+  );
+  assert.ok(
+    indexHtml.includes('onclick="event.preventDefault(); event.stopPropagation(); openSys05CalendarViewerPopup();"')
+  );
   assert.ok(indexHtml.includes('data-workflow-slot="sys05"'));
   assert.ok(indexHtml.includes("Use earphones on mobile to prevent echo"));
 
@@ -2851,18 +2860,18 @@ test("SYS-05 VAPI AI Voice Receptionist & Live Appointment Booking: pure helpers
   assert.ok(styleCss.includes(".gb-sys05-status-pill.is-amber"));
   assert.ok(styleCss.includes('[data-theme="light"] .gb-sys05-vapi-status-strip'));
   assert.ok(styleCss.includes(".gb-sys05-volume-bars"));
+  assert.ok(styleCss.includes("#gb-spreadsheet-viewer-modal {\n  z-index: 270;\n}"));
 
   assert.ok(mainJs.includes('"vapi-voice-booking": {'));
   assert.ok(mainJs.includes("https://esm.sh/@vapi-ai/web@2.5.2?bundle"));
   assert.ok(mainJs.includes("https://glennbot.2.29.196.54.sslip.io/api/portfolio/vapi/config"));
   assert.ok(mainJs.includes("GLENNBOT_THEME_CHANGE"));
   assert.ok(!mainJs.includes("gb-workflow-viewer-iframe"), "Unused #gb-workflow-viewer-iframe references must be removed from main.js");
-  assert.ok(mainJs.includes("function openExternalUrlInNewTab(url)"));
-  assert.ok(mainJs.includes('anchor.target = "_blank";'));
-  assert.ok(mainJs.includes('anchor.rel = "noopener noreferrer";'));
-  assert.ok(mainJs.includes("function openSys05WorkflowViewerTab()"));
-  assert.ok(mainJs.includes("function openSys05SpreadsheetViewerTab()"));
-  assert.ok(mainJs.includes("function openSys05CalendarViewerTab()"));
+  assert.ok(!mainJs.includes("openSys05WorkflowViewerTab"), "SYS-05 workflow viewer must use popup window, not plain tab");
+  assert.ok(!mainJs.includes("openSys05SpreadsheetViewerTab"), "SYS-05 spreadsheet viewer must use #gb-spreadsheet-viewer-modal");
+  assert.ok(!mainJs.includes("openSys05CalendarViewerTab"), "SYS-05 calendar viewer must use openGlennBotLivePopup");
+  assert.ok(mainJs.includes("function openSys05CalendarViewerPopup()"));
+  assert.ok(mainJs.includes('openGlennBotLivePopup(buildSys05CalendarViewerUrl(), "workspace_view", 1280, 860)'));
   assert.ok(mainJs.includes("function buildSys05CalendarViewerUrl(themeOverride)"));
   assert.ok(mainJs.includes("/api/v1/portfolio/calendar/viewer"));
   assert.ok(mainJs.includes("function handleWorkflowBubbleCalendarClick()"));

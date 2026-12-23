@@ -31,7 +31,7 @@
 
   <!-- Font Awesome Icons & Custom Stylesheet -->
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
-  <link rel="stylesheet" href="/static/css/style.css?v=90" />
+  <link rel="stylesheet" href="/static/css/style.css?v=91" />
   <script>
     window.__UPWORK_MODE__ = {{ 'true' if upwork_mode else 'false' }};
     window.__GLENNBOT_ENV__ = {
@@ -1927,8 +1927,8 @@
                   class="btn-project-widget btn-live-launcher"
                   data-workflow-slot="sys05"
                   data-workflow-title="Portfolio SYS-05 — VAPI Live Calendar Booking (Appointment.xlsx)"
-                  onclick="event.stopPropagation(); openSys05SpreadsheetViewerTab();"
-                  title="View Appointment.xlsx (Live Sync Spreadsheet — Opens in New Tab)"
+                  onclick="event.stopPropagation(); openGlennBotSpreadsheetViewerModal('sys05');"
+                  title="View Appointment.xlsx (Live Sync Spreadsheet)"
                 >
                   <span>📊 View Appointments</span>
                 </button>
@@ -1938,8 +1938,8 @@
                   class="btn-project-widget btn-live-launcher"
                   data-workflow-slot="sys05"
                   data-workflow-title="Portfolio SYS-05 — VAPI Live Calendar Booking (Appointment.xlsx)"
-                  onclick="event.stopPropagation(); openSys05CalendarViewerTab();"
-                  title="View Live Calendar Appointments (Opens in New Tab)"
+                  onclick="event.stopPropagation(); openSys05CalendarViewerPopup();"
+                  title="View Live Calendar Appointments"
                 >
                   <span>📅 View Calendar Appointments</span>
                 </button>
@@ -3700,9 +3700,7 @@
             class="gb-sys05-btn-view-sheet"
             data-sys05-viewer-kind="spreadsheet"
             href="https://glennbot.2.29.196.54.sslip.io/api/v1/automations/spreadsheet-viewer?slot=sys05&amp;theme=dark"
-            target="_blank"
-            rel="noopener noreferrer"
-            onclick="event.stopPropagation(); syncSys05ExternalViewerLinks(); closeSys05VapiModal();"
+            onclick="event.preventDefault(); event.stopPropagation(); openGlennBotSpreadsheetViewerModal('sys05');"
           >
             <span>View Your Booking in Appointment.xlsx &rarr;</span>
           </a>
@@ -3735,9 +3733,7 @@
             class="gb-sys05-footer-link"
             data-sys05-viewer-kind="workflow"
             href="https://glennbot.2.29.196.54.sslip.io/api/v1/automations/workflow-viewer?slot=sys05&amp;theme=dark"
-            target="_blank"
-            rel="noopener noreferrer"
-            onclick="event.stopPropagation(); syncSys05ExternalViewerLinks();"
+            onclick="event.preventDefault(); event.stopPropagation(); openGlennBotWorkflowViewerPopup('sys05');"
           >
             <span>🔍 View VAPI Workflow (Read-Only Canvas)</span>
           </a>
@@ -3746,9 +3742,7 @@
             class="gb-sys05-footer-link"
             data-sys05-viewer-kind="spreadsheet"
             href="https://glennbot.2.29.196.54.sslip.io/api/v1/automations/spreadsheet-viewer?slot=sys05&amp;theme=dark"
-            target="_blank"
-            rel="noopener noreferrer"
-            onclick="event.stopPropagation(); syncSys05ExternalViewerLinks();"
+            onclick="event.preventDefault(); event.stopPropagation(); openGlennBotSpreadsheetViewerModal('sys05');"
           >
             <span>📊 View Appointment.xlsx (Live Sync)</span>
           </a>
@@ -3757,9 +3751,7 @@
             class="gb-sys05-footer-link"
             data-sys05-viewer-kind="calendar"
             href="https://glennbot.2.29.196.54.sslip.io/api/v1/portfolio/calendar/viewer?theme=dark"
-            target="_blank"
-            rel="noopener noreferrer"
-            onclick="event.stopPropagation(); syncSys05ExternalViewerLinks();"
+            onclick="event.preventDefault(); event.stopPropagation(); openSys05CalendarViewerPopup();"
           >
             <span>📅 View Calendar Appointments</span>
           </a>
@@ -5033,6 +5025,6 @@
   </footer>
 
   <!-- Custom Script -->
-  <script src="/static/js/main.js?v=105"></script>
+  <script src="/static/js/main.js?v=106"></script>
 </body>
 </html>

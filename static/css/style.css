@@ -4913,6 +4913,10 @@ html.js-scroll-ready .web-card.scroll-reveal.is-visible:hover {
   display: none !important;
 }
 
+#gb-spreadsheet-viewer-modal {
+  z-index: 270;
+}
+
 .gb-comment-chooser-dialog {
   width: 100%;
   max-width: 620px;
