@@ -103,10 +103,15 @@ import {
   resolveVoiceEngineStatus,
   SYS05_VAPI_CONFIG_URL,
   SYS05_VAPI_SDK_ESM_URL,
+  SYS05_DEFAULT_HOST_EMAIL,
+  LIVE_AUDIT_DEFAULT_HOST_EMAIL,
+  LIVE_AUDIT_DEFAULT_CALENDAR_VIEWER_PATH,
   SYS05_DEFAULT_BUBBLE_URLS,
   SYS05_PROJECT_SPEC,
+  resolveDualTrackVapiConfig,
   resolveSys05LiveStatusPill,
   buildSys05ViewerUrl,
+  buildDualTrackViewerModalDescriptor,
   formatCallDurationMMSS,
   upsertVapiTranscriptEntry,
 } from "../static/js/glennbot_popup_utils.mjs";
@@ -2746,7 +2751,7 @@ test("SYS-05 VAPI AI Voice Receptionist & Live Appointment Booking: pure helpers
   // 1. Constants & spec verification
   assert.equal(
     SYS05_VAPI_CONFIG_URL,
-    "https://glennbot.2.29.196.54.sslip.io/api/portfolio/vapi/config"
+    "https://glennbot.2.29.196.54.sslip.io/api/v1/portfolio/vapi/config"
   );
   assert.equal(SYS05_VAPI_SDK_ESM_URL, "https://esm.sh/@vapi-ai/web@2.5.2?bundle");
   assert.equal(SYS05_PROJECT_SPEC.sysId, "SYS-05");
@@ -2841,24 +2846,28 @@ test("SYS-05 VAPI AI Voice Receptionist & Live Appointment Booking: pure helpers
   assert.ok(!indexHtml.includes('id="gb-workflow-viewer-modal"'), "Unused #gb-workflow-viewer-modal must be removed");
   assert.ok(!indexHtml.includes('id="gb-workflow-viewer-iframe"'), "Unused #gb-workflow-viewer-iframe must be removed");
   assert.ok(indexHtml.includes('id="gb-spreadsheet-viewer-modal"'), "#gb-spreadsheet-viewer-modal must remain for SYS-02..05");
+  assert.ok(indexHtml.includes('id="gb-inpage-viewer-modal"'), "#gb-inpage-viewer-modal must exist for SYS-05 & Live Audit in-page viewers");
+  assert.ok(indexHtml.includes('id="gb-inpage-viewer-iframe"'));
   assert.ok(indexHtml.includes('id="gb-sys05-footer-workflow-link"'));
   assert.ok(indexHtml.includes('id="gb-sys05-footer-spreadsheet-link"'));
   assert.ok(indexHtml.includes('id="gb-sys05-footer-calendar-link"'));
   assert.ok(indexHtml.includes('id="project5ViewCalendarBtn"'));
+  assert.ok(indexHtml.includes('id="project5ViewWorkflowBtn"'));
   assert.ok(indexHtml.includes('id="gb-workflow-bubble-calendar-btn"'));
   assert.ok(indexHtml.includes('data-sys05-viewer-kind="workflow"'));
   assert.ok(indexHtml.includes('data-sys05-viewer-kind="spreadsheet"'));
   assert.ok(indexHtml.includes('data-sys05-viewer-kind="calendar"'));
   assert.ok(indexHtml.includes("onclick=\"event.stopPropagation(); openGlennBotSpreadsheetViewerModal('sys05');\""));
-  assert.ok(indexHtml.includes('onclick="event.stopPropagation(); openSys05CalendarViewerPopup();"'));
+  assert.ok(indexHtml.includes('onclick="event.stopPropagation(); openSys05CalendarViewerModal();"'));
+  assert.ok(indexHtml.includes('onclick="event.stopPropagation(); openSys05WorkflowViewerModal();"'));
   assert.ok(
-    indexHtml.includes("onclick=\"event.preventDefault(); event.stopPropagation(); openGlennBotWorkflowViewerPopup('sys05');\"")
+    indexHtml.includes('onclick="event.preventDefault(); event.stopPropagation(); openSys05WorkflowViewerModal();"')
   );
   assert.ok(
     indexHtml.includes("onclick=\"event.preventDefault(); event.stopPropagation(); openGlennBotSpreadsheetViewerModal('sys05');\"")
   );
   assert.ok(
-    indexHtml.includes('onclick="event.preventDefault(); event.stopPropagation(); openSys05CalendarViewerPopup();"')
+    indexHtml.includes('onclick="event.preventDefault(); event.stopPropagation(); handleVapiModalCalendarLinkClick();"')
   );
   assert.ok(indexHtml.includes('data-workflow-slot="sys05"'));
   assert.ok(indexHtml.includes("Use earphones on mobile to prevent echo"));
@@ -2868,19 +2877,22 @@ test("SYS-05 VAPI AI Voice Receptionist & Live Appointment Booking: pure helpers
   assert.ok(styleCss.includes('[data-theme="light"] .gb-sys05-vapi-status-strip'));
   assert.ok(styleCss.includes(".gb-sys05-volume-bars"));
   assert.ok(styleCss.includes("#gb-spreadsheet-viewer-modal {\n  z-index: 270;\n}"));
+  assert.ok(styleCss.includes("#gb-inpage-viewer-modal {\n  z-index: 270;\n}"));
 
   assert.ok(mainJs.includes('"vapi-voice-booking": {'));
   assert.ok(mainJs.includes("https://esm.sh/@vapi-ai/web@2.5.2?bundle"));
-  assert.ok(mainJs.includes("https://glennbot.2.29.196.54.sslip.io/api/portfolio/vapi/config"));
+  assert.ok(mainJs.includes("https://glennbot.2.29.196.54.sslip.io/api/v1/portfolio/vapi/config"));
   assert.ok(mainJs.includes("GLENNBOT_THEME_CHANGE"));
   assert.ok(!mainJs.includes("gb-workflow-viewer-iframe"), "Unused #gb-workflow-viewer-iframe references must be removed from main.js");
-  assert.ok(!mainJs.includes("openSys05WorkflowViewerTab"), "SYS-05 workflow viewer must use popup window, not plain tab");
+  assert.ok(!mainJs.includes("openSys05WorkflowViewerTab"), "SYS-05 workflow viewer must use in-page modal");
   assert.ok(!mainJs.includes("openSys05SpreadsheetViewerTab"), "SYS-05 spreadsheet viewer must use #gb-spreadsheet-viewer-modal");
-  assert.ok(!mainJs.includes("openSys05CalendarViewerTab"), "SYS-05 calendar viewer must use openGlennBotLivePopup");
-  assert.ok(mainJs.includes("function openSys05CalendarViewerPopup()"));
-  assert.ok(mainJs.includes('openGlennBotLivePopup(buildSys05CalendarViewerUrl(), "workspace_view", 1280, 860)'));
-  assert.ok(mainJs.includes("function buildSys05CalendarViewerUrl(themeOverride)"));
+  assert.ok(!mainJs.includes("openSys05CalendarViewerTab"), "SYS-05 calendar viewer must use in-page modal");
+  assert.ok(mainJs.includes("function openSys05CalendarViewerModal()"));
+  assert.ok(mainJs.includes("function openSys05WorkflowViewerModal()"));
+  assert.ok(mainJs.includes("function openLiveAuditCalendarViewerModal()"));
+  assert.ok(mainJs.includes("function buildSys05CalendarViewerUrl(themeOverride, forceReload)"));
   assert.ok(mainJs.includes("/api/v1/portfolio/calendar/viewer"));
+  assert.ok(mainJs.includes("/api/v1/portfolio/live-audit/calendar/viewer"));
   assert.ok(mainJs.includes("function handleWorkflowBubbleCalendarClick()"));
   assert.ok(mainJs.includes("function syncSys05ExternalViewerLinks(themeOverride)"));
   assert.ok(mainJs.includes("✅ Copied SYS-05 VAPI Booking Workflow JSON! Paste (Ctrl+V) in n8n Canvas."));
@@ -2965,6 +2977,131 @@ test("Portfolio content, conversion CTAs, accessibility (no nested button roles)
   assert.ok(indexHtml.includes('<script type="application/ld+json">'));
   assert.ok(indexHtml.includes('"@type": "Person"'));
   assert.ok(indexHtml.includes('"@type": "ProfessionalService"'));
+});
+
+test("Dual-Track AI Receptionist split: SYS-05 Demo Sandbox vs CTA Real Client Audit (privacy-masked in-page modal, zero private leakage, live theme sync)", async () => {
+  const sampleBackendConfig = {
+    configured: true,
+    public_key: "pub_demo_key",
+    assistant_id: "asst_demo_123",
+    assistant_name: "Riley",
+    calendar_host_email: "glennard.tasico.va@gmail.com",
+    booking_automation_active: true,
+    bubble_menu_urls: {
+      workflow_viewer: "/api/v1/automations/workflow-viewer?slot=sys05",
+      workflow_json: "/api/v1/automations/public-workflow?slot=sys05&raw=1",
+      spreadsheet_viewer: "/api/v1/automations/spreadsheet-viewer?slot=sys05",
+      calendar_viewer: "/api/v1/portfolio/calendar/viewer",
+    },
+    live_audit: {
+      configured: true,
+      public_key: "pub_live_audit_key",
+      assistant_id: "asst_live_audit_456",
+      calendar_host_email: "glennardtasico@gmail.com",
+      booking_automation_active: true,
+      privacy_protected: true,
+      calendar_viewer_url: "/api/v1/portfolio/live-audit/calendar/viewer",
+    },
+  };
+
+  // 1. SYS-05 track resolves top-level sandbox fields
+  const sys05Track = resolveDualTrackVapiConfig(sampleBackendConfig, "sys05");
+  assert.equal(sys05Track.track, "sys05");
+  assert.equal(sys05Track.public_key, "pub_demo_key");
+  assert.equal(sys05Track.assistant_id, "asst_demo_123");
+  assert.equal(sys05Track.calendar_host_email, SYS05_DEFAULT_HOST_EMAIL);
+  assert.equal(sys05Track.isDemoSandbox, true);
+  assert.equal(sys05Track.allowWorkflowActions, true);
+  assert.equal(sys05Track.privacy_protected, false);
+
+  // 2. Live Audit track resolves nested live_audit fields and falls back ONLY when assistant_id is empty
+  const liveTrack = resolveDualTrackVapiConfig(sampleBackendConfig, "live_audit");
+  assert.equal(liveTrack.track, "live_audit");
+  assert.equal(liveTrack.public_key, "pub_live_audit_key");
+  assert.equal(liveTrack.assistant_id, "asst_live_audit_456");
+  assert.equal(liveTrack.calendar_host_email, LIVE_AUDIT_DEFAULT_HOST_EMAIL);
+  assert.equal(liveTrack.calendar_viewer_url, LIVE_AUDIT_DEFAULT_CALENDAR_VIEWER_PATH);
+  assert.equal(liveTrack.privacy_protected, true);
+  assert.equal(liveTrack.isDemoSandbox, false);
+  assert.equal(liveTrack.allowWorkflowActions, false);
+
+  const liveTrackFallback = resolveDualTrackVapiConfig(
+    {
+      ...sampleBackendConfig,
+      live_audit: { ...sampleBackendConfig.live_audit, assistant_id: "" },
+    },
+    "live_audit"
+  );
+  assert.equal(liveTrackFallback.assistant_id, "asst_demo_123");
+
+  // 3. In-page viewer descriptors for Dark & Light mode
+  const liveCalLight = buildDualTrackViewerModalDescriptor("live_audit_calendar", sampleBackendConfig, "light");
+  assert.equal(
+    liveCalLight.iframeUrl,
+    "https://glennbot.2.29.196.54.sslip.io/api/v1/portfolio/live-audit/calendar/viewer?theme=light"
+  );
+  assert.ok(liveCalLight.subtitle.includes("glennardtasico@gmail.com"));
+  assert.ok(liveCalLight.subtitle.includes("Client Name & Email Hidden for Privacy"));
+
+  const sys05CalDark = buildDualTrackViewerModalDescriptor("sys05_calendar", sampleBackendConfig, "dark");
+  assert.equal(
+    sys05CalDark.iframeUrl,
+    "https://glennbot.2.29.196.54.sslip.io/api/v1/portfolio/calendar/viewer?theme=dark"
+  );
+  assert.ok(sys05CalDark.subtitle.includes("glennard.tasico.va@gmail.com"));
+
+  const sys05WfLight = buildDualTrackViewerModalDescriptor("sys05_workflow", sampleBackendConfig, "light");
+  assert.equal(
+    sys05WfLight.iframeUrl,
+    "https://glennbot.2.29.196.54.sslip.io/api/v1/automations/workflow-viewer?slot=sys05&theme=light"
+  );
+
+  // 4. Verify CTA markup & zero leakage of private files / workflows
+  const fs = await import("node:fs");
+  const indexHtml = fs.readFileSync("templates/index.html", "utf8");
+  const mainJs = fs.readFileSync("static/js/main.js", "utf8");
+
+  for (const [label, content] of [
+    ["templates/index.html", indexHtml],
+    ["static/js/main.js", mainJs],
+  ]) {
+    assert.ok(
+      !/Appointment\s*v2\.xlsx/i.test(content),
+      `${label} must NEVER reference Appointment v2.xlsx`
+    );
+  }
+
+  // Services CTA block contains ONLY call action + View Calendar Appointments (no workflow/spreadsheet/copy JSON)
+  const servicesCtaStart = indexHtml.indexOf('id="services-ai-receptionist-cta"');
+  const servicesCtaEnd = indexHtml.indexOf("</section>", servicesCtaStart);
+  const servicesCtaHtml = indexHtml.slice(servicesCtaStart, servicesCtaEnd);
+  assert.ok(servicesCtaHtml.includes('id="services-book-ai-receptionist-btn"'));
+  assert.ok(servicesCtaHtml.includes('onclick="openLiveAuditVapiModal(this);"'));
+  assert.ok(servicesCtaHtml.includes('id="services-view-live-audit-calendar-btn"'));
+  assert.ok(servicesCtaHtml.includes('onclick="openLiveAuditCalendarViewerModal();"'));
+  assert.ok(!servicesCtaHtml.includes("data-workflow-slot"));
+  assert.ok(!servicesCtaHtml.includes("Appointment.xlsx"));
+  assert.ok(!servicesCtaHtml.includes("View Workflow"));
+  assert.ok(!servicesCtaHtml.includes("Copy JSON"));
+
+  // Contact CTA row contains ONLY call action + View Calendar Appointments
+  const contactCtaStart = indexHtml.indexOf('class="contact-voice-cta-row"');
+  const contactCtaEnd = indexHtml.indexOf("</form>", contactCtaStart);
+  const contactCtaHtml = indexHtml.slice(contactCtaStart, contactCtaEnd);
+  assert.ok(contactCtaHtml.includes('id="contact-book-ai-receptionist-btn"'));
+  assert.ok(contactCtaHtml.includes('onclick="openLiveAuditVapiModal(this);"'));
+  assert.ok(contactCtaHtml.includes('id="contact-view-live-audit-calendar-btn"'));
+  assert.ok(contactCtaHtml.includes('onclick="openLiveAuditCalendarViewerModal();"'));
+  assert.ok(!contactCtaHtml.includes("data-workflow-slot"));
+  assert.ok(!contactCtaHtml.includes("Appointment.xlsx"));
+  assert.ok(!contactCtaHtml.includes("View Workflow"));
+  assert.ok(!contactCtaHtml.includes("Copy JSON"));
+
+  // SYS-05 sandbox host email note and live postMessage theme sync to #gb-inpage-viewer-iframe
+  assert.ok(indexHtml.includes('id="gb-sys05-demo-host-email"'));
+  assert.ok(indexHtml.includes("Demo bookings stay separate from real client audits"));
+  assert.ok(mainJs.includes('const inPageViewerIframe = document.getElementById("gb-inpage-viewer-iframe");'));
+  assert.ok(mainJs.includes("inPageViewerIframe.contentWindow.postMessage(payload, targetOrigin);"));
 });
 
 

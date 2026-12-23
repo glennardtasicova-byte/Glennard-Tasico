@@ -4917,6 +4917,10 @@ html.js-scroll-ready .web-card.scroll-reveal.is-visible:hover {
   z-index: 270;
 }
 
+#gb-inpage-viewer-modal {
+  z-index: 270;
+}
+
 .gb-comment-chooser-dialog {
   width: 100%;
   max-width: 620px;
@@ -7511,12 +7515,90 @@ html.js-scroll-ready .web-card.scroll-reveal.is-visible:hover {
   box-shadow: 0 8px 20px rgba(5, 150, 105, 0.22);
 }
 
+.services-voice-cta-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  flex-shrink: 0;
+}
+
+.btn-ai-receptionist-calendar-cta {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 46px;
+  padding: 11px 18px;
+  border-radius: 10px;
+  font-family: var(--font-sans);
+  font-size: 0.85rem;
+  font-weight: 700;
+  line-height: 1.3;
+  text-align: center;
+  cursor: pointer;
+  color: var(--text-primary);
+  background: rgba(148, 163, 184, 0.1);
+  border: 1px solid rgba(148, 163, 184, 0.34);
+  flex-shrink: 0;
+  transition: background-color 160ms ease, border-color 160ms ease, color 160ms ease, transform 160ms ease;
+}
+
+.btn-ai-receptionist-calendar-cta:hover,
+.btn-ai-receptionist-calendar-cta:focus-visible {
+  border-color: rgba(56, 189, 248, 0.65);
+  background: rgba(56, 189, 248, 0.14);
+  color: #38bdf8;
+  transform: translateY(-1px);
+}
+
+[data-theme="light"] .btn-ai-receptionist-calendar-cta {
+  color: #0f172a;
+  background: rgba(255, 255, 255, 0.88);
+  border-color: rgba(100, 116, 139, 0.38);
+}
+
+[data-theme="light"] .btn-ai-receptionist-calendar-cta:hover,
+[data-theme="light"] .btn-ai-receptionist-calendar-cta:focus-visible {
+  border-color: #0284c7;
+  background: rgba(2, 132, 199, 0.1);
+  color: #0369a1;
+}
+
 .contact-voice-cta-row {
-  margin-top: 2px;
+  margin-top: 4px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
 }
 
 .btn-ai-receptionist-cta-full {
   width: 100%;
+}
+
+.gb-sys05-sandbox-note {
+  margin: -4px 0 4px;
+  padding: 7px 11px;
+  border-radius: 9px;
+  background: rgba(56, 189, 248, 0.08);
+  border: 1px solid rgba(56, 189, 248, 0.24);
+  font-size: 0.77rem;
+  line-height: 1.45;
+  color: var(--text-desc);
+  display: flex;
+  align-items: flex-start;
+  gap: 7px;
+}
+
+.gb-sys05-sandbox-note strong {
+  color: var(--text-primary);
+  font-family: var(--font-mono);
+  font-size: 0.74rem;
+}
+
+[data-theme="light"] .gb-sys05-sandbox-note {
+  background: rgba(2, 132, 199, 0.07);
+  border-color: rgba(2, 132, 199, 0.28);
 }
 
 @media (max-width: 768px) {
@@ -7531,7 +7613,14 @@ html.js-scroll-ready .web-card.scroll-reveal.is-visible:hover {
     width: 100%;
   }
 
-  .web-card.services-voice-cta-banner .btn-ai-receptionist-cta {
+  .services-voice-cta-actions {
+    width: 100%;
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .web-card.services-voice-cta-banner .btn-ai-receptionist-cta,
+  .web-card.services-voice-cta-banner .btn-ai-receptionist-calendar-cta {
     width: 100%;
   }
 }
@@ -11205,6 +11294,10 @@ html.js-scroll-ready .web-card.scroll-reveal.is-visible:hover {
   gap: 8px;
   padding-top: 6px;
   border-top: 1px solid rgba(148, 163, 184, 0.16);
+}
+
+.gb-sys05-modal-footer.is-single-action {
+  grid-template-columns: 1fr;
 }
 
 .gb-sys05-footer-link {

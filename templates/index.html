@@ -1939,6 +1939,10 @@
             <p class="project-card-desc">
               Real-time VAPI voice AI that checks live multi-timezone calendar availability, verifies caller email letter-by-letter, sends Google Meet / Zoom invites, and logs every booking to Appointment.xlsx.
             </p>
+            <p class="gb-sys05-sandbox-note" data-testid="sys05-sandbox-note">
+              <span aria-hidden="true">🧪</span>
+              <span>Live Demo Sandbox (<strong id="gb-sys05-demo-host-email">glennard.tasico.va@gmail.com</strong>) &mdash; Demo bookings stay separate from real client audits.</span>
+            </p>
 
             <!-- 3. Compact Tech Stack Row -->
             <div class="project-stack-pills">
@@ -1970,15 +1974,15 @@
                 <strong class="tryme-callout-text">Try Me! Click Below Options</strong>
                 <span class="tryme-pointer-icon" aria-hidden="true">✦</span>
               </div>
-              <div class="project-tryme-buttons">
+              <div class="project-tryme-buttons is-grid-2x2">
                 <button
                   type="button"
                   id="project5CallVapiBtn"
                   class="btn-project-widget btn-live-launcher"
                   data-workflow-slot="sys05"
                   data-workflow-title="Portfolio SYS-05 — VAPI Live Calendar Booking (Appointment.xlsx)"
-                  onclick="event.stopPropagation(); openSys05VapiModal(this);"
-                  title="Call AI Receptionist (Riley) — Live VAPI Voice Booking Demo"
+                  onclick="event.stopPropagation(); openSys05VapiModal(this, 'sys05');"
+                  title="Call AI Receptionist (Riley) — Live VAPI Voice Demo Sandbox"
                 >
                   <span>📞 Call AI Receptionist</span>
                 </button>
@@ -1989,9 +1993,9 @@
                   data-workflow-slot="sys05"
                   data-workflow-title="Portfolio SYS-05 — VAPI Live Calendar Booking (Appointment.xlsx)"
                   onclick="event.stopPropagation(); openGlennBotSpreadsheetViewerModal('sys05');"
-                  title="View Appointment.xlsx (Live Sync Spreadsheet)"
+                  title="View Appointment.xlsx (Live Demo Sync Spreadsheet)"
                 >
-                  <span>📊 View Appointments</span>
+                  <span>📊 View Appointment.xlsx</span>
                 </button>
                 <button
                   type="button"
@@ -1999,10 +2003,21 @@
                   class="btn-project-widget btn-live-launcher"
                   data-workflow-slot="sys05"
                   data-workflow-title="Portfolio SYS-05 — VAPI Live Calendar Booking (Appointment.xlsx)"
-                  onclick="event.stopPropagation(); openSys05CalendarViewerPopup();"
-                  title="View Live Calendar Appointments"
+                  onclick="event.stopPropagation(); openSys05CalendarViewerModal();"
+                  title="View Live Demo Sandbox Calendar Appointments"
                 >
                   <span>📅 View Calendar Appointments</span>
+                </button>
+                <button
+                  type="button"
+                  id="project5ViewWorkflowBtn"
+                  class="btn-project-widget btn-live-launcher"
+                  data-workflow-slot="sys05"
+                  data-workflow-title="Portfolio SYS-05 — VAPI Live Calendar Booking (Appointment.xlsx)"
+                  onclick="event.stopPropagation(); openSys05WorkflowViewerModal();"
+                  title="View Read-Only VAPI Booking Workflow Canvas"
+                >
+                  <span>🔍 View Workflow</span>
                 </button>
               </div>
             </div>
@@ -2229,23 +2244,33 @@
         </article>
       </div>
 
-      <!-- Live AI Voice Receptionist Conversion Strip -->
+      <!-- Live AI Voice Receptionist Conversion Strip (Real Client Audit Track) -->
       <div id="services-ai-receptionist-cta" class="web-card services-voice-cta-banner scroll-reveal" data-reveal-delay="220">
         <div class="services-voice-cta-copy">
-          <span class="services-voice-cta-kicker">LIVE AUTOMATED BOOKING DEMO</span>
-          <h3 class="services-voice-cta-title">Want to see live voice automation before we talk?</h3>
+          <span class="services-voice-cta-kicker">REAL CLIENT AUDIT &bull; LIVE AI VOICE SCHEDULING</span>
+          <h3 class="services-voice-cta-title">Ready to book your real 15-minute automation audit?</h3>
           <p class="services-voice-cta-desc">
-            Speak with my VAPI AI Receptionist right now—it checks live multi-timezone availability and sends your Google Meet or Zoom invite automatically.
+            Speak directly with my VAPI AI Receptionist&mdash;it checks live multi-timezone availability on my real client calendar and sends your Google Meet or Zoom invite automatically.
           </p>
         </div>
-        <button
-          type="button"
-          id="services-book-ai-receptionist-btn"
-          class="btn-ai-receptionist-cta"
-          onclick="openSys05VapiModal(this);"
-        >
-          <span>📞 Book a Free 15-Min Audit with My AI Receptionist</span>
-        </button>
+        <div class="services-voice-cta-actions">
+          <button
+            type="button"
+            id="services-book-ai-receptionist-btn"
+            class="btn-ai-receptionist-cta"
+            onclick="openLiveAuditVapiModal(this);"
+          >
+            <span>📞 Book a Free 15-Min Audit with My AI Receptionist</span>
+          </button>
+          <button
+            type="button"
+            id="services-view-live-audit-calendar-btn"
+            class="btn-ai-receptionist-calendar-cta"
+            onclick="openLiveAuditCalendarViewerModal();"
+          >
+            <span>📅 View Calendar Appointments</span>
+          </button>
+        </div>
       </div>
     </section>
 
@@ -2518,9 +2543,17 @@
                 type="button"
                 id="contact-book-ai-receptionist-btn"
                 class="btn-ai-receptionist-cta btn-ai-receptionist-cta-full"
-                onclick="openSys05VapiModal(this);"
+                onclick="openLiveAuditVapiModal(this);"
               >
                 <span>📞 Book a Free 15-Min Audit with My AI Receptionist</span>
+              </button>
+              <button
+                type="button"
+                id="contact-view-live-audit-calendar-btn"
+                class="btn-ai-receptionist-calendar-cta btn-ai-receptionist-cta-full"
+                onclick="openLiveAuditCalendarViewerModal();"
+              >
+                <span>📅 View Calendar Appointments</span>
               </button>
             </div>
           </form>
@@ -3677,13 +3710,14 @@
     </div>
   </div>
 
-  <!-- SYS-05 Live VAPI AI Voice Receptionist & Appointment Booking Modal -->
+  <!-- Dual-Track Live VAPI AI Voice Receptionist Modal (SYS-05 Demo Sandbox & Real Client Audit) -->
   <div
     id="gb-sys05-vapi-modal"
     class="gb-comment-chooser-backdrop gb-sys05-vapi-backdrop"
     role="dialog"
     aria-modal="true"
     aria-labelledby="gb-sys05-vapi-title"
+    data-vapi-track="sys05"
     hidden
   >
     <div
@@ -3692,18 +3726,18 @@
     >
       <div class="gb-comment-chooser-header gb-sys05-vapi-header">
         <div>
-          <span class="gb-comment-chooser-eyebrow">
-            SYS-05 &bull; VAPI REAL-TIME VOICE AI &bull; PURE JSON BOOKING
+          <span id="gb-sys05-vapi-eyebrow" class="gb-comment-chooser-eyebrow">
+            SYS-05 DEMO SANDBOX &bull; VAPI REAL-TIME VOICE AI &bull; PURE JSON BOOKING
           </span>
           <h3 id="gb-sys05-vapi-title" class="gb-comment-chooser-title">
-            📞 AI Voice Receptionist (Riley) — Live Appointment Booking
+            📞 AI Voice Receptionist (Riley) — Live Demo Sandbox
           </h3>
         </div>
         <button
           type="button"
           id="gb-sys05-vapi-close-btn"
           class="gb-comment-chooser-close"
-          aria-label="Close SYS-05 VAPI Voice Booking Modal"
+          aria-label="Close VAPI Voice Booking Modal"
         >
           <span>&times;</span>
         </button>
@@ -3771,7 +3805,7 @@
           <!-- Visitor Quick-Tips Bar -->
           <div class="gb-sys05-quick-tips" data-testid="sys05-quick-tips">
             <span class="gb-sys05-tips-icon" aria-hidden="true">💡</span>
-            <p>
+            <p id="gb-sys05-quick-tips-text">
               Use earphones on mobile to prevent echo &middot; Ask to book a <strong>Google Meet</strong> or <strong>Zoom</strong> meeting in <strong>ANY timezone</strong> (PH, US, UK, Dubai, AU) with your preferred From &rarr; To time.
             </p>
           </div>
@@ -3783,17 +3817,17 @@
         <!-- Post-Call CTA Banner -->
         <div id="gb-sys05-postcall-cta" class="gb-sys05-postcall-cta" hidden data-testid="sys05-postcall-cta">
           <div class="gb-sys05-postcall-copy">
-            <strong>Call ended &mdash; check your live booking log!</strong>
-            <span>Every confirmed appointment syncs automatically to Appointment.xlsx with Google Meet / Zoom links.</span>
+            <strong id="gb-sys05-postcall-title">Call ended &mdash; check your live booking log!</strong>
+            <span id="gb-sys05-postcall-desc">Every confirmed demo appointment syncs automatically to Appointment.xlsx with Google Meet / Zoom links.</span>
           </div>
           <a
             id="gb-sys05-view-booking-btn"
             class="gb-sys05-btn-view-sheet"
             data-sys05-viewer-kind="spreadsheet"
             href="https://glennbot.2.29.196.54.sslip.io/api/v1/automations/spreadsheet-viewer?slot=sys05&amp;theme=dark"
-            onclick="event.preventDefault(); event.stopPropagation(); openGlennBotSpreadsheetViewerModal('sys05');"
+            onclick="event.preventDefault(); event.stopPropagation(); handleSys05PostCallCtaClick();"
           >
-            <span>View Your Booking in Appointment.xlsx &rarr;</span>
+            <span id="gb-sys05-view-booking-label">View Your Booking in Appointment.xlsx &rarr;</span>
           </a>
         </div>
 
@@ -3811,20 +3845,20 @@
           >
             <div id="gb-sys05-transcript-empty" class="gb-sys05-transcript-empty">
               <p>
-                Click <strong>Call AI Receptionist (Riley)</strong> above to speak live with the VAPI Voice Receptionist. Riley checks live multi-timezone calendar availability, verifies your email letter-by-letter, and books your Google Meet or Zoom invite directly into <strong>Appointment.xlsx</strong>.
+                Click <strong>Call AI Receptionist (Riley)</strong> above to speak live with the VAPI Voice Receptionist. Riley checks live multi-timezone calendar availability on the demo sandbox (<strong>glennard.tasico.va@gmail.com</strong>), verifies your email letter-by-letter, and books your Google Meet or Zoom invite directly into <strong>Appointment.xlsx</strong>.
               </p>
             </div>
           </div>
         </div>
 
         <!-- Modal Footer Quick Actions -->
-        <div class="gb-sys05-modal-footer">
+        <div id="gb-sys05-modal-footer" class="gb-sys05-modal-footer">
           <a
             id="gb-sys05-footer-workflow-link"
             class="gb-sys05-footer-link"
             data-sys05-viewer-kind="workflow"
             href="https://glennbot.2.29.196.54.sslip.io/api/v1/automations/workflow-viewer?slot=sys05&amp;theme=dark"
-            onclick="event.preventDefault(); event.stopPropagation(); openGlennBotWorkflowViewerPopup('sys05');"
+            onclick="event.preventDefault(); event.stopPropagation(); openSys05WorkflowViewerModal();"
           >
             <span>🔍 View VAPI Workflow (Read-Only Canvas)</span>
           </a>
@@ -3842,12 +3876,13 @@
             class="gb-sys05-footer-link"
             data-sys05-viewer-kind="calendar"
             href="https://glennbot.2.29.196.54.sslip.io/api/v1/portfolio/calendar/viewer?theme=dark"
-            onclick="event.preventDefault(); event.stopPropagation(); openSys05CalendarViewerPopup();"
+            onclick="event.preventDefault(); event.stopPropagation(); handleVapiModalCalendarLinkClick();"
           >
             <span>📅 View Calendar Appointments</span>
           </a>
           <button
             type="button"
+            id="gb-sys05-footer-copy-btn"
             class="gb-sys05-footer-link"
             onclick="event.stopPropagation(); copyGlennBotPublicWorkflowJson('sys05', 'Portfolio SYS-05 — VAPI Live Calendar Booking (Appointment.xlsx)');"
           >
@@ -4799,6 +4834,7 @@
           <h3 id="gb-spreadsheet-viewer-modal-title" class="gb-comment-chooser-title">
             📊 Read-Only Automation Spreadsheet
           </h3>
+          <p id="gb-spreadsheet-viewer-subtitle" class="gb-comment-chooser-subtitle" hidden></p>
         </div>
         <button
           type="button"
@@ -4838,6 +4874,78 @@
           id="gb-spreadsheet-viewer-iframe"
           class="gb-spreadsheet-viewer-iframe"
           title="GlennBot Automations Read-Only Spreadsheet Viewer"
+        ></iframe>
+      </div>
+    </div>
+  </div>
+
+  <!-- Dual-Track In-Page Viewer Modal (SYS-05 Demo Calendar, SYS-05 Workflow Canvas, & Privacy-Masked Live Client Audit Calendar) -->
+  <div
+    id="gb-inpage-viewer-modal"
+    class="gb-comment-chooser-backdrop"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="gb-inpage-viewer-modal-title"
+    data-viewer-kind=""
+    onclick="if(event.target===this) closeInPageGlennBotViewerModal();"
+    hidden
+  >
+    <div
+      class="gb-comment-chooser-dialog gb-spreadsheet-viewer-dialog"
+      onclick="event.stopPropagation();"
+    >
+      <div class="gb-comment-chooser-header">
+        <div>
+          <span id="gb-inpage-viewer-eyebrow" class="gb-comment-chooser-eyebrow">
+            LIVE MULTI-TIMEZONE CALENDAR VIEWER
+          </span>
+          <h3 id="gb-inpage-viewer-modal-title" class="gb-comment-chooser-title">
+            📅 Live Calendar Appointments
+          </h3>
+          <p id="gb-inpage-viewer-subtitle" class="gb-comment-chooser-subtitle"></p>
+        </div>
+        <button
+          type="button"
+          id="gb-inpage-viewer-close-btn"
+          class="gb-comment-chooser-close"
+          onclick="closeInPageGlennBotViewerModal()"
+          aria-label="Close Live Viewer Modal"
+        >
+          <span>&times;</span>
+        </button>
+      </div>
+
+      <div class="gb-spreadsheet-viewer-shell">
+        <div class="gb-spreadsheet-viewer-bar">
+          <div style="display: flex; align-items: center; gap: 8px; min-width: 0; flex-wrap: wrap;">
+            <span
+              id="gb-inpage-viewer-badge"
+              style="font-size: 11px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.05em; color: #34d399;"
+            >
+              Live Read-Only View
+            </span>
+            <code
+              id="gb-inpage-viewer-endpoint-label"
+              style="font-size: 11px; color: #38bdf8; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;"
+            >
+              /api/v1/portfolio/calendar/viewer?theme=dark
+            </code>
+          </div>
+          <div style="display: flex; align-items: center; gap: 6px; flex-shrink: 0;">
+            <button
+              type="button"
+              class="gb-embed-toolbar-btn"
+              onclick="reloadInPageGlennBotViewerIframe()"
+              title="Reload Live Viewer"
+            >
+              ↻ Reload
+            </button>
+          </div>
+        </div>
+        <iframe
+          id="gb-inpage-viewer-iframe"
+          class="gb-spreadsheet-viewer-iframe"
+          title="GlennBot Automations Live In-Page Viewer"
         ></iframe>
       </div>
     </div>

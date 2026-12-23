@@ -3094,8 +3094,11 @@ export function shouldSwitchWorkflowBubbleOnHover(state, nextMenuKey) {
  * SYS-05: VAPI AI Voice Receptionist & Live Appointment Booking — pure configuration,
  * status badge, bubble viewer URL, and live transcript state helpers (zero secrets).
  */
-export const SYS05_VAPI_CONFIG_URL = `${GLENNBOT_WORKFLOW_BACKEND_BASE_URL}/api/portfolio/vapi/config`;
+export const SYS05_VAPI_CONFIG_URL = `${GLENNBOT_WORKFLOW_BACKEND_BASE_URL}/api/v1/portfolio/vapi/config`;
 export const SYS05_VAPI_SDK_ESM_URL = "https://esm.sh/@vapi-ai/web@2.5.2?bundle";
+export const SYS05_DEFAULT_HOST_EMAIL = "glennard.tasico.va@gmail.com";
+export const LIVE_AUDIT_DEFAULT_HOST_EMAIL = "glennardtasico@gmail.com";
+export const LIVE_AUDIT_DEFAULT_CALENDAR_VIEWER_PATH = "/api/v1/portfolio/live-audit/calendar/viewer";
 export const SYS05_DEFAULT_BUBBLE_URLS = {
   workflow_viewer: "/api/v1/automations/workflow-viewer?slot=sys05",
   workflow_json: "/api/v1/automations/public-workflow?slot=sys05&raw=1",
@@ -3154,6 +3157,78 @@ export const SYS05_PROJECT_SPEC = {
   ],
 };
 
+export function resolveDualTrackVapiConfig(rawConfig = {}, track = "sys05") {
+  const data = rawConfig && typeof rawConfig === "object" ? rawConfig : {};
+  const normalizedTrack = String(track || "").trim().toLowerCase() === "live_audit" ? "live_audit" : "sys05";
+  const topAssistantName =
+    data.assistant_name && String(data.assistant_name).trim()
+      ? String(data.assistant_name).trim()
+      : "Riley";
+
+  if (normalizedTrack === "live_audit") {
+    const liveAudit = data.live_audit && typeof data.live_audit === "object" ? data.live_audit : {};
+    const livePublicKey = String(liveAudit.public_key || data.public_key || "").trim();
+    const liveAssistantId = String(liveAudit.assistant_id || data.assistant_id || "").trim();
+    const hostEmail = String(liveAudit.calendar_host_email || LIVE_AUDIT_DEFAULT_HOST_EMAIL).trim();
+    const calendarViewerPath = String(
+      liveAudit.calendar_viewer_url || LIVE_AUDIT_DEFAULT_CALENDAR_VIEWER_PATH
+    ).trim();
+    const configured =
+      typeof liveAudit.configured === "boolean"
+        ? liveAudit.configured
+        : Boolean(data.configured && livePublicKey && liveAssistantId);
+    const bookingActive =
+      typeof liveAudit.booking_automation_active === "boolean"
+        ? liveAudit.booking_automation_active
+        : Boolean(data.booking_automation_active);
+    const privacyProtected =
+      typeof liveAudit.privacy_protected === "boolean" ? liveAudit.privacy_protected : true;
+
+    return {
+      track: "live_audit",
+      configured,
+      public_key: livePublicKey,
+      assistant_id: liveAssistantId,
+      assistant_name: topAssistantName,
+      calendar_host_email: hostEmail,
+      booking_automation_active: bookingActive,
+      calendar_viewer_url: calendarViewerPath,
+      privacy_protected: privacyProtected,
+      isDemoSandbox: false,
+      allowWorkflowActions: false,
+    };
+  }
+
+  const bubbleUrls =
+    data.bubble_menu_urls && typeof data.bubble_menu_urls === "object"
+      ? data.bubble_menu_urls
+      : {};
+  return {
+    track: "sys05",
+    configured: Boolean(data.configured),
+    public_key: String(data.public_key || "").trim(),
+    assistant_id: String(data.assistant_id || "").trim(),
+    assistant_name: topAssistantName,
+    calendar_host_email: String(data.calendar_host_email || SYS05_DEFAULT_HOST_EMAIL).trim(),
+    booking_automation_active: Boolean(data.booking_automation_active),
+    calendar_viewer_url: String(
+      bubbleUrls.calendar_viewer || SYS05_DEFAULT_BUBBLE_URLS.calendar_viewer
+    ).trim(),
+    workflow_viewer_url: String(
+      bubbleUrls.workflow_viewer || SYS05_DEFAULT_BUBBLE_URLS.workflow_viewer
+    ).trim(),
+    spreadsheet_viewer_url: String(
+      bubbleUrls.spreadsheet_viewer || SYS05_DEFAULT_BUBBLE_URLS.spreadsheet_viewer
+    ).trim(),
+    workflow_json_url: String(
+      bubbleUrls.workflow_json || SYS05_DEFAULT_BUBBLE_URLS.workflow_json
+    ).trim(),
+    privacy_protected: false,
+    isDemoSandbox: true,
+    allowWorkflowActions: true,
+  };
+}
+
 export function resolveSys05LiveStatusPill(config = {}) {
   const data = config && typeof config === "object" ? config : {};
   const configured = Boolean(data.configured);
@@ -3194,6 +3269,75 @@ export function buildSys05ViewerUrl(pathOrUrl, theme = "dark", forceReload = fal
     ? fullBase.replace(/([?&]theme=)[^&]*/i, `$1${encodeURIComponent(cleanTheme)}`)
     : `${fullBase}${sep}theme=${encodeURIComponent(cleanTheme)}`;
   return forceReload ? `${withTheme}&_t=${Date.now()}` : withTheme;
+}
+
+export function buildDualTrackViewerModalDescriptor(kind = "sys05_calendar", rawConfig = {}, theme = "dark") {
+  const cleanTheme = normalizePortfolioTheme(theme);
+  const cleanKind = String(kind || "sys05_calendar").trim().toLowerCase();
+
+  if (cleanKind === "live_audit_calendar") {
+    const liveCfg = resolveDualTrackVapiConfig(rawConfig, "live_audit");
+    const iframeUrl = buildSys05ViewerUrl(liveCfg.calendar_viewer_url, cleanTheme, false);
+    const endpointPath = iframeUrl.replace(GLENNBOT_WORKFLOW_BACKEND_BASE_URL, "");
+    return {
+      kind: "live_audit_calendar",
+      eyebrow: "FREE 15-MIN AUDIT • PRIVACY-PROTECTED LIVE CALENDAR",
+      title: "📅 Live Client Audit Calendar Appointments",
+      subtitle: `Real Client Schedule (${liveCfg.calendar_host_email}) • Client Name & Email Hidden for Privacy`,
+      badgeLabel: "Privacy-Masked Real Schedule",
+      endpointPath,
+      iframeUrl,
+      hostEmail: liveCfg.calendar_host_email,
+      privacyProtected: true,
+    };
+  }
+
+  const demoCfg = resolveDualTrackVapiConfig(rawConfig, "sys05");
+  if (cleanKind === "sys05_workflow") {
+    const iframeUrl = buildSys05ViewerUrl(demoCfg.workflow_viewer_url, cleanTheme, false);
+    const endpointPath = iframeUrl.replace(GLENNBOT_WORKFLOW_BACKEND_BASE_URL, "");
+    return {
+      kind: "sys05_workflow",
+      eyebrow: "SYS-05 DEMO SANDBOX • READ-ONLY VAPI WORKFLOW CANVAS",
+      title: "🔍 SYS-05 VAPI Booking Workflow (Read-Only Canvas)",
+      subtitle: `Live Demo Sandbox (${demoCfg.calendar_host_email}) • 100% Pure JSON Portable Workflow`,
+      badgeLabel: "100% Read-Only Workflow Canvas",
+      endpointPath,
+      iframeUrl,
+      hostEmail: demoCfg.calendar_host_email,
+      privacyProtected: false,
+    };
+  }
+
+  if (cleanKind === "sys05_spreadsheet") {
+    const iframeUrl = buildSys05ViewerUrl(demoCfg.spreadsheet_viewer_url, cleanTheme, false);
+    const endpointPath = iframeUrl.replace(GLENNBOT_WORKFLOW_BACKEND_BASE_URL, "");
+    return {
+      kind: "sys05_spreadsheet",
+      eyebrow: `SYS-05 DEMO SANDBOX (${demoCfg.calendar_host_email}) • LIVE GOOGLE DRIVE SYNC`,
+      title: "📊 SYS-05 Live Booking Log (Appointment.xlsx)",
+      subtitle: `Live Demo Sandbox (${demoCfg.calendar_host_email}) • Demo bookings stay separate from real client audits`,
+      badgeLabel: "100% Read-Only Live Sheet",
+      endpointPath,
+      iframeUrl,
+      hostEmail: demoCfg.calendar_host_email,
+      privacyProtected: false,
+    };
+  }
+
+  const iframeUrl = buildSys05ViewerUrl(demoCfg.calendar_viewer_url, cleanTheme, false);
+  const endpointPath = iframeUrl.replace(GLENNBOT_WORKFLOW_BACKEND_BASE_URL, "");
+  return {
+    kind: "sys05_calendar",
+    eyebrow: "SYS-05 DEMO SANDBOX • LIVE MULTI-TIMEZONE CALENDAR",
+    title: "📅 SYS-05 Demo Calendar Appointments",
+    subtitle: `Live Demo Sandbox (${demoCfg.calendar_host_email}) • Separate from Real Client Audits`,
+    badgeLabel: "Live Demo Sandbox Calendar",
+    endpointPath,
+    iframeUrl,
+    hostEmail: demoCfg.calendar_host_email,
+    privacyProtected: false,
+  };
 }
 
 export function formatCallDurationMMSS(totalSeconds = 0) {
