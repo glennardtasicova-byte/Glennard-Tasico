@@ -6715,6 +6715,12 @@ async function handleVapiToolCall(event) {
         typeof liveAudit.booking_automation_active === "boolean"
           ? liveAudit.booking_automation_active
           : Boolean(data.booking_automation_active);
+      const calendarConnected =
+        typeof liveAudit.calendar_connected === "boolean"
+          ? liveAudit.calendar_connected
+          : typeof data.calendar_connected === "boolean"
+          ? data.calendar_connected
+          : true;
       const privacyProtected =
         typeof liveAudit.privacy_protected === "boolean" ? liveAudit.privacy_protected : true;
 
@@ -6726,6 +6732,7 @@ async function handleVapiToolCall(event) {
         assistant_name: assistantName,
         calendar_host_email: hostEmail,
         booking_automation_active: bookingActive,
+        calendar_connected: calendarConnected,
         calendar_viewer_url: calendarViewerPath,
         privacy_protected: privacyProtected,
       };
@@ -6735,6 +6742,8 @@ async function handleVapiToolCall(event) {
       data.bubble_menu_urls && typeof data.bubble_menu_urls === "object"
         ? data.bubble_menu_urls
         : {};
+    const sys05CalendarConnected =
+      typeof data.calendar_connected === "boolean" ? data.calendar_connected : true;
     return {
       track: "sys05",
       configured: Boolean(data.configured),
@@ -6743,6 +6752,7 @@ async function handleVapiToolCall(event) {
       assistant_name: assistantName,
       calendar_host_email: String(data.calendar_host_email || "glennard.tasico.va@gmail.com").trim(),
       booking_automation_active: Boolean(data.booking_automation_active),
+      calendar_connected: sys05CalendarConnected,
       calendar_viewer_url: String(
         bubbleUrls.calendar_viewer || "/api/v1/portfolio/calendar/viewer"
       ).trim(),
@@ -9234,6 +9244,7 @@ async function handleVapiToolCall(event) {
     const transcriptList = document.getElementById("gb-sys05-transcript-list");
 
     let activeVapiTrack = "sys05";
+    let hasResolvedInitialConfig = false;
     let vapiClient = null;
     let callActive = false;
     let callConnecting = false;
@@ -9241,6 +9252,13 @@ async function handleVapiToolCall(event) {
     let elapsedSeconds = 0;
     let timerInterval = null;
     let transcriptEntries = [];
+
+    function setElementVisible(el, visible) {
+      if (!el) return;
+      el.hidden = !visible;
+      el.style.display = visible ? "" : "none";
+      el.setAttribute("aria-hidden", visible ? "false" : "true");
+    }
 
     function escapeHtmlInline(str) {
       return String(str || "")
@@ -9266,10 +9284,11 @@ async function handleVapiToolCall(event) {
     function resolveStatusVariant(trackCfg) {
       const configured = Boolean(trackCfg && trackCfg.configured === true);
       const bookingActive = Boolean(trackCfg && trackCfg.booking_automation_active === true);
-      if (configured && bookingActive) {
+      const calendarConnected = Boolean(trackCfg && trackCfg.calendar_connected !== false);
+      if (configured && bookingActive && calendarConnected) {
         return { variant: "is-emerald", label: "LIVE VOICE BOOKING" };
       }
-      if (configured && !bookingActive) {
+      if (configured && (!bookingActive || !calendarConnected)) {
         return { variant: "is-amber", label: "VOICE Q&A ONLY (BOOKING PAUSED)" };
       }
       return { variant: "is-neutral", label: "VOICE DEMO STANDBY" };
@@ -9287,10 +9306,12 @@ async function handleVapiToolCall(event) {
         demoHostEmailEl.textContent = sys05Cfg.calendar_host_email;
       }
 
-      const cardPillState = resolveStatusVariant(sys05Cfg);
-      const modalPillState = resolveStatusVariant(activeCfg);
-      applyStatusPill(cardStatusPill, cardStatusText, cardPillState.variant, cardPillState.label);
-      applyStatusPill(modalStatusPill, modalStatusText, modalPillState.variant, modalPillState.label);
+      if (rawCfg || hasResolvedInitialConfig) {
+        const cardPillState = resolveStatusVariant(sys05Cfg);
+        const modalPillState = resolveStatusVariant(activeCfg);
+        applyStatusPill(cardStatusPill, cardStatusText, cardPillState.variant, cardPillState.label);
+        applyStatusPill(modalStatusPill, modalStatusText, modalPillState.variant, modalPillState.label);
+      }
 
       if (activeVapiTrack === "live_audit") {
         if (modalEyebrow) {
@@ -9313,10 +9334,10 @@ async function handleVapiToolCall(event) {
         if (viewBookingLabel) {
           viewBookingLabel.textContent = "View Calendar Appointments →";
         }
-        if (footerWorkflowLink) footerWorkflowLink.hidden = true;
-        if (footerSpreadsheetLink) footerSpreadsheetLink.hidden = true;
-        if (footerCopyBtn) footerCopyBtn.hidden = true;
-        if (footerCalendarLink) footerCalendarLink.hidden = false;
+        setElementVisible(footerWorkflowLink, false);
+        setElementVisible(footerSpreadsheetLink, false);
+        setElementVisible(footerCopyBtn, false);
+        setElementVisible(footerCalendarLink, true);
         if (modalFooter) modalFooter.classList.add("is-single-action");
       } else {
         if (modalEyebrow) {
@@ -9339,10 +9360,10 @@ async function handleVapiToolCall(event) {
         if (viewBookingLabel) {
           viewBookingLabel.textContent = "View Your Booking in Appointment.xlsx →";
         }
-        if (footerWorkflowLink) footerWorkflowLink.hidden = false;
-        if (footerSpreadsheetLink) footerSpreadsheetLink.hidden = false;
-        if (footerCopyBtn) footerCopyBtn.hidden = false;
-        if (footerCalendarLink) footerCalendarLink.hidden = false;
+        setElementVisible(footerWorkflowLink, true);
+        setElementVisible(footerSpreadsheetLink, true);
+        setElementVisible(footerCopyBtn, true);
+        setElementVisible(footerCalendarLink, true);
         if (modalFooter) modalFooter.classList.remove("is-single-action");
       }
 
@@ -9495,6 +9516,7 @@ async function handleVapiToolCall(event) {
       try {
         const resp = await fetch(VAPI_CONFIG_URL, {
           method: "GET",
+          cache: "no-store",
           headers: { Accept: "application/json" },
         });
         if (!resp.ok) {
@@ -9502,9 +9524,11 @@ async function handleVapiToolCall(event) {
         }
         const data = await resp.json();
         _sys05VapiConfigCache = data;
+        hasResolvedInitialConfig = true;
         applySys05ConfigToUI(data);
         return data;
       } catch (_err) {
+        hasResolvedInitialConfig = true;
         applySys05ConfigToUI(null);
         return null;
       }

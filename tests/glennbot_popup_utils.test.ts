@@ -1687,8 +1687,8 @@ test("01. Core Tech Stack updates, client-focused top navbar, and subtle footer 
   const mainJs = fs.readFileSync("static/js/main.js", "utf8");
 
   // 1. Cache-busting versions incremented
-  assert.ok(indexHtml.includes('/static/css/style.css?v=92'));
-  assert.ok(indexHtml.includes('/static/js/main.js?v=107'));
+  assert.ok(indexHtml.includes('/static/css/style.css?v=93'));
+  assert.ok(indexHtml.includes('/static/js/main.js?v=108'));
 
   // 2. Top header/navbar has NO Health Check link and retains client-focused navigation
   const headerStart = indexHtml.indexOf('<header class="site-header">');
@@ -2217,7 +2217,7 @@ test("SYS-03 pure JSON-driven email.batch architecture removes hardcoded spreads
   assert.ok(batchFnBody.includes('queuedContacts[i].batch_status = "Waiting"'));
 
   // 4. Cache-buster bumped
-  assert.ok(indexHtml.includes('/static/js/main.js?v=107'));
+  assert.ok(indexHtml.includes('/static/js/main.js?v=108'));
 });
 
 test("SYS-02 WhatsApp DM migrated completely to live connected GlennBot Automations (+63 995 260 1753 / wa.me/639952601753 / account_id 6b2217a2f209312492278d5b)", async () => {
@@ -3102,6 +3102,36 @@ test("Dual-Track AI Receptionist split: SYS-05 Demo Sandbox vs CTA Real Client A
   assert.ok(indexHtml.includes("Demo bookings stay separate from real client audits"));
   assert.ok(mainJs.includes('const inPageViewerIframe = document.getElementById("gb-inpage-viewer-iframe");'));
   assert.ok(mainJs.includes("inPageViewerIframe.contentWindow.postMessage(payload, targetOrigin);"));
+
+  // 5. Status pill requires configured && booking_automation_active && calendar_connected (never requires Zoom)
+  const googleOnlyLivePill = resolveSys05LiveStatusPill({
+    configured: true,
+    booking_automation_active: true,
+    calendar_connected: true,
+    calendar_providers: ["google_calendar"],
+    public_key: "pub_demo_key",
+    assistant_id: "asst_demo_123",
+  });
+  assert.equal(googleOnlyLivePill.tone, "emerald");
+  assert.equal(googleOnlyLivePill.label, "LIVE VOICE BOOKING");
+
+  const disconnectedCalPill = resolveSys05LiveStatusPill({
+    configured: true,
+    booking_automation_active: true,
+    calendar_connected: false,
+    public_key: "pub_demo_key",
+    assistant_id: "asst_demo_123",
+  });
+  assert.equal(disconnectedCalPill.tone, "amber");
+  assert.equal(disconnectedCalPill.label, "VOICE Q&A ONLY (BOOKING PAUSED)");
+
+  // 6. CSS explicitly enforces display: none !important on [hidden] and live_audit demo footer buttons
+  const styleCss = fs.readFileSync("static/css/style.css", "utf8");
+  assert.ok(styleCss.includes(".gb-sys05-footer-link[hidden]"));
+  assert.ok(styleCss.includes('#gb-sys05-vapi-modal[data-vapi-track="live_audit"] #gb-sys05-footer-workflow-link'));
+  assert.ok(styleCss.includes('#gb-sys05-vapi-modal[data-vapi-track="live_audit"] #gb-sys05-footer-spreadsheet-link'));
+  assert.ok(styleCss.includes('#gb-sys05-vapi-modal[data-vapi-track="live_audit"] #gb-sys05-footer-copy-btn'));
+  assert.ok(mainJs.includes('cache: "no-store"'));
 });
 
 

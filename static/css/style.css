@@ -11317,6 +11317,18 @@ html.js-scroll-ready .web-card.scroll-reveal.is-visible:hover {
   transition: border-color 0.15s ease, color 0.15s ease, background 0.15s ease;
 }
 
+.gb-sys05-footer-link[hidden],
+.gb-sys05-btn-primary[hidden],
+.gb-sys05-btn-secondary[hidden],
+.gb-sys05-btn-danger[hidden],
+.gb-sys05-postcall-cta[hidden],
+.gb-sys05-error-banner[hidden],
+#gb-sys05-vapi-modal[data-vapi-track="live_audit"] #gb-sys05-footer-workflow-link,
+#gb-sys05-vapi-modal[data-vapi-track="live_audit"] #gb-sys05-footer-spreadsheet-link,
+#gb-sys05-vapi-modal[data-vapi-track="live_audit"] #gb-sys05-footer-copy-btn {
+  display: none !important;
+}
+
 .gb-sys05-footer-link:hover {
   border-color: rgba(56, 189, 248, 0.55);
   color: #38bdf8;

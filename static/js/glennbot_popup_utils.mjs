@@ -3181,6 +3181,12 @@ export function resolveDualTrackVapiConfig(rawConfig = {}, track = "sys05") {
       typeof liveAudit.booking_automation_active === "boolean"
         ? liveAudit.booking_automation_active
         : Boolean(data.booking_automation_active);
+    const calendarConnected =
+      typeof liveAudit.calendar_connected === "boolean"
+        ? liveAudit.calendar_connected
+        : typeof data.calendar_connected === "boolean"
+        ? data.calendar_connected
+        : true;
     const privacyProtected =
       typeof liveAudit.privacy_protected === "boolean" ? liveAudit.privacy_protected : true;
 
@@ -3192,6 +3198,7 @@ export function resolveDualTrackVapiConfig(rawConfig = {}, track = "sys05") {
       assistant_name: topAssistantName,
       calendar_host_email: hostEmail,
       booking_automation_active: bookingActive,
+      calendar_connected: calendarConnected,
       calendar_viewer_url: calendarViewerPath,
       privacy_protected: privacyProtected,
       isDemoSandbox: false,
@@ -3203,6 +3210,8 @@ export function resolveDualTrackVapiConfig(rawConfig = {}, track = "sys05") {
     data.bubble_menu_urls && typeof data.bubble_menu_urls === "object"
       ? data.bubble_menu_urls
       : {};
+  const sys05CalendarConnected =
+    typeof data.calendar_connected === "boolean" ? data.calendar_connected : true;
   return {
     track: "sys05",
     configured: Boolean(data.configured),
@@ -3211,6 +3220,7 @@ export function resolveDualTrackVapiConfig(rawConfig = {}, track = "sys05") {
     assistant_name: topAssistantName,
     calendar_host_email: String(data.calendar_host_email || SYS05_DEFAULT_HOST_EMAIL).trim(),
     booking_automation_active: Boolean(data.booking_automation_active),
+    calendar_connected: sys05CalendarConnected,
     calendar_viewer_url: String(
       bubbleUrls.calendar_viewer || SYS05_DEFAULT_BUBBLE_URLS.calendar_viewer
     ).trim(),
@@ -3233,8 +3243,9 @@ export function resolveSys05LiveStatusPill(config = {}) {
   const data = config && typeof config === "object" ? config : {};
   const configured = Boolean(data.configured);
   const bookingActive = Boolean(data.booking_automation_active);
+  const calendarConnected = data.calendar_connected !== false;
 
-  if (configured && bookingActive) {
+  if (configured && bookingActive && calendarConnected) {
     return {
       label: "LIVE VOICE BOOKING",
       tone: "emerald",
@@ -3242,7 +3253,7 @@ export function resolveSys05LiveStatusPill(config = {}) {
       bookingActive: true,
     };
   }
-  if (configured && !bookingActive) {
+  if (configured && (!bookingActive || !calendarConnected)) {
     return {
       label: "VOICE Q&A ONLY (BOOKING PAUSED)",
       tone: "amber",
