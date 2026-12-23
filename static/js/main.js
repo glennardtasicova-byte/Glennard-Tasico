@@ -3649,29 +3649,12 @@ window.startSys03BatchEmailSend = startSys03BatchEmailSend;
       const activeSheetSlot = sheetModal ? sheetModal.getAttribute("data-spreadsheet-slot") : "";
       const sheetEndpointLabel = document.getElementById("gb-spreadsheet-viewer-endpoint-label");
       if (sheetEndpointLabel && activeSheetSlot) {
-        sheetEndpointLabel.textContent =
-          activeSheetSlot === "sys05"
-            ? `/api/v1/automations/spreadsheet-viewer?slot=sys05&theme=${currentTheme}`
-            : `/api/automations/spreadsheet-viewer?slot=${activeSheetSlot}&theme=${currentTheme}`;
+        sheetEndpointLabel.textContent = `/api/automations/spreadsheet-viewer?slot=${activeSheetSlot}&theme=${currentTheme}`;
       }
     }
 
-    const workflowIframe = document.getElementById("gb-workflow-viewer-iframe");
-    if (workflowIframe && workflowIframe.getAttribute("src") && workflowIframe.contentWindow) {
-      try {
-        workflowIframe.contentWindow.postMessage(payload, targetOrigin);
-      } catch (_e) {
-        // Ignore cross-origin frame postMessage errors if iframe is unloading
-      }
-      const wfModal = document.getElementById("gb-workflow-viewer-modal");
-      const activeWfSlot = wfModal ? wfModal.getAttribute("data-workflow-slot") : "";
-      const wfEndpointLabel = document.getElementById("gb-workflow-viewer-endpoint-label");
-      if (wfEndpointLabel && activeWfSlot) {
-        wfEndpointLabel.textContent =
-          activeWfSlot === "sys05"
-            ? `/api/v1/automations/workflow-viewer?slot=sys05&theme=${currentTheme}`
-            : `/api/automations/workflow-viewer?slot=${activeWfSlot}&theme=${currentTheme}`;
-      }
+    if (typeof syncSys05ExternalViewerLinks === "function") {
+      syncSys05ExternalViewerLinks(currentTheme);
     }
 
     const paypalIframe = document.getElementById("gb-sys04-paypal-widget-iframe");
@@ -5606,7 +5589,7 @@ async function handleVapiToolCall(event) {
             class="btn-sys01-popout btn-live-launcher"
             data-workflow-slot="sys05"
             data-workflow-title="Portfolio SYS-05 — VAPI Live Calendar Booking (Appointment.xlsx)"
-            onclick="event.stopPropagation(); openGlennBotSpreadsheetViewerModal('sys05');"
+            onclick="event.stopPropagation(); openSys05SpreadsheetViewerTab();"
           >
             <span>📊 View Appointment.xlsx</span>
           </button>
@@ -5724,7 +5707,8 @@ async function handleVapiToolCall(event) {
                 <div class="modal-workflow-footer">
                   <span class="modal-workflow-file" title="${escapeHtml(wf.jsonFile)}">${escapeHtml(wf.jsonFile)}</span>
                   <a
-                    href="${escapeHtml(wf.viewerUrl)}"
+                    href="${escapeHtml(projectId === "vapi-voice-booking" ? buildSys05WorkflowViewerUrl() : wf.viewerUrl)}"
+                    ${projectId === "vapi-voice-booking" ? 'data-sys05-viewer-kind="workflow"' : ""}
                     target="_blank"
                     rel="noopener noreferrer"
                     class="modal-workflow-viewer-link"
@@ -6617,82 +6601,62 @@ async function handleVapiToolCall(event) {
     return nextUrl;
   }
 
-  function buildWorkflowViewerIframeUrl(slot, forceReload) {
-    const currentTheme = getActivePortfolioTheme();
-    const baseUrl =
-      slot === "sys05"
-        ? resolveSys05BubbleUrl("workflow_viewer", "/api/v1/automations/workflow-viewer?slot=sys05")
-        : `${WORKFLOW_BACKEND_BASE_URL}/api/automations/workflow-viewer?slot=${encodeURIComponent(slot)}`;
-    return appendThemeQueryParam(baseUrl, currentTheme, forceReload);
+  function openExternalUrlInNewTab(url) {
+    const safeUrl = String(url || "").trim();
+    if (!safeUrl) return;
+    const anchor = document.createElement("a");
+    anchor.href = safeUrl;
+    anchor.target = "_blank";
+    anchor.rel = "noopener noreferrer";
+    anchor.style.display = "none";
+    document.body.appendChild(anchor);
+    anchor.click();
+    document.body.removeChild(anchor);
   }
 
-  function openGlennBotWorkflowViewerModal(slot) {
-    const cleanSlot = String(slot || "").trim();
-    if (!cleanSlot || !ALLOWED_WORKFLOW_SLOTS[cleanSlot]) return;
-
-    const modal = document.getElementById("gb-workflow-viewer-modal");
-    const iframe = document.getElementById("gb-workflow-viewer-iframe");
-    const eyebrowEl = document.getElementById("gb-workflow-viewer-eyebrow");
-    const titleEl = document.getElementById("gb-workflow-viewer-modal-title");
-    const endpointEl = document.getElementById("gb-workflow-viewer-endpoint-label");
-    if (!modal || !iframe) return;
-
-    const currentTheme = getActivePortfolioTheme();
-    modal.setAttribute("data-workflow-slot", cleanSlot);
-    if (eyebrowEl) {
-      eyebrowEl.textContent =
-        cleanSlot === "sys05"
-          ? "SYS-05 • READ-ONLY WORKFLOW CANVAS • PURE JSON"
-          : "READ-ONLY WORKFLOW CANVAS • PURE JSON";
-    }
-    if (titleEl) {
-      titleEl.textContent =
-        cleanSlot === "sys05"
-          ? "🔍 SYS-05 VAPI Booking Workflow (Read-Only Canvas)"
-          : `🔍 ${ALLOWED_WORKFLOW_SLOTS[cleanSlot]}`;
-    }
-    if (endpointEl) {
-      endpointEl.textContent =
-        cleanSlot === "sys05"
-          ? `/api/v1/automations/workflow-viewer?slot=sys05&theme=${currentTheme}`
-          : `/api/automations/workflow-viewer?slot=${cleanSlot}&theme=${currentTheme}`;
-    }
-
-    iframe.setAttribute("src", buildWorkflowViewerIframeUrl(cleanSlot, false));
-    modal.hidden = false;
-    modal.classList.add("is-open");
-    document.body.style.overflow = "hidden";
+  function buildSys05WorkflowViewerUrl(themeOverride) {
+    const activeTheme = themeOverride || getActivePortfolioTheme();
+    const baseUrl = resolveSys05BubbleUrl(
+      "workflow_viewer",
+      "/api/v1/automations/workflow-viewer?slot=sys05"
+    );
+    return appendThemeQueryParam(baseUrl, activeTheme, false);
   }
 
-  function closeGlennBotWorkflowViewerModal() {
-    const modal = document.getElementById("gb-workflow-viewer-modal");
-    if (!modal) return;
-    modal.classList.remove("is-open");
-    modal.hidden = true;
-    document.body.style.overflow = "";
+  function buildSys05SpreadsheetViewerUrl(themeOverride) {
+    const activeTheme = themeOverride || getActivePortfolioTheme();
+    const baseUrl = resolveSys05BubbleUrl(
+      "spreadsheet_viewer",
+      "/api/v1/automations/spreadsheet-viewer?slot=sys05"
+    );
+    return appendThemeQueryParam(baseUrl, activeTheme, false);
   }
 
-  function reloadGlennBotWorkflowViewerIframe() {
-    const modal = document.getElementById("gb-workflow-viewer-modal");
-    const iframe = document.getElementById("gb-workflow-viewer-iframe");
-    if (!modal || !iframe) return;
-    const slot = modal.getAttribute("data-workflow-slot") || "sys05";
-    const currentTheme = getActivePortfolioTheme();
-    const endpointEl = document.getElementById("gb-workflow-viewer-endpoint-label");
-    if (endpointEl) {
-      endpointEl.textContent =
-        slot === "sys05"
-          ? `/api/v1/automations/workflow-viewer?slot=sys05&theme=${currentTheme}`
-          : `/api/automations/workflow-viewer?slot=${slot}&theme=${currentTheme}`;
-    }
-    iframe.setAttribute("src", buildWorkflowViewerIframeUrl(slot, true));
+  function openSys05WorkflowViewerTab() {
+    openExternalUrlInNewTab(buildSys05WorkflowViewerUrl());
+  }
+
+  function openSys05SpreadsheetViewerTab() {
+    openExternalUrlInNewTab(buildSys05SpreadsheetViewerUrl());
+  }
+
+  function syncSys05ExternalViewerLinks(themeOverride) {
+    const activeTheme = themeOverride || getActivePortfolioTheme();
+    const workflowUrl = buildSys05WorkflowViewerUrl(activeTheme);
+    const spreadsheetUrl = buildSys05SpreadsheetViewerUrl(activeTheme);
+    document.querySelectorAll("a[data-sys05-viewer-kind]").forEach((linkEl) => {
+      const kind = linkEl.getAttribute("data-sys05-viewer-kind");
+      linkEl.setAttribute("href", kind === "workflow" ? workflowUrl : spreadsheetUrl);
+      linkEl.setAttribute("target", "_blank");
+      linkEl.setAttribute("rel", "noopener noreferrer");
+    });
   }
 
   function openGlennBotWorkflowViewerPopup(slot) {
     const cleanSlot = String(slot || "").trim();
     if (!cleanSlot || !ALLOWED_WORKFLOW_SLOTS[cleanSlot]) return;
     if (cleanSlot === "sys05") {
-      openGlennBotWorkflowViewerModal("sys05");
+      openSys05WorkflowViewerTab();
       return;
     }
     const viewerUrl =
@@ -6777,13 +6741,6 @@ async function handleVapiToolCall(event) {
 
   function buildSpreadsheetViewerIframeUrl(spreadsheetSlot, forceReload) {
     const currentTheme = getActivePortfolioTheme();
-    if (spreadsheetSlot === "sys05") {
-      const baseSys05 = resolveSys05BubbleUrl(
-        "spreadsheet_viewer",
-        "/api/v1/automations/spreadsheet-viewer?slot=sys05"
-      );
-      return appendThemeQueryParam(baseSys05, currentTheme, forceReload);
-    }
     const base = `${WORKFLOW_BACKEND_BASE_URL}/api/automations/spreadsheet-viewer?slot=${encodeURIComponent(
       spreadsheetSlot
     )}&theme=${encodeURIComponent(currentTheme)}`;
@@ -6794,6 +6751,11 @@ async function handleVapiToolCall(event) {
     const spreadsheetSlot = resolveSpreadsheetSlotForWorkflowSlot(workflowSlot);
     if (!spreadsheetSlot) return;
 
+    if (spreadsheetSlot === "sys05") {
+      openSys05SpreadsheetViewerTab();
+      return;
+    }
+
     const modal = document.getElementById("gb-spreadsheet-viewer-modal");
     const iframe = document.getElementById("gb-spreadsheet-viewer-iframe");
     const eyebrowEl = document.getElementById("gb-spreadsheet-viewer-eyebrow");
@@ -6803,17 +6765,13 @@ async function handleVapiToolCall(event) {
 
     const currentTheme = getActivePortfolioTheme();
     const sysLabel =
-      spreadsheetSlot === "sys05"
-        ? "SYS-05"
-        : spreadsheetSlot === "sys04"
+      spreadsheetSlot === "sys04"
         ? "SYS-04"
         : spreadsheetSlot === "sys03"
         ? "SYS-03"
         : "SYS-02";
     const sheetTitle =
-      spreadsheetSlot === "sys05"
-        ? "📊 SYS-05 Live Appointments (Appointment.xlsx)"
-        : spreadsheetSlot === "sys04"
+      spreadsheetSlot === "sys04"
         ? "📊 SYS-04 Paid Customer List (Paid Customer.xlsx)"
         : spreadsheetSlot === "sys03"
         ? "📊 SYS-03 Read-Only Spreadsheet (Compose.xlsx)"
@@ -6827,10 +6785,7 @@ async function handleVapiToolCall(event) {
       titleEl.textContent = sheetTitle;
     }
     if (endpointEl) {
-      endpointEl.textContent =
-        spreadsheetSlot === "sys05"
-          ? `/api/v1/automations/spreadsheet-viewer?slot=sys05&theme=${currentTheme}`
-          : `/api/automations/spreadsheet-viewer?slot=${spreadsheetSlot}&theme=${currentTheme}`;
+      endpointEl.textContent = `/api/automations/spreadsheet-viewer?slot=${spreadsheetSlot}&theme=${currentTheme}`;
     }
 
     iframe.setAttribute("src", buildSpreadsheetViewerIframeUrl(spreadsheetSlot, false));
@@ -6855,17 +6810,14 @@ async function handleVapiToolCall(event) {
     const currentTheme = getActivePortfolioTheme();
     const endpointEl = document.getElementById("gb-spreadsheet-viewer-endpoint-label");
     if (endpointEl) {
-      endpointEl.textContent =
-        spreadsheetSlot === "sys05"
-          ? `/api/v1/automations/spreadsheet-viewer?slot=sys05&theme=${currentTheme}`
-          : `/api/automations/spreadsheet-viewer?slot=${spreadsheetSlot}&theme=${currentTheme}`;
+      endpointEl.textContent = `/api/automations/spreadsheet-viewer?slot=${spreadsheetSlot}&theme=${currentTheme}`;
     }
     iframe.setAttribute("src", buildSpreadsheetViewerIframeUrl(spreadsheetSlot, true));
   }
 
-  window.openGlennBotWorkflowViewerModal = openGlennBotWorkflowViewerModal;
-  window.closeGlennBotWorkflowViewerModal = closeGlennBotWorkflowViewerModal;
-  window.reloadGlennBotWorkflowViewerIframe = reloadGlennBotWorkflowViewerIframe;
+  window.openSys05WorkflowViewerTab = openSys05WorkflowViewerTab;
+  window.openSys05SpreadsheetViewerTab = openSys05SpreadsheetViewerTab;
+  window.syncSys05ExternalViewerLinks = syncSys05ExternalViewerLinks;
 
   function handleWorkflowBubbleViewClick() {
     const bubble = document.getElementById("gb-workflow-bubble-menu");
@@ -8968,6 +8920,7 @@ async function handleVapiToolCall(event) {
       if (startCallLabel && !callActive && !callConnecting) {
         startCallLabel.textContent = `Call AI Receptionist (${assistantName})`;
       }
+      syncSys05ExternalViewerLinks();
     }
 
     function setErrorBanner(message) {
@@ -9246,6 +9199,7 @@ async function handleVapiToolCall(event) {
 
     function openSys05VapiModal() {
       setErrorBanner("");
+      syncSys05ExternalViewerLinks();
       modal.hidden = false;
       modal.classList.add("is-open");
       document.body.style.overflow = "hidden";
@@ -9291,18 +9245,13 @@ async function handleVapiToolCall(event) {
     });
 
     document.addEventListener("keydown", (e) => {
-      if (e.key === "Escape") {
-        if (!modal.hidden) {
-          closeSys05VapiModal();
-        }
-        const wfModal = document.getElementById("gb-workflow-viewer-modal");
-        if (wfModal && !wfModal.hidden) {
-          closeGlennBotWorkflowViewerModal();
-        }
+      if (e.key === "Escape" && !modal.hidden) {
+        closeSys05VapiModal();
       }
     });
 
-    // Fetch live VAPI status on page mount so SYS-05 webcard pill updates immediately
+    // Sync initial external viewer links with active theme and fetch live VAPI status
+    syncSys05ExternalViewerLinks();
     refreshSys05VapiConfig();
 
     window.openSys05VapiModal = openSys05VapiModal;

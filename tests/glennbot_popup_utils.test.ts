@@ -1682,8 +1682,8 @@ test("01. Core Tech Stack updates, client-focused top navbar, and subtle footer 
   const mainJs = fs.readFileSync("static/js/main.js", "utf8");
 
   // 1. Cache-busting versions incremented
-  assert.ok(indexHtml.includes('/static/css/style.css?v=88'));
-  assert.ok(indexHtml.includes('/static/js/main.js?v=103'));
+  assert.ok(indexHtml.includes('/static/css/style.css?v=89'));
+  assert.ok(indexHtml.includes('/static/js/main.js?v=104'));
 
   // 2. Top header/navbar has NO Health Check link and retains client-focused navigation
   const headerStart = indexHtml.indexOf('<header class="site-header">');
@@ -2205,7 +2205,7 @@ test("SYS-03 pure JSON-driven email.batch architecture removes hardcoded spreads
   assert.ok(batchFnBody.includes('queuedContacts[i].batch_status = "Waiting"'));
 
   // 4. Cache-buster bumped
-  assert.ok(indexHtml.includes('/static/js/main.js?v=103'));
+  assert.ok(indexHtml.includes('/static/js/main.js?v=104'));
 });
 
 test("SYS-02 WhatsApp DM migrated completely to live connected GlennBot Automations (+63 995 260 1753 / wa.me/639952601753 / account_id 6b2217a2f209312492278d5b)", async () => {
@@ -2822,8 +2822,14 @@ test("SYS-05 VAPI AI Voice Receptionist & Live Appointment Booking: pure helpers
   assert.ok(indexHtml.includes('src="/static/images/sys-05-banner-light.webp?v=88"'));
   assert.ok(indexHtml.includes('id="gb-sys05-live-status-pill"'));
   assert.ok(indexHtml.includes('id="gb-sys05-vapi-modal"'));
-  assert.ok(indexHtml.includes('id="gb-workflow-viewer-modal"'));
-  assert.ok(indexHtml.includes('id="gb-workflow-viewer-iframe"'));
+  assert.ok(!indexHtml.includes('id="gb-workflow-viewer-modal"'), "Unused #gb-workflow-viewer-modal must be removed");
+  assert.ok(!indexHtml.includes('id="gb-workflow-viewer-iframe"'), "Unused #gb-workflow-viewer-iframe must be removed");
+  assert.ok(indexHtml.includes('id="gb-spreadsheet-viewer-modal"'), "#gb-spreadsheet-viewer-modal must remain for SYS-02..04");
+  assert.ok(indexHtml.includes('id="gb-sys05-footer-workflow-link"'));
+  assert.ok(indexHtml.includes('id="gb-sys05-footer-spreadsheet-link"'));
+  assert.ok(indexHtml.includes('data-sys05-viewer-kind="workflow"'));
+  assert.ok(indexHtml.includes('data-sys05-viewer-kind="spreadsheet"'));
+  assert.ok(indexHtml.includes('onclick="event.stopPropagation(); openSys05SpreadsheetViewerTab();"'));
   assert.ok(indexHtml.includes('data-workflow-slot="sys05"'));
   assert.ok(indexHtml.includes("Use earphones on mobile to prevent echo"));
 
@@ -2836,7 +2842,13 @@ test("SYS-05 VAPI AI Voice Receptionist & Live Appointment Booking: pure helpers
   assert.ok(mainJs.includes("https://esm.sh/@vapi-ai/web@2.5.2?bundle"));
   assert.ok(mainJs.includes("https://glennbot.2.29.196.54.sslip.io/api/portfolio/vapi/config"));
   assert.ok(mainJs.includes("GLENNBOT_THEME_CHANGE"));
-  assert.ok(mainJs.includes("gb-workflow-viewer-iframe"));
+  assert.ok(!mainJs.includes("gb-workflow-viewer-iframe"), "Unused #gb-workflow-viewer-iframe references must be removed from main.js");
+  assert.ok(mainJs.includes("function openExternalUrlInNewTab(url)"));
+  assert.ok(mainJs.includes('anchor.target = "_blank";'));
+  assert.ok(mainJs.includes('anchor.rel = "noopener noreferrer";'));
+  assert.ok(mainJs.includes("function openSys05WorkflowViewerTab()"));
+  assert.ok(mainJs.includes("function openSys05SpreadsheetViewerTab()"));
+  assert.ok(mainJs.includes("function syncSys05ExternalViewerLinks(themeOverride)"));
   assert.ok(mainJs.includes("✅ Copied SYS-05 VAPI Booking Workflow JSON! Paste (Ctrl+V) in n8n Canvas."));
   assert.ok(mainJs.includes("initSys05VapiVoiceModal();"));
 

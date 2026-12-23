@@ -10949,6 +10949,9 @@ html.js-scroll-ready .web-card.scroll-reveal.is-visible:hover {
 }
 
 .gb-sys05-btn-view-sheet {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   padding: 8px 14px;
   border-radius: 10px;
   border: 1px solid rgba(52, 211, 153, 0.55);
@@ -10958,6 +10961,7 @@ html.js-scroll-ready .web-card.scroll-reveal.is-visible:hover {
   font-weight: 700;
   cursor: pointer;
   white-space: nowrap;
+  text-decoration: none;
 }
 
 .gb-sys05-transcript-panel {
@@ -11079,6 +11083,9 @@ html.js-scroll-ready .web-card.scroll-reveal.is-visible:hover {
 }
 
 .gb-sys05-footer-link {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   flex: 1 1 180px;
   padding: 8px 11px;
   border-radius: 10px;
@@ -11089,6 +11096,7 @@ html.js-scroll-ready .web-card.scroll-reveal.is-visible:hover {
   font-weight: 600;
   cursor: pointer;
   text-align: center;
+  text-decoration: none;
   transition: border-color 0.15s ease, color 0.15s ease, background 0.15s ease;
 }
 
