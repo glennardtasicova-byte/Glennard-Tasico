@@ -3101,6 +3101,7 @@ export const SYS05_DEFAULT_BUBBLE_URLS = {
   workflow_json: "/api/v1/automations/public-workflow?slot=sys05&raw=1",
   spreadsheet_viewer: "/api/v1/automations/spreadsheet-viewer?slot=sys05",
   spreadsheet_json: "/api/v1/automations/public-spreadsheet?slot=sys05",
+  calendar_viewer: "/api/v1/portfolio/calendar/viewer",
 };
 
 export const SYS05_PROJECT_SPEC = {

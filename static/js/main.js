@@ -5593,6 +5593,15 @@ async function handleVapiToolCall(event) {
           >
             <span>📊 View Appointment.xlsx</span>
           </button>
+          <button
+            type="button"
+            class="btn-sys01-popout btn-live-launcher"
+            data-workflow-slot="sys05"
+            data-workflow-title="Portfolio SYS-05 — VAPI Live Calendar Booking (Appointment.xlsx)"
+            onclick="event.stopPropagation(); openSys05CalendarViewerTab();"
+          >
+            <span>📅 View Calendar Appointments</span>
+          </button>
           <button type="button" class="btn-project-widget" data-switch-tab="live-widget">
             <span>⚡ Preview Tool Payload &rarr;</span>
           </button>
@@ -6505,14 +6514,22 @@ async function handleVapiToolCall(event) {
 
     const viewBtnEl = document.getElementById("gb-workflow-bubble-view-btn");
     const sheetBtnEl = document.getElementById("gb-workflow-bubble-spreadsheet-btn");
+    const calendarBtnEl = document.getElementById("gb-workflow-bubble-calendar-btn");
     const copyBtnEl = document.getElementById("gb-workflow-bubble-copy-btn");
     if (slot === "sys05") {
       if (viewBtnEl) viewBtnEl.innerHTML = "<span>🔍 View VAPI Workflow (Read-Only Canvas)</span>";
       if (sheetBtnEl) sheetBtnEl.innerHTML = "<span>📊 View Appointment.xlsx (Live Sync)</span>";
+      if (calendarBtnEl) {
+        calendarBtnEl.innerHTML = "<span>📅 View Calendar Appointments</span>";
+        calendarBtnEl.hidden = false;
+      }
       if (copyBtnEl) copyBtnEl.innerHTML = "<span>📋 Copy JSON (Paste to n8n Canvas)</span>";
     } else {
       if (viewBtnEl) viewBtnEl.innerHTML = "<span>🔍 View Workflow</span>";
       if (sheetBtnEl) sheetBtnEl.innerHTML = "<span>📊 View Live Spreadsheet</span>";
+      if (calendarBtnEl) {
+        calendarBtnEl.hidden = true;
+      }
       if (copyBtnEl) copyBtnEl.innerHTML = "<span>📋 Copy JSON (Paste to n8n Canvas)</span>";
     }
 
@@ -6632,6 +6649,15 @@ async function handleVapiToolCall(event) {
     return appendThemeQueryParam(baseUrl, activeTheme, false);
   }
 
+  function buildSys05CalendarViewerUrl(themeOverride) {
+    const activeTheme = themeOverride || getActivePortfolioTheme();
+    const baseUrl = resolveSys05BubbleUrl(
+      ["calendar_viewer", "calendar_appointments_viewer"],
+      "/api/v1/portfolio/calendar/viewer"
+    );
+    return appendThemeQueryParam(baseUrl, activeTheme, false);
+  }
+
   function openSys05WorkflowViewerTab() {
     openExternalUrlInNewTab(buildSys05WorkflowViewerUrl());
   }
@@ -6640,13 +6666,24 @@ async function handleVapiToolCall(event) {
     openExternalUrlInNewTab(buildSys05SpreadsheetViewerUrl());
   }
 
+  function openSys05CalendarViewerTab() {
+    openExternalUrlInNewTab(buildSys05CalendarViewerUrl());
+  }
+
   function syncSys05ExternalViewerLinks(themeOverride) {
     const activeTheme = themeOverride || getActivePortfolioTheme();
     const workflowUrl = buildSys05WorkflowViewerUrl(activeTheme);
     const spreadsheetUrl = buildSys05SpreadsheetViewerUrl(activeTheme);
+    const calendarUrl = buildSys05CalendarViewerUrl(activeTheme);
     document.querySelectorAll("a[data-sys05-viewer-kind]").forEach((linkEl) => {
       const kind = linkEl.getAttribute("data-sys05-viewer-kind");
-      linkEl.setAttribute("href", kind === "workflow" ? workflowUrl : spreadsheetUrl);
+      const targetUrl =
+        kind === "workflow"
+          ? workflowUrl
+          : kind === "calendar"
+          ? calendarUrl
+          : spreadsheetUrl;
+      linkEl.setAttribute("href", targetUrl);
       linkEl.setAttribute("target", "_blank");
       linkEl.setAttribute("rel", "noopener noreferrer");
     });
@@ -6817,6 +6854,7 @@ async function handleVapiToolCall(event) {
 
   window.openSys05WorkflowViewerTab = openSys05WorkflowViewerTab;
   window.openSys05SpreadsheetViewerTab = openSys05SpreadsheetViewerTab;
+  window.openSys05CalendarViewerTab = openSys05CalendarViewerTab;
   window.syncSys05ExternalViewerLinks = syncSys05ExternalViewerLinks;
 
   function handleWorkflowBubbleViewClick() {
@@ -6833,6 +6871,16 @@ async function handleVapiToolCall(event) {
     const slot = (bubble.getAttribute("data-active-slot") || "").trim();
     hideWorkflowBubbleMenu();
     openGlennBotSpreadsheetViewerModal(slot);
+  }
+
+  function handleWorkflowBubbleCalendarClick() {
+    const bubble = document.getElementById("gb-workflow-bubble-menu");
+    if (!bubble) return;
+    const slot = (bubble.getAttribute("data-active-slot") || "").trim();
+    hideWorkflowBubbleMenu();
+    if (slot === "sys05") {
+      openSys05CalendarViewerTab();
+    }
   }
 
   function handleWorkflowBubbleCopyClick() {
@@ -7013,6 +7061,7 @@ async function handleVapiToolCall(event) {
   window.hideWorkflowBubbleMenu = hideWorkflowBubbleMenu;
   window.handleWorkflowBubbleViewClick = handleWorkflowBubbleViewClick;
   window.handleWorkflowBubbleSpreadsheetClick = handleWorkflowBubbleSpreadsheetClick;
+  window.handleWorkflowBubbleCalendarClick = handleWorkflowBubbleCalendarClick;
   window.handleWorkflowBubbleCopyClick = handleWorkflowBubbleCopyClick;
   window.openGlennBotWorkflowViewerPopup = openGlennBotWorkflowViewerPopup;
   window.openGlennBotSpreadsheetViewerModal = openGlennBotSpreadsheetViewerModal;

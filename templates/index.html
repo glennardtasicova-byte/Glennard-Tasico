@@ -31,7 +31,7 @@
 
   <!-- Font Awesome Icons & Custom Stylesheet -->
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
-  <link rel="stylesheet" href="/static/css/style.css?v=89" />
+  <link rel="stylesheet" href="/static/css/style.css?v=90" />
   <script>
     window.__UPWORK_MODE__ = {{ 'true' if upwork_mode else 'false' }};
     window.__GLENNBOT_ENV__ = {
@@ -421,6 +421,13 @@
       background: rgba(139, 92, 246, 0.22);
       border-color: rgba(167, 139, 250, 0.78);
     }
+    .gb-workflow-bubble-btn-calendar {
+      border-color: rgba(20, 184, 166, 0.44);
+    }
+    .gb-workflow-bubble-btn-calendar:hover {
+      background: rgba(20, 184, 166, 0.22);
+      border-color: rgba(45, 212, 191, 0.78);
+    }
     [data-theme="light"] .gb-workflow-bubble-btn {
       background: #f8fafc;
       border-color: rgba(14, 165, 233, 0.35);
@@ -446,6 +453,14 @@
       background: #ede9fe;
       border-color: #7c3aed;
       color: #5b21b6;
+    }
+    [data-theme="light"] .gb-workflow-bubble-btn-calendar {
+      border-color: rgba(13, 148, 136, 0.42);
+    }
+    [data-theme="light"] .gb-workflow-bubble-btn-calendar:hover {
+      background: #ccfbf1;
+      border-color: #0d9488;
+      color: #115e59;
     }
     .gb-sys04-paypal-dialog {
       max-width: 820px !important;
@@ -1916,6 +1931,17 @@
                   title="View Appointment.xlsx (Live Sync Spreadsheet — Opens in New Tab)"
                 >
                   <span>📊 View Appointments</span>
+                </button>
+                <button
+                  type="button"
+                  id="project5ViewCalendarBtn"
+                  class="btn-project-widget btn-live-launcher"
+                  data-workflow-slot="sys05"
+                  data-workflow-title="Portfolio SYS-05 — VAPI Live Calendar Booking (Appointment.xlsx)"
+                  onclick="event.stopPropagation(); openSys05CalendarViewerTab();"
+                  title="View Live Calendar Appointments (Opens in New Tab)"
+                >
+                  <span>📅 View Calendar Appointments</span>
                 </button>
               </div>
             </div>
@@ -3726,6 +3752,17 @@
           >
             <span>📊 View Appointment.xlsx (Live Sync)</span>
           </a>
+          <a
+            id="gb-sys05-footer-calendar-link"
+            class="gb-sys05-footer-link"
+            data-sys05-viewer-kind="calendar"
+            href="https://glennbot.2.29.196.54.sslip.io/api/v1/portfolio/calendar/viewer?theme=dark"
+            target="_blank"
+            rel="noopener noreferrer"
+            onclick="event.stopPropagation(); syncSys05ExternalViewerLinks();"
+          >
+            <span>📅 View Calendar Appointments</span>
+          </a>
           <button
             type="button"
             class="gb-sys05-footer-link"
@@ -4759,6 +4796,16 @@
         </button>
         <button
           type="button"
+          id="gb-workflow-bubble-calendar-btn"
+          class="gb-workflow-bubble-btn gb-workflow-bubble-btn-calendar"
+          role="menuitem"
+          onclick="event.stopPropagation(); handleWorkflowBubbleCalendarClick();"
+          hidden
+        >
+          <span>📅 View Calendar Appointments</span>
+        </button>
+        <button
+          type="button"
           id="gb-workflow-bubble-copy-btn"
           class="gb-workflow-bubble-btn gb-workflow-bubble-btn-copy"
           role="menuitem"
@@ -4986,6 +5033,6 @@
   </footer>
 
   <!-- Custom Script -->
-  <script src="/static/js/main.js?v=104"></script>
+  <script src="/static/js/main.js?v=105"></script>
 </body>
 </html>

@@ -1682,8 +1682,8 @@ test("01. Core Tech Stack updates, client-focused top navbar, and subtle footer 
   const mainJs = fs.readFileSync("static/js/main.js", "utf8");
 
   // 1. Cache-busting versions incremented
-  assert.ok(indexHtml.includes('/static/css/style.css?v=89'));
-  assert.ok(indexHtml.includes('/static/js/main.js?v=104'));
+  assert.ok(indexHtml.includes('/static/css/style.css?v=90'));
+  assert.ok(indexHtml.includes('/static/js/main.js?v=105'));
 
   // 2. Top header/navbar has NO Health Check link and retains client-focused navigation
   const headerStart = indexHtml.indexOf('<header class="site-header">');
@@ -2205,7 +2205,7 @@ test("SYS-03 pure JSON-driven email.batch architecture removes hardcoded spreads
   assert.ok(batchFnBody.includes('queuedContacts[i].batch_status = "Waiting"'));
 
   // 4. Cache-buster bumped
-  assert.ok(indexHtml.includes('/static/js/main.js?v=104'));
+  assert.ok(indexHtml.includes('/static/js/main.js?v=105'));
 });
 
 test("SYS-02 WhatsApp DM migrated completely to live connected GlennBot Automations (+63 995 260 1753 / wa.me/639952601753 / account_id 6b2217a2f209312492278d5b)", async () => {
@@ -2748,6 +2748,7 @@ test("SYS-05 VAPI AI Voice Receptionist & Live Appointment Booking: pure helpers
   assert.ok(SYS05_DEFAULT_BUBBLE_URLS.workflow_viewer.includes("slot=sys05"));
   assert.ok(SYS05_DEFAULT_BUBBLE_URLS.spreadsheet_viewer.includes("slot=sys05"));
   assert.ok(SYS05_DEFAULT_BUBBLE_URLS.workflow_json.includes("slot=sys05&raw=1"));
+  assert.equal(SYS05_DEFAULT_BUBBLE_URLS.calendar_viewer, "/api/v1/portfolio/calendar/viewer");
 
   // 2. Dynamic Live Status Pill resolution
   const activePill = resolveSys05LiveStatusPill({
@@ -2776,6 +2777,14 @@ test("SYS-05 VAPI AI Voice Receptionist & Live Appointment Booking: pure helpers
   assert.equal(
     buildSys05ViewerUrl(SYS05_DEFAULT_BUBBLE_URLS.spreadsheet_viewer, "dark"),
     "https://glennbot.2.29.196.54.sslip.io/api/v1/automations/spreadsheet-viewer?slot=sys05&theme=dark"
+  );
+  assert.equal(
+    buildSys05ViewerUrl(SYS05_DEFAULT_BUBBLE_URLS.calendar_viewer, "dark"),
+    "https://glennbot.2.29.196.54.sslip.io/api/v1/portfolio/calendar/viewer?theme=dark"
+  );
+  assert.equal(
+    buildSys05ViewerUrl(SYS05_DEFAULT_BUBBLE_URLS.calendar_viewer, "light"),
+    "https://glennbot.2.29.196.54.sslip.io/api/v1/portfolio/calendar/viewer?theme=light"
   );
 
   // 4. Timer formatting & live transcript upsert
@@ -2827,9 +2836,14 @@ test("SYS-05 VAPI AI Voice Receptionist & Live Appointment Booking: pure helpers
   assert.ok(indexHtml.includes('id="gb-spreadsheet-viewer-modal"'), "#gb-spreadsheet-viewer-modal must remain for SYS-02..04");
   assert.ok(indexHtml.includes('id="gb-sys05-footer-workflow-link"'));
   assert.ok(indexHtml.includes('id="gb-sys05-footer-spreadsheet-link"'));
+  assert.ok(indexHtml.includes('id="gb-sys05-footer-calendar-link"'));
+  assert.ok(indexHtml.includes('id="project5ViewCalendarBtn"'));
+  assert.ok(indexHtml.includes('id="gb-workflow-bubble-calendar-btn"'));
   assert.ok(indexHtml.includes('data-sys05-viewer-kind="workflow"'));
   assert.ok(indexHtml.includes('data-sys05-viewer-kind="spreadsheet"'));
+  assert.ok(indexHtml.includes('data-sys05-viewer-kind="calendar"'));
   assert.ok(indexHtml.includes('onclick="event.stopPropagation(); openSys05SpreadsheetViewerTab();"'));
+  assert.ok(indexHtml.includes('onclick="event.stopPropagation(); openSys05CalendarViewerTab();"'));
   assert.ok(indexHtml.includes('data-workflow-slot="sys05"'));
   assert.ok(indexHtml.includes("Use earphones on mobile to prevent echo"));
 
@@ -2848,6 +2862,10 @@ test("SYS-05 VAPI AI Voice Receptionist & Live Appointment Booking: pure helpers
   assert.ok(mainJs.includes('anchor.rel = "noopener noreferrer";'));
   assert.ok(mainJs.includes("function openSys05WorkflowViewerTab()"));
   assert.ok(mainJs.includes("function openSys05SpreadsheetViewerTab()"));
+  assert.ok(mainJs.includes("function openSys05CalendarViewerTab()"));
+  assert.ok(mainJs.includes("function buildSys05CalendarViewerUrl(themeOverride)"));
+  assert.ok(mainJs.includes("/api/v1/portfolio/calendar/viewer"));
+  assert.ok(mainJs.includes("function handleWorkflowBubbleCalendarClick()"));
   assert.ok(mainJs.includes("function syncSys05ExternalViewerLinks(themeOverride)"));
   assert.ok(mainJs.includes("✅ Copied SYS-05 VAPI Booking Workflow JSON! Paste (Ctrl+V) in n8n Canvas."));
   assert.ok(mainJs.includes("initSys05VapiVoiceModal();"));
