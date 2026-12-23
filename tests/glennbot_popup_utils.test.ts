@@ -1539,7 +1539,7 @@ test("SYS-02 and SYS-03 ONLY include the floating Hover / Mobile Long-Press Work
   assert.ok(indexHtml.includes('id="gb-workflow-bubble-menu"'));
   assert.ok(indexHtml.includes("🔍 View Workflow"));
   assert.ok(indexHtml.includes('id="gb-workflow-bubble-spreadsheet-btn"'));
-  assert.ok(indexHtml.includes("View Spreadsheet"));
+  assert.ok(indexHtml.includes("View Live Spreadsheet"));
   assert.ok(indexHtml.includes("📋 Copy JSON (Paste to n8n Canvas)"));
   assert.ok(indexHtml.includes('id="gb-workflow-copy-toast"'));
 
@@ -1687,8 +1687,8 @@ test("01. Core Tech Stack updates, client-focused top navbar, and subtle footer 
   const mainJs = fs.readFileSync("static/js/main.js", "utf8");
 
   // 1. Cache-busting versions incremented
-  assert.ok(indexHtml.includes('/static/css/style.css?v=93'));
-  assert.ok(indexHtml.includes('/static/js/main.js?v=108'));
+  assert.ok(indexHtml.includes('/static/css/style.css?v=94'));
+  assert.ok(indexHtml.includes('/static/js/main.js?v=109'));
 
   // 2. Top header/navbar has NO Health Check link and retains client-focused navigation
   const headerStart = indexHtml.indexOf('<header class="site-header">');
@@ -2217,7 +2217,7 @@ test("SYS-03 pure JSON-driven email.batch architecture removes hardcoded spreads
   assert.ok(batchFnBody.includes('queuedContacts[i].batch_status = "Waiting"'));
 
   // 4. Cache-buster bumped
-  assert.ok(indexHtml.includes('/static/js/main.js?v=108'));
+  assert.ok(indexHtml.includes('/static/js/main.js?v=109'));
 });
 
 test("SYS-02 WhatsApp DM migrated completely to live connected GlennBot Automations (+63 995 260 1753 / wa.me/639952601753 / account_id 6b2217a2f209312492278d5b)", async () => {
@@ -2851,15 +2851,15 @@ test("SYS-05 VAPI AI Voice Receptionist & Live Appointment Booking: pure helpers
   assert.ok(indexHtml.includes('id="gb-sys05-footer-workflow-link"'));
   assert.ok(indexHtml.includes('id="gb-sys05-footer-spreadsheet-link"'));
   assert.ok(indexHtml.includes('id="gb-sys05-footer-calendar-link"'));
+  assert.ok(indexHtml.includes('id="project5CallVapiBtn"'));
   assert.ok(indexHtml.includes('id="project5ViewCalendarBtn"'));
-  assert.ok(indexHtml.includes('id="project5ViewWorkflowBtn"'));
+  assert.ok(!indexHtml.includes('id="project5ViewAppointmentsBtn"'), "Standalone View Appointment.xlsx button must be removed from SYS-05 card");
+  assert.ok(!indexHtml.includes('id="project5ViewWorkflowBtn"'), "Standalone View Workflow button must be removed from SYS-05 card");
   assert.ok(indexHtml.includes('id="gb-workflow-bubble-calendar-btn"'));
   assert.ok(indexHtml.includes('data-sys05-viewer-kind="workflow"'));
   assert.ok(indexHtml.includes('data-sys05-viewer-kind="spreadsheet"'));
   assert.ok(indexHtml.includes('data-sys05-viewer-kind="calendar"'));
-  assert.ok(indexHtml.includes("onclick=\"event.stopPropagation(); openGlennBotSpreadsheetViewerModal('sys05');\""));
   assert.ok(indexHtml.includes('onclick="event.stopPropagation(); openSys05CalendarViewerModal();"'));
-  assert.ok(indexHtml.includes('onclick="event.stopPropagation(); openSys05WorkflowViewerModal();"'));
   assert.ok(
     indexHtml.includes('onclick="event.preventDefault(); event.stopPropagation(); openSys05WorkflowViewerModal();"')
   );
@@ -3125,13 +3125,36 @@ test("Dual-Track AI Receptionist split: SYS-05 Demo Sandbox vs CTA Real Client A
   assert.equal(disconnectedCalPill.tone, "amber");
   assert.equal(disconnectedCalPill.label, "VOICE Q&A ONLY (BOOKING PAUSED)");
 
-  // 6. CSS explicitly enforces display: none !important on [hidden] and live_audit demo footer buttons
+  // 6. CSS explicitly enforces display: none !important on [hidden] bubble buttons and live_audit demo footer buttons
   const styleCss = fs.readFileSync("static/css/style.css", "utf8");
+  assert.ok(indexHtml.includes(".gb-workflow-bubble-btn[hidden]"));
+  assert.ok(styleCss.includes(".gb-workflow-bubble-btn[hidden]"));
   assert.ok(styleCss.includes(".gb-sys05-footer-link[hidden]"));
   assert.ok(styleCss.includes('#gb-sys05-vapi-modal[data-vapi-track="live_audit"] #gb-sys05-footer-workflow-link'));
   assert.ok(styleCss.includes('#gb-sys05-vapi-modal[data-vapi-track="live_audit"] #gb-sys05-footer-spreadsheet-link'));
   assert.ok(styleCss.includes('#gb-sys05-vapi-modal[data-vapi-track="live_audit"] #gb-sys05-footer-copy-btn'));
   assert.ok(mainJs.includes('cache: "no-store"'));
+  assert.ok(mainJs.includes("const setBubbleBtnVisible = (el, visible) =>"));
+  assert.ok(mainJs.includes('el.style.display = visible ? "" : "none";'));
+
+  // 7. SYS-05 bubble labels match SYS-02..04 consistently and Case Study footer omits standalone workflow/spreadsheet buttons
+  const bubbleFnStart = mainJs.indexOf("function showWorkflowBubbleMenuForButton(btn)");
+  const bubbleFnEnd = mainJs.indexOf("function showWorkflowCopyToast", bubbleFnStart);
+  const bubbleFnBody = mainJs.slice(bubbleFnStart, bubbleFnEnd);
+  assert.ok(!bubbleFnBody.includes("View VAPI Workflow (Read-Only Canvas)"));
+  assert.ok(!bubbleFnBody.includes("View Appointment.xlsx (Live Sync)"));
+  assert.ok(bubbleFnBody.includes("<span>🔍 View Workflow</span>"));
+  assert.ok(bubbleFnBody.includes("<span>📊 View Live Spreadsheet</span>"));
+  assert.ok(bubbleFnBody.includes("<span>📅 View Calendar Appointments</span>"));
+  assert.ok(bubbleFnBody.includes("<span>📋 Copy JSON (Paste to n8n Canvas)</span>"));
+
+  const sys05CaseStart = mainJs.indexOf('projectId === "vapi-voice-booking"');
+  const sys05CaseEnd = mainJs.indexOf("Preview Tool Payload", sys05CaseStart);
+  const sys05CaseFooter = mainJs.slice(sys05CaseStart, sys05CaseEnd);
+  assert.ok(sys05CaseFooter.includes("Call AI Receptionist (Riley)"));
+  assert.ok(sys05CaseFooter.includes("View Calendar Appointments"));
+  assert.ok(!sys05CaseFooter.includes("View Appointment.xlsx"));
+  assert.ok(!sys05CaseFooter.includes("🔍 View Workflow"));
 });
 
 

@@ -11317,6 +11317,10 @@ html.js-scroll-ready .web-card.scroll-reveal.is-visible:hover {
   transition: border-color 0.15s ease, color 0.15s ease, background 0.15s ease;
 }
 
+.gb-workflow-bubble-btn[hidden],
+#gb-workflow-bubble-menu[data-active-slot="live_audit"] #gb-workflow-bubble-view-btn,
+#gb-workflow-bubble-menu[data-active-slot="live_audit"] #gb-workflow-bubble-spreadsheet-btn,
+#gb-workflow-bubble-menu[data-active-slot="live_audit"] #gb-workflow-bubble-copy-btn,
 .gb-sys05-footer-link[hidden],
 .gb-sys05-btn-primary[hidden],
 .gb-sys05-btn-secondary[hidden],

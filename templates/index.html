@@ -87,7 +87,7 @@
 
   <!-- Font Awesome Icons & Custom Stylesheet -->
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
-  <link rel="stylesheet" href="/static/css/style.css?v=93" />
+  <link rel="stylesheet" href="/static/css/style.css?v=94" />
   <script>
     window.__UPWORK_MODE__ = {{ 'true' if upwork_mode else 'false' }};
     window.__GLENNBOT_ENV__ = {
@@ -456,6 +456,14 @@
       text-align: left;
       cursor: pointer;
       transition: background 140ms ease, border-color 140ms ease, transform 120ms ease;
+    }
+    .gb-workflow-bubble-btn[hidden] {
+      display: none !important;
+    }
+    #gb-workflow-bubble-menu[data-active-slot="live_audit"] #gb-workflow-bubble-view-btn,
+    #gb-workflow-bubble-menu[data-active-slot="live_audit"] #gb-workflow-bubble-spreadsheet-btn,
+    #gb-workflow-bubble-menu[data-active-slot="live_audit"] #gb-workflow-bubble-copy-btn {
+      display: none !important;
     }
     .gb-workflow-bubble-btn:hover {
       background: rgba(14, 165, 233, 0.2);
@@ -1974,7 +1982,7 @@
                 <strong class="tryme-callout-text">Try Me! Click Below Options</strong>
                 <span class="tryme-pointer-icon" aria-hidden="true">✦</span>
               </div>
-              <div class="project-tryme-buttons is-grid-2x2">
+              <div class="project-tryme-buttons">
                 <button
                   type="button"
                   id="project5CallVapiBtn"
@@ -1988,17 +1996,6 @@
                 </button>
                 <button
                   type="button"
-                  id="project5ViewAppointmentsBtn"
-                  class="btn-project-widget btn-live-launcher"
-                  data-workflow-slot="sys05"
-                  data-workflow-title="Portfolio SYS-05 — VAPI Live Calendar Booking (Appointment.xlsx)"
-                  onclick="event.stopPropagation(); openGlennBotSpreadsheetViewerModal('sys05');"
-                  title="View Appointment.xlsx (Live Demo Sync Spreadsheet)"
-                >
-                  <span>📊 View Appointment.xlsx</span>
-                </button>
-                <button
-                  type="button"
                   id="project5ViewCalendarBtn"
                   class="btn-project-widget btn-live-launcher"
                   data-workflow-slot="sys05"
@@ -2007,17 +2004,6 @@
                   title="View Live Demo Sandbox Calendar Appointments"
                 >
                   <span>📅 View Calendar Appointments</span>
-                </button>
-                <button
-                  type="button"
-                  id="project5ViewWorkflowBtn"
-                  class="btn-project-widget btn-live-launcher"
-                  data-workflow-slot="sys05"
-                  data-workflow-title="Portfolio SYS-05 — VAPI Live Calendar Booking (Appointment.xlsx)"
-                  onclick="event.stopPropagation(); openSys05WorkflowViewerModal();"
-                  title="View Read-Only VAPI Booking Workflow Canvas"
-                >
-                  <span>🔍 View Workflow</span>
                 </button>
               </div>
             </div>
@@ -4983,7 +4969,7 @@
           role="menuitem"
           onclick="event.stopPropagation(); handleWorkflowBubbleSpreadsheetClick();"
         >
-          <span>📊 View Spreadsheet</span>
+          <span>📊 View Live Spreadsheet</span>
         </button>
         <button
           type="button"
@@ -4992,6 +4978,7 @@
           role="menuitem"
           onclick="event.stopPropagation(); handleWorkflowBubbleCalendarClick();"
           hidden
+          aria-hidden="true"
         >
           <span>📅 View Calendar Appointments</span>
         </button>
@@ -5224,6 +5211,6 @@
   </footer>
 
   <!-- Custom Script -->
-  <script src="/static/js/main.js?v=108"></script>
+  <script src="/static/js/main.js?v=109"></script>
 </body>
 </html>

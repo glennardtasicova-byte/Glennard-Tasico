@@ -5610,27 +5610,9 @@ async function handleVapiToolCall(event) {
             class="btn-sys01-popout btn-live-launcher"
             data-workflow-slot="sys05"
             data-workflow-title="Portfolio SYS-05 — VAPI Live Calendar Booking (Appointment.xlsx)"
-            onclick="event.stopPropagation(); openGlennBotSpreadsheetViewerModal('sys05');"
-          >
-            <span>📊 View Appointment.xlsx</span>
-          </button>
-          <button
-            type="button"
-            class="btn-sys01-popout btn-live-launcher"
-            data-workflow-slot="sys05"
-            data-workflow-title="Portfolio SYS-05 — VAPI Live Calendar Booking (Appointment.xlsx)"
             onclick="event.stopPropagation(); openSys05CalendarViewerModal();"
           >
             <span>📅 View Calendar Appointments</span>
-          </button>
-          <button
-            type="button"
-            class="btn-sys01-popout btn-live-launcher"
-            data-workflow-slot="sys05"
-            data-workflow-title="Portfolio SYS-05 — VAPI Live Calendar Booking (Appointment.xlsx)"
-            onclick="event.stopPropagation(); openSys05WorkflowViewerModal();"
-          >
-            <span>🔍 View Workflow</span>
           </button>
           <button type="button" class="btn-project-widget" data-switch-tab="live-widget">
             <span>⚡ Preview Tool Payload &rarr;</span>
@@ -6414,6 +6396,7 @@ async function handleVapiToolCall(event) {
     sys03: "Portfolio SYS-03 — Custom Message & Batch Email Automation (Compose.xlsx)",
     sys04: "Portfolio SYS-04 — PayPal Paid Customer Logger (Paid Customer.xlsx)",
     sys05: "Portfolio SYS-05 — VAPI Live Calendar Booking (Appointment.xlsx)",
+    live_audit: "Live 15-Min Client Audit Calendar",
   };
   let _sys05VapiConfigCache = null;
   const WORKFLOW_LONG_PRESS_MS = 450;
@@ -6550,47 +6533,51 @@ async function handleVapiToolCall(event) {
     const sheetBtnEl = document.getElementById("gb-workflow-bubble-spreadsheet-btn");
     const calendarBtnEl = document.getElementById("gb-workflow-bubble-calendar-btn");
     const copyBtnEl = document.getElementById("gb-workflow-bubble-copy-btn");
+    const setBubbleBtnVisible = (el, visible) => {
+      if (!el) return;
+      el.hidden = !visible;
+      el.style.display = visible ? "" : "none";
+      el.setAttribute("aria-hidden", visible ? "false" : "true");
+    };
     if (slot === "live_audit") {
-      if (viewBtnEl) viewBtnEl.hidden = true;
-      if (sheetBtnEl) sheetBtnEl.hidden = true;
+      setBubbleBtnVisible(viewBtnEl, false);
+      setBubbleBtnVisible(sheetBtnEl, false);
       if (calendarBtnEl) {
         calendarBtnEl.innerHTML = "<span>📅 View Calendar Appointments</span>";
-        calendarBtnEl.hidden = false;
       }
-      if (copyBtnEl) copyBtnEl.hidden = true;
+      setBubbleBtnVisible(calendarBtnEl, true);
+      setBubbleBtnVisible(copyBtnEl, false);
     } else if (slot === "sys05") {
       if (viewBtnEl) {
-        viewBtnEl.hidden = false;
-        viewBtnEl.innerHTML = "<span>🔍 View VAPI Workflow (Read-Only Canvas)</span>";
-      }
-      if (sheetBtnEl) {
-        sheetBtnEl.hidden = false;
-        sheetBtnEl.innerHTML = "<span>📊 View Appointment.xlsx (Live Sync)</span>";
-      }
-      if (calendarBtnEl) {
-        calendarBtnEl.innerHTML = "<span>📅 View Calendar Appointments</span>";
-        calendarBtnEl.hidden = false;
-      }
-      if (copyBtnEl) {
-        copyBtnEl.hidden = false;
-        copyBtnEl.innerHTML = "<span>📋 Copy JSON (Paste to n8n Canvas)</span>";
-      }
-    } else {
-      if (viewBtnEl) {
-        viewBtnEl.hidden = false;
         viewBtnEl.innerHTML = "<span>🔍 View Workflow</span>";
       }
+      setBubbleBtnVisible(viewBtnEl, true);
       if (sheetBtnEl) {
-        sheetBtnEl.hidden = false;
         sheetBtnEl.innerHTML = "<span>📊 View Live Spreadsheet</span>";
       }
+      setBubbleBtnVisible(sheetBtnEl, true);
       if (calendarBtnEl) {
-        calendarBtnEl.hidden = true;
+        calendarBtnEl.innerHTML = "<span>📅 View Calendar Appointments</span>";
       }
+      setBubbleBtnVisible(calendarBtnEl, true);
       if (copyBtnEl) {
-        copyBtnEl.hidden = false;
         copyBtnEl.innerHTML = "<span>📋 Copy JSON (Paste to n8n Canvas)</span>";
       }
+      setBubbleBtnVisible(copyBtnEl, true);
+    } else {
+      if (viewBtnEl) {
+        viewBtnEl.innerHTML = "<span>🔍 View Workflow</span>";
+      }
+      setBubbleBtnVisible(viewBtnEl, true);
+      if (sheetBtnEl) {
+        sheetBtnEl.innerHTML = "<span>📊 View Live Spreadsheet</span>";
+      }
+      setBubbleBtnVisible(sheetBtnEl, true);
+      setBubbleBtnVisible(calendarBtnEl, false);
+      if (copyBtnEl) {
+        copyBtnEl.innerHTML = "<span>📋 Copy JSON (Paste to n8n Canvas)</span>";
+      }
+      setBubbleBtnVisible(copyBtnEl, true);
     }
 
     bubble.hidden = false;
