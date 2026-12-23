@@ -4394,7 +4394,7 @@ def get_scheduled_posts(month: Optional[int] = None, year: Optional[int] = None)
         endpoint:
           "POST /api/v1/voice/turn • POST /api/v1/ai/ask • /api/v1/messages/send • /api/v1/comments/reply • /api/email/messages",
         demoEndpoint: "/api/demo/inbox-triage",
-        title: "Omnichannel AI Auto-Responder & Live AI Voice Receptionist",
+        title: "Omnichannel AI Auto-Responder & Gemini Voice Q&A",
         tagline:
           "4 Live Autonomous Channels (DM, Email, Comments, AI Voice) • PostgreSQL pgvector HNSW Hybrid RAG • Gemini AI (LLM + STT + Neural TTS) • Portable n8n / Automations Modal JSON",
         pipelineNodes: [
@@ -4963,7 +4963,7 @@ async def capture_paypal_order_and_sync_sheet(payload: PayPalCaptureRequest):
       },
       "vapi-voice-booking": {
         sysId: "SYS-05",
-        title: "AI Voice Receptionist & Live Appointment Booking",
+        title: "VAPI AI Voice Receptionist & Live Appointment Booking",
         category: "Voice AI & Scheduling",
         endpoint: "GET /api/portfolio/vapi/config • POST /api/v1/calendar/schedule • POST /api/v1/spreadsheets/append-row",
         demoEndpoint: "/api/demo/vapi-booking",

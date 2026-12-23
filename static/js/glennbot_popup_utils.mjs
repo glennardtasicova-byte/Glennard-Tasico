@@ -1258,7 +1258,7 @@ export function enforceEmailSentFolderUrl(rawUrl = "/api/email/messages") {
 
 export const SYS02_PROJECT_SPEC = {
   sysId: "SYS-02",
-  title: "Omnichannel AI Auto-Responder & Live AI Voice Receptionist",
+  title: "Omnichannel AI Auto-Responder & Gemini Voice Q&A",
   endpoint:
     "POST /api/v1/voice/turn • POST /api/v1/ai/ask • /api/v1/messages/send • /api/v1/comments/reply • /api/email/messages",
   sourceFile:
@@ -3107,7 +3107,7 @@ export const SYS05_DEFAULT_BUBBLE_URLS = {
 export const SYS05_PROJECT_SPEC = {
   sysId: "SYS-05",
   projectId: "vapi-voice-booking",
-  title: "AI Voice Receptionist & Live Appointment Booking",
+  title: "VAPI AI Voice Receptionist & Live Appointment Booking",
   category: "AI Voice & Scheduling",
   subtitle:
     "Real-time VAPI voice AI that checks live multi-timezone calendar availability, verifies caller email letter-by-letter, sends Google Meet / Zoom invites, and logs every booking to Appointment.xlsx.",

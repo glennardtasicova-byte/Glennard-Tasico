@@ -874,10 +874,10 @@ test("SYS-02 Email Hub Dashboard Portfolio Demo Mode locks account to glennard.t
   );
 });
 
-test("SYS-02 Omnichannel AI Auto-Responder & Live AI Voice Receptionist architecture spec, 4 live channel presets, and dispatched_via routing", () => {
+test("SYS-02 Omnichannel AI Auto-Responder & Gemini Voice Q&A architecture spec, 4 live channel presets, and dispatched_via routing", () => {
   assert.equal(
     SYS02_PROJECT_SPEC.title,
-    "Omnichannel AI Auto-Responder & Live AI Voice Receptionist"
+    "Omnichannel AI Auto-Responder & Gemini Voice Q&A"
   );
   assert.equal(
     SYS02_PROJECT_SPEC.endpoint,
@@ -965,7 +965,7 @@ test("SYS-01, SYS-02, SYS-03, and SYS-04 showcase webcards include full-width .w
   assert.ok(indexHtml.includes('alt="SYS-01 Social &amp; AI Publishing Architecture Banner"'));
   assert.ok(indexHtml.includes('src="/static/images/sys-02-banner.webp'));
   assert.ok(indexHtml.includes('src="/static/images/sys-02-banner-light.webp'));
-  assert.ok(indexHtml.includes('alt="SYS-02 Omnichannel AI Auto-Responder &amp; Live AI Voice Receptionist Banner"'));
+  assert.ok(indexHtml.includes('alt="SYS-02 Omnichannel AI Auto-Responder &amp; Gemini Voice Q&amp;A Banner"'));
   assert.ok(indexHtml.includes('src="/static/images/sys-03-banner.webp'));
   assert.ok(indexHtml.includes('src="/static/images/sys-03-banner-light.webp'));
   assert.ok(indexHtml.includes('alt="SYS-03 CRM &amp; Batch Emailing Architecture Banner"'));
@@ -1682,8 +1682,8 @@ test("01. Core Tech Stack updates, client-focused top navbar, and subtle footer 
   const mainJs = fs.readFileSync("static/js/main.js", "utf8");
 
   // 1. Cache-busting versions incremented
-  assert.ok(indexHtml.includes('/static/css/style.css?v=91'));
-  assert.ok(indexHtml.includes('/static/js/main.js?v=106'));
+  assert.ok(indexHtml.includes('/static/css/style.css?v=92'));
+  assert.ok(indexHtml.includes('/static/js/main.js?v=107'));
 
   // 2. Top header/navbar has NO Health Check link and retains client-focused navigation
   const headerStart = indexHtml.indexOf('<header class="site-header">');
@@ -1711,12 +1711,13 @@ test("01. Core Tech Stack updates, client-focused top navbar, and subtle footer 
 
   const backendCard = stackHtml.slice(backendStart, frontendStart);
   const frontendCard = stackHtml.slice(frontendStart, aiStart);
+  const aiCard = stackHtml.slice(aiStart, integrationsStart);
   const integrationsCard = stackHtml.slice(integrationsStart);
 
   assert.ok(backendCard.includes("openpyxl (2-Way Excel Engine)"));
   assert.ok(frontendCard.includes("Jinja2 Templates"));
-  assert.ok(integrationsCard.includes("Composio (Gmail OAuth / Calendar / Meet)"));
-  assert.ok(!integrationsCard.includes("Composio (Calendar / Meet / Zoom)"));
+  assert.ok(aiCard.includes("VAPI Voice AI"));
+  assert.ok(integrationsCard.includes("Composio (Gmail OAuth / Calendar / Meet / Zoom)"));
   assert.ok(integrationsCard.includes("PayPal REST API v2"));
 
   // 4. Footer API status badge + non-blocking /health check
@@ -1752,8 +1753,10 @@ test("Section 02 includes 3-column Enterprise SaaS Architecture Backbone strip d
   const backboneHtml = indexHtml.slice(idxBackbone, idxSec02End);
   assert.ok(backboneHtml.includes("PRODUCTION ENGINE BEHIND SYS-01 – SYS-05"));
   assert.ok(backboneHtml.includes("Built on the GlennBot Automations SaaS Architecture"));
-  assert.ok(backboneHtml.includes("12-Module Unified SaaS Workspace"));
-  assert.ok(backboneHtml.includes("12 Live Modules"));
+  assert.ok(backboneHtml.includes("14-Module Unified SaaS Workspace"));
+  assert.ok(backboneHtml.includes("14 Live Modules"));
+  assert.ok(backboneHtml.includes("VAPI AI Voice Calls"));
+  assert.ok(backboneHtml.includes("PostgreSQL Inspector"));
   assert.ok(backboneHtml.includes("Live Analytics &amp; Files Vault"));
   assert.ok(backboneHtml.includes("2-Way Google Drive Excel Editor"));
   assert.ok(backboneHtml.includes("Real-Time Python Runtime Logs"));
@@ -1824,7 +1827,11 @@ test("Favicon PNG, 1200x630 OpenGraph/Twitter JPEG banner, and SYS-02 WhatsApp A
   assert.ok(!/\b(stripe|slack|loom)\b/i.test(indexHtml), "templates/index.html must not mention Stripe, Slack, or Loom");
   assert.ok(indexHtml.includes("PayPal auto-receipts &amp; sheet logging"));
   assert.ok(indexHtml.includes("Direct WhatsApp, Email &amp; Upwork communication"));
-  assert.ok(indexHtml.includes("Google Workspace (Sheets, Gmail, Calendar, Drive API v3 Media Vault), Self-Hosted PostgreSQL + pgvector on Hetzner Cloud, Meta (Facebook &amp; Instagram), TikTok, YouTube, WhatsApp, Zernio Social &amp; Media Cloud, PayPal, Google Gemini AI (Hybrid RAG), TextBee SMS, CRMs, webhooks, and any platform with a REST API."));
+  assert.ok(
+    indexHtml.includes(
+      "Google Workspace (Sheets, Gmail, Calendar, Meet, Drive API v3 Media Vault), VAPI Voice AI, Zoom, Self-Hosted PostgreSQL + pgvector on Hetzner Cloud, Meta (Facebook &amp; Instagram), TikTok, YouTube, WhatsApp, Zernio Social &amp; Media Cloud, PayPal, Google Gemini AI (Hybrid RAG), TextBee SMS, CRMs, webhooks, and any platform with a REST API."
+    )
+  );
   assert.ok(indexHtml.includes("Most single-workflow automations go live within 3 to 7 business days after our workflow audit, while custom full-stack AI dashboards typically take 2 to 4 weeks."));
   assert.ok(indexHtml.includes("Yes. I work seamlessly with international clients via async video walkthroughs, scheduled calls, and direct WhatsApp, Email, or Upwork communication."));
 });
@@ -2205,7 +2212,7 @@ test("SYS-03 pure JSON-driven email.batch architecture removes hardcoded spreads
   assert.ok(batchFnBody.includes('queuedContacts[i].batch_status = "Waiting"'));
 
   // 4. Cache-buster bumped
-  assert.ok(indexHtml.includes('/static/js/main.js?v=106'));
+  assert.ok(indexHtml.includes('/static/js/main.js?v=107'));
 });
 
 test("SYS-02 WhatsApp DM migrated completely to live connected GlennBot Automations (+63 995 260 1753 / wa.me/639952601753 / account_id 6b2217a2f209312492278d5b)", async () => {
@@ -2315,7 +2322,7 @@ test("Portfolio fully migrated off Supabase & Cloudinary to Self-Hosted PostgreS
     "APScheduler",
     "n8n",
     "Custom REST APIs",
-    "Composio (Gmail OAuth / Calendar / Meet)",
+    "Composio (Gmail OAuth / Calendar / Meet / Zoom)",
     "TextBee SMS Gateway",
     "PayPal REST API v2",
     "JavaScript (ES6+)",
@@ -2465,7 +2472,7 @@ test("SYS-02 4-channel showcase content: Webcard, Dark/Light banners, Case Study
   const mainPy = fs.readFileSync("main.py", "utf8");
 
   // 1. Webcard title & 4-channel copy
-  assert.ok(indexHtml.includes("Omnichannel AI Auto-Responder &amp; Live AI Voice Receptionist"));
+  assert.ok(indexHtml.includes("Omnichannel AI Auto-Responder &amp; Gemini Voice Q&amp;A"));
   assert.ok(indexHtml.includes("4 Live AI Channels"));
   assert.ok(indexHtml.includes("sys-02-banner.webp?v=86"));
   assert.ok(indexHtml.includes("sys-02-banner-light.webp?v=86"));
@@ -2893,6 +2900,73 @@ test("SYS-05 VAPI AI Voice Receptionist & Live Appointment Booking: pure helpers
   }
   assert.ok(mainPy.includes('@app.post("/api/demo/vapi-booking")'));
 });
+
+test("Portfolio content, conversion CTAs, accessibility (no nested button roles), CV sync, and SEO endpoints & JSON-LD", async () => {
+  const fs = await import("node:fs");
+  const indexHtml = fs.readFileSync("templates/index.html", "utf8");
+  const cvHtml = fs.readFileSync("templates/cv.html", "utf8");
+  const styleCss = fs.readFileSync("static/css/style.css", "utf8");
+  const mainPy = fs.readFileSync("main.py", "utf8");
+
+  // 1. Differentiated SYS-02 vs SYS-05 titles
+  assert.ok(indexHtml.includes("Omnichannel AI Auto-Responder &amp; Gemini Voice Q&amp;A"));
+  assert.ok(indexHtml.includes("VAPI AI Voice Receptionist &amp; Live Appointment Booking"));
+  assert.equal(SYS05_PROJECT_SPEC.title, "VAPI AI Voice Receptionist & Live Appointment Booking");
+
+  // 2. About Me, 14-Module Architecture, Services, FAQ, Footer, CV HTML & PDF updates
+  assert.ok(indexHtml.includes("VAPI Voice AI"));
+  assert.ok(indexHtml.includes("Composio (Gmail OAuth / Calendar / Meet / Zoom)"));
+  assert.ok(indexHtml.includes("Real-Time AI Voice Receptionists (VAPI)"));
+  assert.ok(indexHtml.includes("Multi-Timezone Google Meet / Zoom Appointment Booking"));
+  assert.ok(indexHtml.includes("14 Live Modules"));
+  assert.ok(indexHtml.includes("14-Module Unified SaaS Workspace"));
+  assert.ok(!indexHtml.includes("12 Live Modules"));
+  assert.ok(!indexHtml.includes("12-Module Unified SaaS Workspace"));
+  assert.ok(indexHtml.includes("VAPI AI Voice Calls"));
+  assert.ok(indexHtml.includes("PostgreSQL Inspector"));
+  assert.ok(indexHtml.includes("Dedicated Automation Partner &amp; AI Systems Engineer"));
+  assert.ok(!indexHtml.includes("Dedicated Automation Partner / Tech VA"));
+  assert.ok(indexHtml.includes("AI Automation Specialist &amp; Full-Stack Web Developer Portfolio"));
+  assert.ok(!indexHtml.includes("AI Automation Specialist &amp; Tech VA Portfolio"));
+  assert.ok(indexHtml.includes("📞 Book a Free 15-Min Audit with My AI Receptionist"));
+  assert.ok(indexHtml.includes('id="services-book-ai-receptionist-btn"'));
+  assert.ok(indexHtml.includes('id="contact-book-ai-receptionist-btn"'));
+  assert.ok(styleCss.includes(".services-voice-cta-banner"));
+  assert.ok(styleCss.includes(".btn-ai-receptionist-cta"));
+
+  // FAQ includes VAPI Voice AI and Zoom
+  const faq2Start = indexHtml.indexOf('id="faq-panel-2"');
+  const faq2End = indexHtml.indexOf("</div>", faq2Start);
+  const faq2Html = indexHtml.slice(faq2Start, faq2End);
+  assert.ok(faq2Html.includes("VAPI Voice AI"));
+  assert.ok(faq2Html.includes("Zoom"));
+
+  // CV HTML and PDF generator include VAPI Voice AI & SYS-05 booking highlight
+  assert.ok(cvHtml.includes("VAPI Voice AI"));
+  assert.ok(cvHtml.includes("Real-Time VAPI AI Voice Receptionist &amp; Multi-Timezone Appointment Booking"));
+  assert.ok(cvHtml.includes("Appointment.xlsx"));
+  assert.ok(mainPy.includes("Real-Time VAPI AI Voice Receptionist & Multi-Timezone Appointment Booking"));
+  assert.ok(mainPy.includes("VAPI Voice AI, Gemini API + Hybrid RAG"));
+
+  // 3. Zero role="button" on .project-showcase-card <article> wrappers (fixes nested interactive controls)
+  const cardArticleMatches = [...indexHtml.matchAll(/<article[^>]*project-showcase-card[^>]*>/g)];
+  assert.equal(cardArticleMatches.length, 5);
+  for (const m of cardArticleMatches) {
+    assert.ok(!/role\s*=\s*["']button["']/i.test(m[0]), `Card <article> must not have role="button": ${m[0]}`);
+    assert.ok(/tabindex\s*=\s*["']0["']/i.test(m[0]), `Card <article> must retain tabindex="0": ${m[0]}`);
+  }
+
+  // 4. SEO Endpoints in main.py and Head Canonical + Schema.org JSON-LD in templates/index.html
+  assert.ok(mainPy.includes('@app.api_route("/robots.txt"'));
+  assert.ok(mainPy.includes('@app.api_route("/sitemap.xml"'));
+  assert.ok(mainPy.includes('@app.api_route("/favicon.ico"'));
+  assert.ok(indexHtml.includes('<link rel="canonical" href="https://glennard-tasico.2.29.196.54.sslip.io'));
+  assert.ok(indexHtml.includes("VAPI AI Voice Receptionists & live multi-timezone booking"));
+  assert.ok(indexHtml.includes('<script type="application/ld+json">'));
+  assert.ok(indexHtml.includes('"@type": "Person"'));
+  assert.ok(indexHtml.includes('"@type": "ProfessionalService"'));
+});
+
 
 
 

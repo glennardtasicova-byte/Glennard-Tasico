@@ -120,7 +120,7 @@ try:
     import httpx
     from dotenv import load_dotenv
     from fastapi import FastAPI, Request
-    from fastapi.responses import HTMLResponse
+    from fastapi.responses import FileResponse, HTMLResponse, PlainTextResponse
     from fastapi.staticfiles import StaticFiles
     from fastapi.templating import Jinja2Templates
 except ImportError:
@@ -129,7 +129,7 @@ except ImportError:
     import httpx
     from dotenv import load_dotenv
     from fastapi import FastAPI, Request
-    from fastapi.responses import HTMLResponse
+    from fastapi.responses import FileResponse, HTMLResponse, PlainTextResponse
     from fastapi.staticfiles import StaticFiles
     from fastapi.templating import Jinja2Templates
 
@@ -358,43 +358,46 @@ async def upwork_portfolio_index(request: Request):
 def _build_cv_pdf_bytes() -> bytes:
     """Builds a clean, valid 1-page PDF resume for Glennard R. Tasico using pure Python."""
     lines = [
-        ("F2", 16, 42, 756, "GLENNARD R. TASICO"),
-        ("F2", 9.5, 42, 741, "AI AUTOMATION SPECIALIST  |  FULL-STACK WEB BUILDER  |  INDUSTRIAL PROCESS ENGINEER"),
-        ("F1", 8.5, 42, 728, "+63 995 260 1753 | glennardtasico@gmail.com | Malvar, Batangas, PH | linkedin.com/in/glennard-tasico-8235a312a"),
-        ("F2", 10.5, 42, 706, "PROFESSIONAL SUMMARY"),
-        ("F1", 8.8, 42, 692, "Results-driven AI Automation Specialist, Full-Stack Web Builder, and Industrial Engineer with 11+ years of experience"),
-        ("F1", 8.8, 42, 680, "eliminating operational bottlenecks, automating data workflows, and leading cross-functional engineering teams at"),
-        ("F1", 8.8, 42, 668, "EPSON Precision. Creator of GlennBot Automations - a full-stack operations platform built with Python (FastAPI),"),
-        ("F1", 8.8, 42, 656, "JavaScript, self-hosted PostgreSQL + pgvector (Hetzner Cloud), Google Gemini AI (Hybrid RAG), and n8n webhooks."),
-        ("F1", 8.8, 42, 644, "Combines Kaizen methodology with modern API orchestration to replace manual tasks with 24/7 automated systems."),
-        ("F2", 10.5, 42, 622, "FEATURED TECHNICAL PROJECT"),
-        ("F2", 9.2, 42, 608, "Creator & Lead System Architect - GlennBot Automations (Oct 2026 - Present)"),
-        ("F1", 8.6, 52, 595, "- Architected and deployed a full-stack operations and automation platform using Python (FastAPI), SQLAlchemy,"),
-        ("F1", 8.6, 60, 584, "self-hosted PostgreSQL + pgvector (HNSW Semantic Search) on Hetzner Cloud, and Tailwind CSS."),
-        ("F1", 8.6, 52, 572, "- Engineered custom REST API (/api/v1) and webhook pipelines integrated with n8n for 24/7 automated lead capture,"),
-        ("F1", 8.6, 60, 561, "task scheduling, and multi-channel notifications."),
-        ("F1", 8.6, 52, 549, "- Integrated Google Gemini AI + Hybrid RAG (pgvector cosine + keyword) for captions, auto-replies, and workflows."),
-        ("F1", 8.6, 52, 537, "- Built unified omnichannel modules connecting Zernio Social APIs & Media Cloud (FB, IG, TikTok, YouTube), Email,"),
-        ("F1", 8.6, 60, 526, "TextBee SMS, Calendar/Meet booking (Composio), and Google Drive API v3 (Media Vault) / 2-Way Excel sync."),
-        ("F2", 10.5, 42, 504, "PROFESSIONAL EXPERIENCE"),
-        ("F2", 9.2, 42, 490, "EPSON Precision (Philippines) Inc. - Supervisor, Mold Control Group (Nov 2020 - Present)"),
-        ("F1", 8.6, 52, 477, "- Initiated process automation projects by deploying custom automated workflows and reporting matrices, streamlining"),
-        ("F1", 8.6, 60, 466, "data extraction and calculating capacity limits across 30+ external suppliers."),
-        ("F1", 8.6, 52, 454, "- Spearheaded the Total Mold Management Improvement system, optimizing tooling life cycles and preventing bottlenecks."),
-        ("F1", 8.6, 52, 442, "- Direct a team of engineers and operators in executing overall quality control for in-house assembly production."),
-        ("F1", 8.6, 52, 430, "- Manage supplier quality performance and coordinate with 30+ external suppliers for capacity & Mold Renewal Policies."),
-        ("F2", 9.2, 42, 412, "EPSON Precision (Philippines) Inc. - Senior Engineer, Parts Engineering (Dec 2018 - Nov 2020)"),
-        ("F1", 8.6, 52, 399, "- Conducted rigorous data trend analysis on incoming quality and production performance, leading CAPA investigations."),
-        ("F1", 8.6, 52, 387, "- Managed ramp-up programs for new parts, design changes, and 4M variation management."),
-        ("F2", 9.2, 42, 369, "EPSON Precision (Philippines) Inc. - Incoming Quality Assurance Staff (Apr 2015 - Dec 2018)"),
-        ("F1", 8.6, 52, 356, "- Coordinated inspection and source quality check activities involving 100+ internal/external personnel."),
-        ("F2", 10.5, 42, 334, "KEY LEADERSHIP & RECOGNITION"),
-        ("F1", 8.6, 52, 320, "- KAIZEN Coordinator (Apr 2019 - Apr 2020): Recognized as one of the top Kaizen Coordinators in the company."),
-        ("F1", 8.6, 52, 308, "- ISO 14001 Coordinator (Apr 2023 - Apr 2025): Implemented data-driven strategies to reduce waste & optimize resources."),
-        ("F2", 10.5, 42, 286, "CORE TECH STACK & EDUCATION"),
-        ("F1", 8.6, 52, 272, "- Backend & DB: Python, FastAPI, SQLAlchemy, Self-Hosted PostgreSQL + pgvector (HNSW) on Hetzner Cloud, openpyxl"),
-        ("F1", 8.6, 52, 260, "- AI & Cloud: Gemini API + Hybrid RAG, n8n, REST APIs, APScheduler, GDrive Media Vault, Zernio, Composio, TextBee, PayPal"),
-        ("F2", 9.0, 42, 242, "Bachelor of Science in Industrial Engineering (2010 - 2015) - First Asia Institute of Technology and Humanities (FAITH)"),
+        ("F2", 16, 42, 758, "GLENNARD R. TASICO"),
+        ("F2", 9.5, 42, 743, "AI AUTOMATION SPECIALIST  |  FULL-STACK WEB BUILDER  |  INDUSTRIAL PROCESS ENGINEER"),
+        ("F1", 8.5, 42, 730, "+63 995 260 1753 | glennardtasico@gmail.com | Malvar, Batangas, PH | linkedin.com/in/glennard-tasico-8235a312a"),
+        ("F2", 10.5, 42, 709, "PROFESSIONAL SUMMARY"),
+        ("F1", 8.7, 42, 695, "Results-driven AI Automation Specialist, Full-Stack Web Builder, and Industrial Engineer with 11+ years of experience"),
+        ("F1", 8.7, 42, 683, "eliminating operational bottlenecks, automating data workflows, and leading cross-functional engineering teams at"),
+        ("F1", 8.7, 42, 671, "EPSON Precision. Creator of GlennBot Automations - a full-stack operations platform built with Python (FastAPI),"),
+        ("F1", 8.7, 42, 659, "JavaScript, self-hosted PostgreSQL + pgvector (Hetzner Cloud), Google Gemini AI (Hybrid RAG), VAPI Voice AI, and n8n."),
+        ("F1", 8.7, 42, 647, "Combines Kaizen methodology with modern API orchestration to replace manual tasks with 24/7 automated systems."),
+        ("F2", 10.5, 42, 626, "FEATURED TECHNICAL PROJECT"),
+        ("F2", 9.2, 42, 612, "Creator & Lead System Architect - GlennBot Automations (Oct 2026 - Present)"),
+        ("F1", 8.5, 52, 599, "- Architected and deployed a full-stack operations and automation platform using Python (FastAPI), SQLAlchemy,"),
+        ("F1", 8.5, 60, 588, "self-hosted PostgreSQL + pgvector (HNSW Semantic Search) on Hetzner Cloud, and Tailwind CSS."),
+        ("F1", 8.5, 52, 576, "- Engineered custom REST API (/api/v1) and webhook pipelines integrated with n8n for 24/7 automated lead capture,"),
+        ("F1", 8.5, 60, 565, "task scheduling, and multi-channel notifications."),
+        ("F1", 8.5, 52, 553, "- Integrated Google Gemini AI + Hybrid RAG (pgvector cosine + keyword) for captions, auto-replies, and workflows."),
+        ("F1", 8.5, 52, 541, "- Built a Real-Time VAPI AI Voice Receptionist & Multi-Timezone Appointment Booking system with live Google"),
+        ("F1", 8.5, 60, 530, "Calendar/Meet & Zoom availability checks, 3-step email verification, and live Appointment.xlsx sync via Pure JSON."),
+        ("F1", 8.5, 52, 518, "- Built unified omnichannel modules connecting Zernio Social APIs & Media Cloud (FB, IG, TikTok, YouTube), Email,"),
+        ("F1", 8.5, 60, 507, "TextBee SMS, Calendar/Meet/Zoom booking (Composio), and Google Drive API v3 (Media Vault) / 2-Way Excel sync."),
+        ("F2", 10.5, 42, 486, "PROFESSIONAL EXPERIENCE"),
+        ("F2", 9.2, 42, 472, "EPSON Precision (Philippines) Inc. - Supervisor, Mold Control Group (Nov 2020 - Present)"),
+        ("F1", 8.5, 52, 459, "- Initiated process automation projects by deploying custom automated workflows and reporting matrices, streamlining"),
+        ("F1", 8.5, 60, 448, "data extraction and calculating capacity limits across 30+ external suppliers."),
+        ("F1", 8.5, 52, 436, "- Spearheaded the Total Mold Management Improvement system, optimizing tooling life cycles and preventing bottlenecks."),
+        ("F1", 8.5, 52, 424, "- Direct a team of engineers and operators in executing overall quality control for in-house assembly production."),
+        ("F1", 8.5, 52, 412, "- Manage supplier quality performance and coordinate with 30+ external suppliers for capacity & Mold Renewal Policies."),
+        ("F2", 9.2, 42, 394, "EPSON Precision (Philippines) Inc. - Senior Engineer, Parts Engineering (Dec 2018 - Nov 2020)"),
+        ("F1", 8.5, 52, 381, "- Conducted rigorous data trend analysis on incoming quality and production performance, leading CAPA investigations."),
+        ("F1", 8.5, 52, 369, "- Managed ramp-up programs for new parts, design changes, and 4M variation management."),
+        ("F2", 9.2, 42, 351, "EPSON Precision (Philippines) Inc. - Incoming Quality Assurance Staff (Apr 2015 - Dec 2018)"),
+        ("F1", 8.5, 52, 338, "- Coordinated inspection and source quality check activities involving 100+ internal/external personnel."),
+        ("F2", 10.5, 42, 317, "KEY LEADERSHIP & RECOGNITION"),
+        ("F1", 8.5, 52, 303, "- KAIZEN Coordinator (Apr 2019 - Apr 2020): Recognized as one of the top Kaizen Coordinators in the company."),
+        ("F1", 8.5, 52, 291, "- ISO 14001 Coordinator (Apr 2023 - Apr 2025): Implemented data-driven strategies to reduce waste & optimize resources."),
+        ("F2", 10.5, 42, 270, "CORE TECH STACK & EDUCATION"),
+        ("F1", 8.5, 52, 256, "- Backend & DB: Python, FastAPI, SQLAlchemy, Self-Hosted PostgreSQL + pgvector (HNSW) on Hetzner Cloud, openpyxl"),
+        ("F1", 8.5, 52, 244, "- AI & Automation: VAPI Voice AI, Gemini API + Hybrid RAG, n8n, Custom REST APIs, Webhooks, APScheduler"),
+        ("F1", 8.5, 52, 232, "- Cloud & Comms: GDrive Media Vault, Zernio, Composio (Gmail/Calendar/Meet/Zoom), TextBee SMS, PayPal API"),
+        ("F2", 9.0, 42, 214, "Bachelor of Science in Industrial Engineering (2010 - 2015) - First Asia Institute of Technology and Humanities (FAITH)"),
     ]
     stream_cmds = ["BT"]
     for font_key, size, x, y, text in lines:
@@ -424,6 +427,67 @@ def _build_cv_pdf_bytes() -> bytes:
         f"trailer\n<< /Size {len(objs) + 1} /Root 1 0 R >>\nstartxref\n{xref_pos}\n%%EOF\n".encode("latin-1")
     )
     return bytes(out)
+
+
+CANONICAL_SITE_URL = "https://glennard-tasico.2.29.196.54.sslip.io"
+
+
+def _resolve_public_site_url(request: Request) -> str:
+    """Returns canonical HTTPS portfolio origin for SEO files (robots.txt & sitemap.xml)."""
+    host = (request.headers.get("x-forwarded-host") or request.headers.get("host") or "").strip().lower()
+    if not host or host.startswith("127.0.0.1") or host.startswith("localhost") or host.startswith("0.0.0.0"):
+        return CANONICAL_SITE_URL
+    proto = (request.headers.get("x-forwarded-proto") or request.url.scheme or "https").split(",")[0].strip().lower()
+    if proto not in ("http", "https"):
+        proto = "https"
+    return f"{proto}://{host}".rstrip("/")
+
+
+@app.api_route("/robots.txt", methods=["GET", "HEAD"], response_class=PlainTextResponse)
+async def robots_txt(request: Request):
+    """Serves crawler directives and XML sitemap location."""
+    site_url = _resolve_public_site_url(request)
+    body = f"User-agent: *\nAllow: /\n\nSitemap: {site_url}/sitemap.xml\n"
+    return PlainTextResponse(content=body, headers={"Cache-Control": "public, max-age=3600"})
+
+
+@app.api_route("/sitemap.xml", methods=["GET", "HEAD"])
+async def sitemap_xml(request: Request):
+    """Serves valid XML sitemap listing core portfolio routes."""
+    site_url = _resolve_public_site_url(request)
+    xml_body = (
+        '<?xml version="1.0" encoding="UTF-8"?>\n'
+        '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'
+        "  <url>\n"
+        f"    <loc>{site_url}/</loc>\n"
+        "    <changefreq>weekly</changefreq>\n"
+        "    <priority>1.0</priority>\n"
+        "  </url>\n"
+        "  <url>\n"
+        f"    <loc>{site_url}/cv/download</loc>\n"
+        "    <changefreq>monthly</changefreq>\n"
+        "    <priority>0.8</priority>\n"
+        "  </url>\n"
+        "</urlset>\n"
+    )
+    return Response(
+        content=xml_body,
+        media_type="application/xml; charset=utf-8",
+        headers={"Cache-Control": "public, max-age=3600"},
+    )
+
+
+@app.api_route("/favicon.ico", methods=["GET", "HEAD"])
+async def favicon_ico():
+    """Serves the portfolio favicon at /favicon.ico to prevent browser 404 errors."""
+    favicon_path = os.path.join(STATIC_DIR, "images", "favicon.png")
+    if os.path.isfile(favicon_path):
+        return FileResponse(
+            favicon_path,
+            media_type="image/png",
+            headers={"Cache-Control": "public, max-age=86400"},
+        )
+    return Response(status_code=204)
 
 
 @app.api_route("/cv", methods=["GET", "HEAD"], response_class=HTMLResponse)

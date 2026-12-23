@@ -7413,6 +7413,129 @@ html.js-scroll-ready .web-card.scroll-reveal.is-visible:hover {
   color: #ffffff;
 }
 
+.web-card.services-voice-cta-banner {
+  margin-top: 22px;
+  padding: clamp(18px, 2vw, 24px) clamp(20px, 2.4vw, 28px);
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+  flex-wrap: wrap;
+  background: linear-gradient(135deg, rgba(0, 214, 155, 0.08) 0%, rgba(56, 189, 248, 0.06) 100%), var(--bg-card);
+  border: 1px solid var(--border-logo-box);
+  border-radius: 14px;
+  box-shadow: var(--shadow-card);
+}
+
+[data-theme="light"] .web-card.services-voice-cta-banner {
+  background: linear-gradient(135deg, rgba(5, 150, 105, 0.08) 0%, rgba(2, 132, 199, 0.06) 100%), var(--bg-card);
+  border-color: rgba(5, 150, 105, 0.36);
+}
+
+.services-voice-cta-copy {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  text-align: left;
+  gap: 4px;
+  flex: 1 1 320px;
+  min-width: 0;
+}
+
+.services-voice-cta-kicker {
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--accent-primary);
+}
+
+.services-voice-cta-title {
+  margin: 0;
+  font-size: clamp(1rem, 1.15vw, 1.12rem);
+  font-weight: 700;
+  color: var(--text-primary);
+  line-height: 1.32;
+}
+
+.services-voice-cta-desc {
+  margin: 0;
+  font-size: 0.875rem;
+  line-height: 1.55;
+  color: var(--text-desc);
+}
+
+.btn-ai-receptionist-cta {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 46px;
+  padding: 11px 20px;
+  border-radius: 10px;
+  font-family: var(--font-sans);
+  font-size: 0.875rem;
+  font-weight: 700;
+  line-height: 1.3;
+  text-align: center;
+  cursor: pointer;
+  color: var(--accent-primary);
+  background: rgba(0, 214, 155, 0.11);
+  border: 1px solid rgba(0, 214, 155, 0.48);
+  flex-shrink: 0;
+  transition: background-color 160ms ease, border-color 160ms ease, color 160ms ease, transform 160ms ease, box-shadow 160ms ease;
+}
+
+.btn-ai-receptionist-cta:hover,
+.btn-ai-receptionist-cta:focus-visible {
+  background: var(--accent-primary);
+  border-color: var(--accent-primary);
+  color: #0b0d17;
+  transform: translateY(-1px);
+  box-shadow: 0 8px 22px rgba(0, 214, 155, 0.22);
+}
+
+[data-theme="light"] .btn-ai-receptionist-cta {
+  color: #047857;
+  background: rgba(5, 150, 105, 0.09);
+  border-color: rgba(5, 150, 105, 0.45);
+}
+
+[data-theme="light"] .btn-ai-receptionist-cta:hover,
+[data-theme="light"] .btn-ai-receptionist-cta:focus-visible {
+  background: #059669;
+  border-color: #059669;
+  color: #ffffff;
+  box-shadow: 0 8px 20px rgba(5, 150, 105, 0.22);
+}
+
+.contact-voice-cta-row {
+  margin-top: 2px;
+}
+
+.btn-ai-receptionist-cta-full {
+  width: 100%;
+}
+
+@media (max-width: 768px) {
+  .web-card.services-voice-cta-banner {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 14px;
+  }
+
+  .services-voice-cta-copy {
+    flex: none;
+    width: 100%;
+  }
+
+  .web-card.services-voice-cta-banner .btn-ai-receptionist-cta {
+    width: 100%;
+  }
+}
+
 /* Section 04: Process & Delivery */
 .process-timeline-grid {
   list-style: none;
