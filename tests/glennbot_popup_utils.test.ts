@@ -1687,7 +1687,7 @@ test("01. Core Tech Stack updates, client-focused top navbar, and subtle footer 
   const mainJs = fs.readFileSync("static/js/main.js", "utf8");
 
   // 1. Cache-busting versions incremented
-  assert.ok(indexHtml.includes('/static/css/style.css?v=94'));
+  assert.ok(indexHtml.includes('/static/css/style.css?v=95'));
   assert.ok(indexHtml.includes('/static/js/main.js?v=110'));
 
   // 2. Top header/navbar has NO Health Check link and retains client-focused navigation

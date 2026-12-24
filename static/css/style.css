@@ -1276,9 +1276,20 @@ body {
 .stack-card-header {
   display: flex;
   align-items: center;
-  gap: 9px;
-  padding-bottom: 9px;
+  gap: 10px;
+  padding-bottom: 10px;
   border-bottom: 1px solid var(--divider-hairline);
+}
+
+.stack-card-header .web-card-icon-sm {
+  width: 36px;
+  height: 36px;
+  border-radius: 9px;
+}
+
+.stack-card-header .web-card-icon-sm svg {
+  width: 20px;
+  height: 20px;
 }
 
 .stack-card-title {
@@ -1295,13 +1306,13 @@ body {
   flex-direction: column;
   flex-wrap: nowrap;
   align-items: flex-start;
-  gap: 9px;
+  gap: 10px;
 }
 
 .stack-card-list li {
   display: flex;
   align-items: center;
-  gap: 9px;
+  gap: 10px;
   width: 100%;
   font-family: var(--font-mono);
   font-size: 0.82rem;
@@ -1318,9 +1329,9 @@ body {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 22px;
-  height: 22px;
-  border-radius: 6px;
+  width: 28px;
+  height: 28px;
+  border-radius: 8px;
   background: rgba(15, 23, 42, 0.65);
   border: 1px solid rgba(148, 163, 184, 0.2);
   flex-shrink: 0;
@@ -1334,8 +1345,8 @@ body {
 }
 
 .stack-item-logo svg {
-  width: 15px;
-  height: 15px;
+  width: 19px;
+  height: 19px;
   display: block;
 }
 
