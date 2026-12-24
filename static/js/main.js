@@ -6908,19 +6908,29 @@ async function handleVapiToolCall(event) {
   }
 
   function openLiveAuditCalendarViewerModal() {
-    return openInPageGlennBotViewerModal("live_audit_calendar");
-  }
-
-  function openSys05CalendarViewerModal() {
-    return openInPageGlennBotViewerModal("sys05_calendar");
-  }
-
-  function openSys05WorkflowViewerModal() {
-    return openInPageGlennBotViewerModal("sys05_workflow");
+    const url = buildLiveAuditCalendarViewerUrl(getActivePortfolioTheme());
+    return window.open(
+      url,
+      "GlennBotLiveAuditCalendarPopup",
+      "width=1280,height=820,resizable=yes,scrollbars=yes"
+    );
   }
 
   function openSys05CalendarViewerPopup() {
-    return openSys05CalendarViewerModal();
+    const url = buildSys05CalendarViewerUrl(getActivePortfolioTheme());
+    return window.open(
+      url,
+      "GlennBotSys05CalendarPopup",
+      "width=1280,height=820,resizable=yes,scrollbars=yes"
+    );
+  }
+
+  function openSys05CalendarViewerModal() {
+    return openSys05CalendarViewerPopup();
+  }
+
+  function openSys05WorkflowViewerModal() {
+    return openGlennBotWorkflowViewerPopup("sys05");
   }
 
   function syncSys05ExternalViewerLinks(themeOverride) {
@@ -6952,12 +6962,10 @@ async function handleVapiToolCall(event) {
   function openGlennBotWorkflowViewerPopup(slot) {
     const cleanSlot = String(slot || "").trim();
     if (!cleanSlot || !ALLOWED_WORKFLOW_SLOTS[cleanSlot]) return;
-    if (cleanSlot === "sys05") {
-      openSys05WorkflowViewerModal();
-      return;
-    }
     const viewerUrl =
-      "https://glennbot.2.29.196.54.sslip.io/api/automations/workflow-viewer?slot=" + cleanSlot;
+      cleanSlot === "sys05"
+        ? buildSys05WorkflowViewerUrl(getActivePortfolioTheme())
+        : "https://glennbot.2.29.196.54.sslip.io/api/automations/workflow-viewer?slot=" + cleanSlot;
     window.open(
       viewerUrl,
       "GlennBotReadOnlyWorkflowCanvas",

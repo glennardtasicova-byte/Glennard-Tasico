@@ -1688,7 +1688,7 @@ test("01. Core Tech Stack updates, client-focused top navbar, and subtle footer 
 
   // 1. Cache-busting versions incremented
   assert.ok(indexHtml.includes('/static/css/style.css?v=94'));
-  assert.ok(indexHtml.includes('/static/js/main.js?v=109'));
+  assert.ok(indexHtml.includes('/static/js/main.js?v=110'));
 
   // 2. Top header/navbar has NO Health Check link and retains client-focused navigation
   const headerStart = indexHtml.indexOf('<header class="site-header">');
@@ -2217,7 +2217,7 @@ test("SYS-03 pure JSON-driven email.batch architecture removes hardcoded spreads
   assert.ok(batchFnBody.includes('queuedContacts[i].batch_status = "Waiting"'));
 
   // 4. Cache-buster bumped
-  assert.ok(indexHtml.includes('/static/js/main.js?v=109'));
+  assert.ok(indexHtml.includes('/static/js/main.js?v=110'));
 });
 
 test("SYS-02 WhatsApp DM migrated completely to live connected GlennBot Automations (+63 995 260 1753 / wa.me/639952601753 / account_id 6b2217a2f209312492278d5b)", async () => {
@@ -3155,6 +3155,26 @@ test("Dual-Track AI Receptionist split: SYS-05 Demo Sandbox vs CTA Real Client A
   assert.ok(sys05CaseFooter.includes("View Calendar Appointments"));
   assert.ok(!sys05CaseFooter.includes("View Appointment.xlsx"));
   assert.ok(!sys05CaseFooter.includes("🔍 View Workflow"));
+
+  // 8. SYS-05 Workflow, SYS-05 Calendar, and Live Audit Calendar use native 1280x820 window.open pop-ups
+  const wfFnStart = mainJs.indexOf("function openGlennBotWorkflowViewerPopup(slot)");
+  const wfFnEnd = mainJs.indexOf("async function copyGlennBotPublicWorkflowJson", wfFnStart);
+  const wfFnBody = mainJs.slice(wfFnStart, wfFnEnd);
+  assert.ok(!wfFnBody.includes("openSys05WorkflowViewerModal()"));
+  assert.ok(wfFnBody.includes("buildSys05WorkflowViewerUrl(getActivePortfolioTheme())"));
+  assert.ok(wfFnBody.includes('"GlennBotReadOnlyWorkflowCanvas"'));
+  assert.ok(wfFnBody.includes('"width=1280,height=820,resizable=yes,scrollbars=yes"'));
+
+  const calBlockStart = mainJs.indexOf("function openLiveAuditCalendarViewerModal()");
+  const calBlockEnd = mainJs.indexOf("function syncSys05ExternalViewerLinks", calBlockStart);
+  const calBlockBody = mainJs.slice(calBlockStart, calBlockEnd);
+  assert.ok(!calBlockBody.includes("openInPageGlennBotViewerModal("));
+  assert.ok(calBlockBody.includes("buildLiveAuditCalendarViewerUrl(getActivePortfolioTheme())"));
+  assert.ok(calBlockBody.includes('"GlennBotLiveAuditCalendarPopup"'));
+  assert.ok(calBlockBody.includes("buildSys05CalendarViewerUrl(getActivePortfolioTheme())"));
+  assert.ok(calBlockBody.includes('"GlennBotSys05CalendarPopup"'));
+  assert.ok(calBlockBody.includes('return openGlennBotWorkflowViewerPopup("sys05");'));
+  assert.ok(calBlockBody.includes('"width=1280,height=820,resizable=yes,scrollbars=yes"'));
 });
 
 

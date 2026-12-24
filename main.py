@@ -85,18 +85,21 @@ def _ensure_pip_and_dependencies() -> None:
         os.path.join(_base, "core", "requirements.txt"),
     )
     _req_path = next((p for p in _req_candidates if os.path.exists(p)), None)
+    _pip_flags = [
+        sys.executable, "-m", "pip", "install",
+        "-q", "--no-cache-dir", "--disable-pip-version-check", "--prefer-binary",
+    ]
     if _req_path:
         subprocess.run(
-            [sys.executable, "-m", "pip", "install", "-q", "-r", _req_path],
+            _pip_flags + ["-r", _req_path],
             stdout=subprocess.DEVNULL,
             stderr=subprocess.DEVNULL,
             check=False,
         )
     else:
         subprocess.run(
-            [
-                sys.executable, "-m", "pip", "install", "-q",
-                "fastapi>=0.110.0", "uvicorn[standard]>=0.29.0", "jinja2>=3.1.3",
+            _pip_flags + [
+                "fastapi>=0.110.0", "uvicorn>=0.29.0", "jinja2>=3.1.3",
                 "httpx>=0.27.0", "python-multipart>=0.0.9", "pydantic>=2.6.0",
                 "python-dotenv>=1.0.1", "aiofiles>=23.2.1", "requests>=2.31.0",
             ],
@@ -105,6 +108,76 @@ def _ensure_pip_and_dependencies() -> None:
             check=False,
         )
     _write_quiet_pip_wrappers()
+
+
+def _start_early_http_responder(sock):
+    """Serve fast HTTP 200 responses on _EARLY_SERVER_SOCKET while pip installs deps
+    so container health checks never hang on an unaccepted listening socket."""
+    if sock is None:
+        return None
+    import select
+    import threading
+
+    stop_event = threading.Event()
+
+    def _serve_loop():
+        while not stop_event.is_set():
+            try:
+                readable, _, _ = select.select([sock], [], [], 0.05)
+            except Exception:
+                break
+            if not readable or stop_event.is_set():
+                continue
+            try:
+                conn, _ = sock.accept()
+            except Exception:
+                continue
+            try:
+                conn.settimeout(0.5)
+                req_head = b""
+                try:
+                    req_head = conn.recv(512)
+                except Exception:
+                    pass
+                if b"GET /health" in req_head:
+                    body = b'{"status":"starting","service":"ai-automation-portfolio-cv"}'
+                    resp = (
+                        b"HTTP/1.1 200 OK\r\n"
+                        b"Content-Type: application/json\r\n"
+                        b"Cache-Control: no-store\r\n"
+                        b"Connection: close\r\n"
+                        + f"Content-Length: {len(body)}\r\n\r\n".encode("ascii")
+                        + body
+                    )
+                else:
+                    body = (
+                        b"<!doctype html><html><head><meta charset='utf-8'>"
+                        b"<meta http-equiv='refresh' content='2'>"
+                        b"<title>Starting Portfolio Server...</title></head>"
+                        b"<body style='font-family:system-ui,sans-serif;background:#0b1020;color:#e2e8f0;display:flex;align-items:center;justify-content:center;min-height:100vh;margin:0'>"
+                        b"<p>Starting portfolio server&hellip; refreshing automatically.</p></body></html>"
+                    )
+                    resp = (
+                        b"HTTP/1.1 200 OK\r\n"
+                        b"Content-Type: text/html; charset=utf-8\r\n"
+                        b"Refresh: 2\r\n"
+                        b"Cache-Control: no-store\r\n"
+                        b"Connection: close\r\n"
+                        + f"Content-Length: {len(body)}\r\n\r\n".encode("ascii")
+                        + body
+                    )
+                conn.sendall(resp)
+            except Exception:
+                pass
+            finally:
+                try:
+                    conn.close()
+                except Exception:
+                    pass
+
+    thread = threading.Thread(target=_serve_loop, daemon=True)
+    thread.start()
+    return (stop_event, thread)
 
 
 if "--bootstrap-pip" in sys.argv:
@@ -124,7 +197,13 @@ try:
     from fastapi.staticfiles import StaticFiles
     from fastapi.templating import Jinja2Templates
 except ImportError:
-    _ensure_pip_and_dependencies()
+    _early_responder = _start_early_http_responder(_EARLY_SERVER_SOCKET)
+    try:
+        _ensure_pip_and_dependencies()
+    finally:
+        if _early_responder is not None:
+            _early_responder[0].set()
+            _early_responder[1].join(timeout=1.0)
     import uvicorn
     import httpx
     from dotenv import load_dotenv
@@ -6050,7 +6129,7 @@ async def glennbot_api_catchall_proxy(path: str, request: Request):
 
 if __name__ == "__main__":
     port = int(os.getenv("PORT", 3000))
-    print(f"Starting Portfolio Web App on http://0.0.0.0:{port}")
+    print(f"Starting Portfolio Web App on http://0.0.0.0:{port}", flush=True)
     if _EARLY_SERVER_SOCKET is not None:
         _config = uvicorn.Config(app, host="0.0.0.0", port=port)
         _server = uvicorn.Server(_config)
