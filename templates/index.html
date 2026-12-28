@@ -765,7 +765,7 @@
       <a href="{{ '/upwork' if upwork_mode else '/' }}" class="brand-title">Glennard Tasico</a>
       <nav class="site-nav" aria-label="Primary Navigation">
         <a href="#about-cv" class="nav-link">About Me</a>
-        <a href="#interactive-widgets" class="nav-link">Interactive Widgets</a>
+        <a href="#interactive-widgets" class="nav-link">Live Projects</a>
         <a href="#services" class="nav-link">Services</a>
       </nav>
       <div class="header-action">
@@ -793,7 +793,7 @@
             <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z" />
           </svg>
         </button>
-        <a href="#interactive-widgets" class="btn-outline btn-header-secondary">Try Live Widgets &rarr;</a>
+        <a href="#interactive-widgets" class="btn-outline btn-header-secondary">Test My Live Projects &rarr;</a>
         {% if upwork_mode %}
         <a href="https://www.upwork.com/freelancers/~01b1f751cc384842f0" target="_blank" rel="noopener noreferrer" class="btn-nav-hire">Hire Me on Upwork</a>
         {% else %}
@@ -849,7 +849,7 @@
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                   <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2" />
                 </svg>
-                <span>Test Live Automation Widgets</span>
+                <span>Test My Live Projects</span>
               </a>
               {% if not upwork_mode %}
               <a href="/cv/download" class="btn-hero-secondary">
@@ -1445,7 +1445,7 @@
         <span class="section-index">02. Featured Systems &amp; Live API Showcases</span>
         <h2 id="widgets-heading" class="section-title">Featured Automation Projects</h2>
         <p class="section-subtitle">
-          Explore real-world operational bottlenecks solved through custom FastAPI backends, Google Gemini AI, and n8n webhook orchestration. Click any project card to inspect its Case Study, Backend Source Code, or launch the Interactive API Widget.
+          Explore real-world operational bottlenecks solved through custom FastAPI backends, Google Gemini AI, and n8n webhook orchestration. Click any project card to inspect its Case Study, Backend Source Code, or test the Live Project API.
         </p>
       </div>
 
@@ -2031,7 +2031,7 @@
           <span class="saas-backbone-eyebrow">PRODUCTION ENGINE BEHIND SYS-01 – SYS-05</span>
           <h3 id="saas-backbone-heading" class="saas-backbone-title">Built on the GlennBot Automations SaaS Architecture</h3>
           <p class="saas-backbone-subtitle">
-            Every live widget above runs on a custom-engineered, self-hosted Hetzner Cloud FastAPI + PostgreSQL (pgvector HNSW) platform built for security, concurrency, and full operational visibility.
+            Every live project above runs on a custom-engineered, self-hosted Hetzner Cloud FastAPI + PostgreSQL (pgvector HNSW) platform built for security, concurrency, and full operational visibility.
           </p>
         </div>
 
@@ -2778,7 +2778,7 @@
     </section>
   </main>
 
-  <!-- Interactive Project Inspector Modal (Case Study, Backend Source Code & Live API Widget) -->
+  <!-- Interactive Project Inspector Modal (Case Study, Backend Source Code & Live Project API) -->
   <div
     id="project-inspector-modal"
     class="project-modal-backdrop"
@@ -2835,7 +2835,7 @@
           data-modal-tab="live-widget"
           aria-selected="false"
         >
-          <span>03. Interactive API Widget</span>
+          <span>03. Live Project API</span>
         </button>
       </div>
 
@@ -2847,7 +2847,7 @@
         <!-- Tab 2: Backend Source Code -->
         <div id="modal-panel-source-code" class="project-modal-panel" role="tabpanel" hidden></div>
 
-        <!-- Tab 3: Interactive API Widget -->
+        <!-- Tab 3: Live Project API -->
         <div id="modal-panel-live-widget" class="project-modal-panel" role="tabpanel" hidden></div>
       </div>
     </div>
@@ -5225,6 +5225,6 @@
   </footer>
 
   <!-- Custom Script -->
-  <script src="/static/js/main.js?v=110"></script>
+  <script src="/static/js/main.js?v=111"></script>
 </body>
 </html>

@@ -5628,7 +5628,7 @@ async function handleVapiToolCall(event) {
             <span>💳 Test Payment</span>
           </button>
           <button type="button" class="btn-project-widget" data-switch-tab="live-widget">
-            <span>⚡ Launch Interactive Widget &rarr;</span>
+            <span>⚡ Test Live Project API &rarr;</span>
           </button>
         </div>`;
 

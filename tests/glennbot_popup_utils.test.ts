@@ -1688,7 +1688,7 @@ test("01. Core Tech Stack updates, client-focused top navbar, and subtle footer 
 
   // 1. Cache-busting versions incremented
   assert.ok(indexHtml.includes('/static/css/style.css?v=96'));
-  assert.ok(indexHtml.includes('/static/js/main.js?v=110'));
+  assert.ok(indexHtml.includes('/static/js/main.js?v=111'));
 
   // 2. Top header/navbar has NO Health Check link and retains client-focused navigation
   const headerStart = indexHtml.indexOf('<header class="site-header">');
@@ -2217,7 +2217,7 @@ test("SYS-03 pure JSON-driven email.batch architecture removes hardcoded spreads
   assert.ok(batchFnBody.includes('queuedContacts[i].batch_status = "Waiting"'));
 
   // 4. Cache-buster bumped
-  assert.ok(indexHtml.includes('/static/js/main.js?v=110'));
+  assert.ok(indexHtml.includes('/static/js/main.js?v=111'));
 });
 
 test("SYS-02 WhatsApp DM migrated completely to live connected GlennBot Automations (+63 995 260 1753 / wa.me/639952601753 / account_id 6b2217a2f209312492278d5b)", async () => {
@@ -3175,6 +3175,30 @@ test("Dual-Track AI Receptionist split: SYS-05 Demo Sandbox vs CTA Real Client A
   assert.ok(calBlockBody.includes('"GlennBotSys05CalendarPopup"'));
   assert.ok(calBlockBody.includes('return openGlennBotWorkflowViewerPopup("sys05");'));
   assert.ok(calBlockBody.includes('"width=1280,height=820,resizable=yes,scrollbars=yes"'));
+});
+
+test("Portfolio CTA, navigation, section copy, and Project Inspector modal use 'Test My Live Projects' / 'Live Projects' consistently without stale Automation Widgets labels", async () => {
+  const fs = await import("node:fs");
+  const indexHtml = fs.readFileSync("templates/index.html", "utf8");
+  const mainJs = fs.readFileSync("static/js/main.js", "utf8");
+
+  // Updated visible labels
+  assert.ok(indexHtml.includes('<a href="#interactive-widgets" class="nav-link">Live Projects</a>'));
+  assert.ok(indexHtml.includes('<a href="#interactive-widgets" class="btn-outline btn-header-secondary">Test My Live Projects &rarr;</a>'));
+  assert.ok(indexHtml.includes('<span>Test My Live Projects</span>'));
+  assert.ok(indexHtml.includes("test the Live Project API."));
+  assert.ok(indexHtml.includes("Every live project above runs on a custom-engineered"));
+  assert.ok(indexHtml.includes("<span>03. Live Project API</span>"));
+  assert.ok(mainJs.includes("<span>⚡ Test Live Project API &rarr;</span>"));
+
+  // Ensure stale generic widget CTA labels are completely gone
+  assert.ok(!indexHtml.includes("Test Live Automation Widgets"));
+  assert.ok(!indexHtml.includes("Test Automation Widgets"));
+  assert.ok(!indexHtml.includes("Try Live Widgets"));
+  assert.ok(!indexHtml.includes(">Interactive Widgets<"));
+  assert.ok(!indexHtml.includes("Interactive API Widget"));
+  assert.ok(!indexHtml.includes("Every live widget above"));
+  assert.ok(!mainJs.includes("Launch Interactive Widget"));
 });
 
 
