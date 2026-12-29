@@ -7418,34 +7418,7 @@ async function handleVapiToolCall(event) {
       });
     });
 
-    // 2. Interactive FAQ Accordion
-    const faqTriggers = Array.from(document.querySelectorAll(".faq-trigger"));
-    faqTriggers.forEach((trigger) => {
-      trigger.addEventListener("click", () => {
-        const isExpanded = trigger.getAttribute("aria-expanded") === "true";
-        const targetId = trigger.getAttribute("aria-controls");
-        const targetPanel = targetId ? document.getElementById(targetId) : null;
-        const parentItem = trigger.closest(".faq-item");
-
-        // Collapse other open FAQ items for a clean reading flow
-        faqTriggers.forEach((otherTrigger) => {
-          if (otherTrigger === trigger) return;
-          otherTrigger.setAttribute("aria-expanded", "false");
-          const otherId = otherTrigger.getAttribute("aria-controls");
-          const otherPanel = otherId ? document.getElementById(otherId) : null;
-          if (otherPanel) otherPanel.hidden = true;
-          const otherItem = otherTrigger.closest(".faq-item");
-          if (otherItem) otherItem.classList.remove("is-open");
-        });
-
-        const nextExpanded = !isExpanded;
-        trigger.setAttribute("aria-expanded", nextExpanded ? "true" : "false");
-        if (targetPanel) targetPanel.hidden = !nextExpanded;
-        if (parentItem) parentItem.classList.toggle("is-open", nextExpanded);
-      });
-    });
-
-    // 3. Free Workflow Audit Form Validation & One-Click Dispatch
+    // 2. Free Workflow Audit Form Validation & One-Click Dispatch
     if (!auditForm || !confirmationPanel) return;
 
     const emailInput = document.getElementById("contact-email");

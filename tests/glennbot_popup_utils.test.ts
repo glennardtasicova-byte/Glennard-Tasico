@@ -1652,30 +1652,30 @@ test("Client-acquisition sections (03. Services, 04. Process, 05. FAQ, 06. Conta
   assert.ok(indexHtml.includes('<a href="#services" class="nav-link">Services</a>'));
   assert.ok(indexHtml.includes('<a href="#contact" class="btn-nav-hire">Hire Me</a>'));
 
-  // 4. Section ordering: 02 -> 03 -> 04 -> 05 -> 06 -> footer
+  // 4. Section ordering: 02 -> 03 -> 04 (Contact) -> footer (Process & FAQ removed)
   const idx02 = indexHtml.indexOf("02. Featured Systems");
   const idx03 = indexHtml.indexOf('id="services"');
-  const idx04 = indexHtml.indexOf('id="process"');
-  const idx05 = indexHtml.indexOf('id="faq"');
-  const idx06 = indexHtml.indexOf('id="contact"');
+  const idx04 = indexHtml.indexOf('id="contact"');
   const idxFooter = indexHtml.indexOf('<footer class="site-footer">');
-  assert.ok(idx02 > 0 && idx03 > idx02 && idx04 > idx03 && idx05 > idx04 && idx06 > idx05 && idxFooter > idx06);
+  assert.ok(idx02 > 0 && idx03 > idx02 && idx04 > idx03 && idxFooter > idx04);
+  assert.ok(!indexHtml.includes('id="process"'));
+  assert.ok(!indexHtml.includes('id="faq"'));
 
   // 5. Service package buttons match select options
   assert.ok(indexHtml.includes('data-service-package="Quick Workflow Automation"'));
   assert.ok(indexHtml.includes('data-service-package="Custom AI & Web Dashboard"'));
   assert.ok(indexHtml.includes('data-service-package="Dedicated Automation Partner"'));
 
-  // 6. All 4 FAQ questions present
-  assert.ok(indexHtml.includes("Will I have 100% ownership of the code, workflows, and data?"));
-  assert.ok(indexHtml.includes("What apps and platforms can you integrate?"));
-  assert.ok(indexHtml.includes("How quickly can we launch our first automation?"));
-  assert.ok(indexHtml.includes("Can you collaborate with US, UK, or Australian timezones?"));
+  // 6. Compact single-line trust bar replaces FAQ & Process sections
+  assert.ok(indexHtml.includes('id="services-trust-bar"'));
+  assert.ok(indexHtml.includes("100% ownership of your code, workflows &amp; data"));
+  assert.ok(indexHtml.includes("US, UK &amp; AU timezone friendly"));
+  assert.ok(indexHtml.includes("Walkthrough video &amp; documentation included"));
 
-  // 7. All 6 exact social & direct contact links in Section 06
-  const contactSection = indexHtml.slice(idx06, idxFooter);
+  // 7. All 6 exact social & direct contact links in Section 04 (Contact)
+  const contactSection = indexHtml.slice(idx04, idxFooter);
   for (const url of Object.values(CLIENT_CONTACT_LINKS)) {
-    assert.ok(contactSection.includes(`href="${url}"`), `Expected Section 06 to include ${url}`);
+    assert.ok(contactSection.includes(`href="${url}"`), `Expected Section 04 to include ${url}`);
   }
   assert.ok(mainJs.includes("function initClientAcquisitionSections()"));
 });
@@ -1687,8 +1687,8 @@ test("01. Core Tech Stack updates, client-focused top navbar, and subtle footer 
   const mainJs = fs.readFileSync("static/js/main.js", "utf8");
 
   // 1. Cache-busting versions incremented
-  assert.ok(indexHtml.includes('/static/css/style.css?v=96'));
-  assert.ok(indexHtml.includes('/static/js/main.js?v=111'));
+  assert.ok(indexHtml.includes('/static/css/style.css?v=97'));
+  assert.ok(indexHtml.includes('/static/js/main.js?v=112'));
 
   // 2. Top header/navbar has NO Health Check link and retains client-focused navigation
   const headerStart = indexHtml.indexOf('<header class="site-header">');
@@ -1743,45 +1743,20 @@ test("01. Core Tech Stack updates, client-focused top navbar, and subtle footer 
   assert.ok(mainJs.includes('fetch("/health"'));
 });
 
-test("Section 02 includes 3-column Enterprise SaaS Architecture Backbone strip directly below SYS-04 and before Section 03", async () => {
+test("Section 02 transitions cleanly from SYS-05 directly to Section 03 (redundant SaaS Architecture Backbone strip removed)", async () => {
   const fs = await import("node:fs");
   const indexHtml = fs.readFileSync("templates/index.html", "utf8");
   const styleCss = fs.readFileSync("static/css/style.css", "utf8");
 
-  const idxSys04 = indexHtml.indexOf('data-project-id="sheets-capacity-sync"');
-  const idxBackbone = indexHtml.indexOf('id="saas-backbone-strip"');
-  const idxSec02End = indexHtml.indexOf("</section>", idxBackbone);
+  const idxSys05 = indexHtml.indexOf('data-project-id="vapi-voice-booking"');
+  const idxSec02End = indexHtml.indexOf("</section>", idxSys05);
   const idxServices = indexHtml.indexOf('id="services"');
 
-  assert.ok(idxSys04 > 0 && idxBackbone > idxSys04 && idxSec02End > idxBackbone && idxServices > idxSec02End);
-
-  const backboneHtml = indexHtml.slice(idxBackbone, idxSec02End);
-  assert.ok(backboneHtml.includes("PRODUCTION ENGINE BEHIND SYS-01 – SYS-05"));
-  assert.ok(backboneHtml.includes("Built on the GlennBot Automations SaaS Architecture"));
-  assert.ok(backboneHtml.includes("14-Module Unified SaaS Workspace"));
-  assert.ok(backboneHtml.includes("14 Live Modules"));
-  assert.ok(backboneHtml.includes("VAPI AI Voice Calls"));
-  assert.ok(backboneHtml.includes("PostgreSQL Inspector"));
-  assert.ok(backboneHtml.includes("Live Analytics &amp; Files Vault"));
-  assert.ok(backboneHtml.includes("2-Way Google Drive Excel Editor"));
-  assert.ok(backboneHtml.includes("Real-Time Python Runtime Logs"));
-
-  assert.ok(backboneHtml.includes("RBAC &amp; Scoped Internal API Keys"));
-  assert.ok(backboneHtml.includes("Zero-Secret Architecture"));
-  assert.ok(backboneHtml.includes("gb_live_*"));
-  assert.ok(backboneHtml.includes("X-API-Key"));
-  assert.ok(backboneHtml.includes("Multi-Role Access Control"));
-  assert.ok(backboneHtml.includes("Server-Side Secret Isolation"));
-
-  assert.ok(backboneHtml.includes("High-Concurrency Thread Pools &amp; Deduplication Locks"));
-  assert.ok(backboneHtml.includes("Zero Duplicate Runs"));
-  assert.ok(backboneHtml.includes("ThreadPoolExecutor"));
-  assert.ok(backboneHtml.includes("Dedicated Worker Pools"));
-  assert.ok(backboneHtml.includes("Atomic Webhook Deduplication"));
-  assert.ok(backboneHtml.includes("PostgreSQL + SQLite Failover"));
-
-  assert.ok(styleCss.includes(".saas-backbone-grid"));
-  assert.ok(styleCss.includes("grid-template-columns: repeat(3, minmax(0, 1fr))"));
+  assert.ok(idxSys05 > 0 && idxSec02End > idxSys05 && idxServices > idxSec02End);
+  assert.ok(!indexHtml.includes('id="saas-backbone-strip"'));
+  assert.ok(!indexHtml.includes("PRODUCTION ENGINE BEHIND SYS-01 – SYS-05"));
+  assert.ok(!indexHtml.includes("Built on the GlennBot Automations SaaS Architecture"));
+  assert.ok(styleCss.includes(".services-trust-bar"));
 });
 
 test("Favicon PNG, 1200x630 OpenGraph/Twitter JPEG banner, and SYS-02 WhatsApp AI Demo Line clarification", async () => {
@@ -1828,17 +1803,13 @@ test("Favicon PNG, 1200x630 OpenGraph/Twitter JPEG banner, and SYS-02 WhatsApp A
   const personalWaMatches = indexHtml.match(/https:\/\/wa\.me\/639952601753/g) || [];
   assert.ok(personalWaMatches.length >= 2);
 
-  // 4. Section 03 & Section 05 copy strictly aligned (no Stripe, Slack, or Loom in templates/index.html)
+  // 4. Section 03 copy & trust bar strictly aligned (no Stripe, Slack, or Loom in templates/index.html)
   assert.ok(!/\b(stripe|slack|loom)\b/i.test(indexHtml), "templates/index.html must not mention Stripe, Slack, or Loom");
   assert.ok(indexHtml.includes("PayPal auto-receipts &amp; sheet logging"));
   assert.ok(indexHtml.includes("Direct WhatsApp, Email &amp; Upwork communication"));
-  assert.ok(
-    indexHtml.includes(
-      "Google Workspace (Sheets, Gmail, Calendar, Meet, Drive API v3 Media Vault), VAPI Voice AI, Zoom, Self-Hosted PostgreSQL + pgvector on Hetzner Cloud, Meta (Facebook &amp; Instagram), TikTok, YouTube, WhatsApp, Zernio Social &amp; Media Cloud, PayPal, Google Gemini AI (Hybrid RAG), TextBee SMS, CRMs, webhooks, and any platform with a REST API."
-    )
-  );
-  assert.ok(indexHtml.includes("Most single-workflow automations go live within 3 to 7 business days after our workflow audit, while custom full-stack AI dashboards typically take 2 to 4 weeks."));
-  assert.ok(indexHtml.includes("Yes. I work seamlessly with international clients via async video walkthroughs, scheduled calls, and direct WhatsApp, Email, or Upwork communication."));
+  assert.ok(indexHtml.includes("100% ownership of your code, workflows &amp; data"));
+  assert.ok(indexHtml.includes("US, UK &amp; AU timezone friendly"));
+  assert.ok(indexHtml.includes("Walkthrough video &amp; documentation included"));
 });
 
 test("Interactive Send Direct Email modal (#gb-portfolio-email-modal) replaces mailto: links with isolated Google/Microsoft OAuth & browser-only session", async () => {
@@ -2217,7 +2188,7 @@ test("SYS-03 pure JSON-driven email.batch architecture removes hardcoded spreads
   assert.ok(batchFnBody.includes('queuedContacts[i].batch_status = "Waiting"'));
 
   // 4. Cache-buster bumped
-  assert.ok(indexHtml.includes('/static/js/main.js?v=111'));
+  assert.ok(indexHtml.includes('/static/js/main.js?v=112'));
 });
 
 test("SYS-02 WhatsApp DM migrated completely to live connected GlennBot Automations (+63 995 260 1753 / wa.me/639952601753 / account_id 6b2217a2f209312492278d5b)", async () => {
@@ -2925,33 +2896,22 @@ test("Portfolio content, conversion CTAs, accessibility (no nested button roles)
   assert.ok(indexHtml.includes("VAPI AI Voice Receptionist &amp; Live Appointment Booking"));
   assert.equal(SYS05_PROJECT_SPEC.title, "VAPI AI Voice Receptionist & Live Appointment Booking");
 
-  // 2. About Me, 14-Module Architecture, Services, FAQ, Footer, CV HTML & PDF updates
+  // 2. About Me, Services, Contact CTA, Footer, CV HTML & PDF updates
   assert.ok(indexHtml.includes("VAPI Voice AI"));
   assert.ok(indexHtml.includes("Composio (Gmail OAuth / Calendar / Meet / Zoom)"));
   assert.ok(indexHtml.includes("Real-Time AI Voice Receptionists (VAPI)"));
   assert.ok(indexHtml.includes("Multi-Timezone Google Meet / Zoom Appointment Booking"));
-  assert.ok(indexHtml.includes("14 Live Modules"));
-  assert.ok(indexHtml.includes("14-Module Unified SaaS Workspace"));
   assert.ok(!indexHtml.includes("12 Live Modules"));
   assert.ok(!indexHtml.includes("12-Module Unified SaaS Workspace"));
-  assert.ok(indexHtml.includes("VAPI AI Voice Calls"));
-  assert.ok(indexHtml.includes("PostgreSQL Inspector"));
   assert.ok(indexHtml.includes("Dedicated Automation Partner &amp; AI Systems Engineer"));
   assert.ok(!indexHtml.includes("Dedicated Automation Partner / Tech VA"));
   assert.ok(indexHtml.includes("AI Automation Specialist &amp; Full-Stack Web Developer Portfolio"));
   assert.ok(!indexHtml.includes("AI Automation Specialist &amp; Tech VA Portfolio"));
-  assert.ok(indexHtml.includes("📞 Book a Free 15-Min Audit with My AI Receptionist"));
-  assert.ok(indexHtml.includes('id="services-book-ai-receptionist-btn"'));
+  assert.ok(indexHtml.includes("Book a Free 15-Min Audit with My AI Receptionist"));
+  assert.ok(!indexHtml.includes('id="services-book-ai-receptionist-btn"'));
   assert.ok(indexHtml.includes('id="contact-book-ai-receptionist-btn"'));
-  assert.ok(styleCss.includes(".services-voice-cta-banner"));
   assert.ok(styleCss.includes(".btn-ai-receptionist-cta"));
-
-  // FAQ includes VAPI Voice AI and Zoom
-  const faq2Start = indexHtml.indexOf('id="faq-panel-2"');
-  const faq2End = indexHtml.indexOf("</div>", faq2Start);
-  const faq2Html = indexHtml.slice(faq2Start, faq2End);
-  assert.ok(faq2Html.includes("VAPI Voice AI"));
-  assert.ok(faq2Html.includes("Zoom"));
+  assert.ok(styleCss.includes(".services-trust-bar"));
 
   // CV HTML and PDF generator include VAPI Voice AI & SYS-05 booking highlight
   assert.ok(cvHtml.includes("VAPI Voice AI"));
@@ -3071,18 +3031,10 @@ test("Dual-Track AI Receptionist split: SYS-05 Demo Sandbox vs CTA Real Client A
     );
   }
 
-  // Services CTA block contains ONLY call action + View Calendar Appointments (no workflow/spreadsheet/copy JSON)
-  const servicesCtaStart = indexHtml.indexOf('id="services-ai-receptionist-cta"');
-  const servicesCtaEnd = indexHtml.indexOf("</section>", servicesCtaStart);
-  const servicesCtaHtml = indexHtml.slice(servicesCtaStart, servicesCtaEnd);
-  assert.ok(servicesCtaHtml.includes('id="services-book-ai-receptionist-btn"'));
-  assert.ok(servicesCtaHtml.includes('onclick="openLiveAuditVapiModal(this);"'));
-  assert.ok(servicesCtaHtml.includes('id="services-view-live-audit-calendar-btn"'));
-  assert.ok(servicesCtaHtml.includes('onclick="openLiveAuditCalendarViewerModal();"'));
-  assert.ok(!servicesCtaHtml.includes("data-workflow-slot"));
-  assert.ok(!servicesCtaHtml.includes("Appointment.xlsx"));
-  assert.ok(!servicesCtaHtml.includes("View Workflow"));
-  assert.ok(!servicesCtaHtml.includes("Copy JSON"));
+  // Duplicate Services CTA banner is removed; Contact CTA row is the single source for Live Audit voice/calendar actions
+  assert.ok(!indexHtml.includes('id="services-ai-receptionist-cta"'));
+  assert.ok(!indexHtml.includes('id="services-book-ai-receptionist-btn"'));
+  assert.ok(!indexHtml.includes('id="services-view-live-audit-calendar-btn"'));
 
   // Contact CTA row contains ONLY call action + View Calendar Appointments
   const contactCtaStart = indexHtml.indexOf('class="contact-voice-cta-row"');
@@ -3187,7 +3139,6 @@ test("Portfolio CTA, navigation, section copy, and Project Inspector modal use '
   assert.ok(indexHtml.includes('<a href="#interactive-widgets" class="btn-outline btn-header-secondary">Test My Live Projects &rarr;</a>'));
   assert.ok(indexHtml.includes('<span>Test My Live Projects</span>'));
   assert.ok(indexHtml.includes("test the Live Project API."));
-  assert.ok(indexHtml.includes("Every live project above runs on a custom-engineered"));
   assert.ok(indexHtml.includes("<span>03. Live Project API</span>"));
   assert.ok(mainJs.includes("<span>⚡ Test Live Project API &rarr;</span>"));
 
@@ -3199,6 +3150,47 @@ test("Portfolio CTA, navigation, section copy, and Project Inspector modal use '
   assert.ok(!indexHtml.includes("Interactive API Widget"));
   assert.ok(!indexHtml.includes("Every live widget above"));
   assert.ok(!mainJs.includes("Launch Interactive Widget"));
+});
+
+test("Streamlined landing page removes 4 redundant blocks, keeps sequential 01 -> 02 -> 03 -> 04 numbering, trust bar, sharpened hero quote, clean placeholders, and Interactive Live Demo labels", async () => {
+  const fs = await import("node:fs");
+  const indexHtml = fs.readFileSync("templates/index.html", "utf8");
+  const mainJs = fs.readFileSync("static/js/main.js", "utf8");
+
+  // 1. All 4 redundant blocks removed
+  assert.ok(!indexHtml.includes('id="saas-backbone-strip"'));
+  assert.ok(!indexHtml.includes('id="services-ai-receptionist-cta"'));
+  assert.ok(!indexHtml.includes('id="process"'));
+  assert.ok(!indexHtml.includes('id="faq"'));
+  assert.ok(!mainJs.includes(".faq-trigger"));
+
+  // 2. Sequential section numbering: 01 -> 02 -> 03 -> 04 (no 05 or 06)
+  const idx01 = indexHtml.indexOf("01. Technical Stack &amp; Capabilities");
+  const idx02 = indexHtml.indexOf("02. Featured Systems &amp; Live API Showcases");
+  const idx03 = indexHtml.indexOf("03. Services &amp; Engagement Options");
+  const idx04 = indexHtml.indexOf("04. Let's Automate Your Workflow");
+  assert.ok(idx01 > 0 && idx02 > idx01 && idx03 > idx02 && idx04 > idx03);
+  assert.ok(!indexHtml.includes("04. Process &amp; Delivery"));
+  assert.ok(!indexHtml.includes("05. Frequently Asked Questions"));
+  assert.ok(!indexHtml.includes("06. Let's Automate Your Workflow"));
+
+  // 3. Compact trust bar directly below Services cards
+  const servicesTrustIdx = indexHtml.indexOf('id="services-trust-bar"');
+  assert.ok(servicesTrustIdx > idx03 && servicesTrustIdx < idx04);
+  assert.ok(indexHtml.includes("100% ownership of your code, workflows &amp; data"));
+  assert.ok(indexHtml.includes("US, UK &amp; AU timezone friendly"));
+  assert.ok(indexHtml.includes("Walkthrough video &amp; documentation included"));
+
+  // 4. Anti-AI-slop copy polish: Hero quote, Contact placeholders, Interactive Live Demo labels
+  assert.ok(indexHtml.includes("11+ years in Industrial Engineering &amp; Kaizen&mdash;now building Python, n8n, and AI Voice systems that eliminate repetitive operations work."));
+  assert.ok(!indexHtml.includes("turn manual workflows into seamless digital experiences"));
+  assert.ok(indexHtml.includes('placeholder="Your full name"'));
+  assert.ok(indexHtml.includes('placeholder="you@company.com"'));
+  assert.ok(!indexHtml.includes('placeholder="e.g., Alex Morgan"'));
+  assert.ok(!indexHtml.includes('placeholder="e.g., alex@company.com"'));
+  assert.ok(!indexHtml.includes("Try Me! Click Below Options"));
+  const liveDemoMatches = [...indexHtml.matchAll(/<strong class="tryme-callout-text">Interactive Live Demo<\/strong>/g)];
+  assert.equal(liveDemoMatches.length, 5);
 });
 
 
