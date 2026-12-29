@@ -237,7 +237,7 @@ from fastapi.responses import FileResponse, JSONResponse, Response
 
 GLENNBOT_BASE_URL = (
     os.getenv("GLENNBOT_BASE_URL", "").strip().rstrip("/")
-    or "https://glennbotautomations-3wq8.onrender.com"
+    or "https://app.glennardtasico.com"
 )
 GLENNBOT_API_BASE_URL = (
     os.getenv("GLENNBOT_API_BASE_URL", f"{GLENNBOT_BASE_URL}/api/v1").strip().rstrip("/")
@@ -508,7 +508,7 @@ def _build_cv_pdf_bytes() -> bytes:
     return bytes(out)
 
 
-CANONICAL_SITE_URL = "https://glennard-tasico.2.29.196.54.sslip.io"
+CANONICAL_SITE_URL = "https://glennardtasico.com"
 
 
 def _resolve_public_site_url(request: Request) -> str:
@@ -850,7 +850,7 @@ async def demo_inbox_triage(request: Request):
             "event": event_name,
             "webhook_slug": "glennbot-automations-voice-call-ai-agent",
             "n8n_workflow": n8n_workflow,
-            "workflow_viewer": "https://glennbot.2.29.196.54.sslip.io/api/automations/workflow-viewer?slot=voice",
+            "workflow_viewer": "https://app.glennardtasico.com/api/automations/workflow-viewer?slot=voice",
             "orchestrator_portability": "GlennBot Automations Modal / External n8n (strict 503 workflow_inactive guard)",
             "knowledge_base": "PostgreSQL pgvector HNSW Hybrid RAG (Script.xlsx) + Conversations.xlsx (Sheet2)",
             "voices": ["Kore", "Puck", "Charon", "Fenrir", "Zephyr"],
@@ -5183,7 +5183,7 @@ def _is_valid_sys03_sheet2_crm_row(row_dict: dict) -> bool:
     return True
 
 
-_GLENNBOT_PORTFOLIO_EMAIL_DEFAULT_ORIGIN = "https://glennbot.2.29.196.54.sslip.io"
+_GLENNBOT_PORTFOLIO_EMAIL_DEFAULT_ORIGIN = "https://app.glennardtasico.com"
 _GLENNBOT_LEGACY_RENDER_ORIGIN = "https://glennbotautomations-3wq8.onrender.com"
 
 

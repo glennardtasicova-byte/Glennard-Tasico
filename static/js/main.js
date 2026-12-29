@@ -1,11 +1,11 @@
 // Portfolio Theme Switcher, Viewport-Aware Scroll Reveal, Role Typing Illumination & Animated Circuit Engine
 const GLENNBOT_BASE_URL = (
   (window.__GLENNBOT_ENV__ && window.__GLENNBOT_ENV__.GLENNBOT_BASE_URL) ||
-  ""
+  "https://app.glennardtasico.com"
 ).replace(/\/+$/, "");
 const GLENNBOT_API_BASE_URL = (
   (window.__GLENNBOT_ENV__ && window.__GLENNBOT_ENV__.GLENNBOT_API_BASE_URL) ||
-  (GLENNBOT_BASE_URL ? `${GLENNBOT_BASE_URL}/api/v1` : "")
+  `${GLENNBOT_BASE_URL}/api/v1`
 ).replace(/\/+$/, "");
 window.GLENNBOT_BASE_URL = GLENNBOT_BASE_URL;
 window.GLENNBOT_API_BASE_URL = GLENNBOT_API_BASE_URL;
@@ -3632,7 +3632,7 @@ window.startSys03BatchEmailSend = startSys03BatchEmailSend;
 
   function broadcastThemeChangeToGlennBotIframes(theme) {
     const currentTheme = theme === "light" ? "light" : "dark";
-    const targetOrigin = "https://glennbot.2.29.196.54.sslip.io";
+    const targetOrigin = "https://app.glennardtasico.com";
     const payload = {
       type: "GLENNBOT_THEME_CHANGE",
       theme: currentTheme,
@@ -3695,7 +3695,7 @@ window.startSys03BatchEmailSend = startSys03BatchEmailSend;
         paypalIframe.setAttribute("data-loaded-theme", currentTheme);
         paypalIframe.setAttribute(
           "src",
-          `https://glennbot.2.29.196.54.sslip.io/api/paypal/checkout-widget?theme=${encodeURIComponent(
+          `https://app.glennardtasico.com/api/paypal/checkout-widget?theme=${encodeURIComponent(
             currentTheme
           )}`
         );
@@ -4435,7 +4435,7 @@ def get_scheduled_posts(month: Optional[int] = None, year: Optional[int] = None)
         bottleneck:
           "Inbound leads and customer inquiries arrive simultaneously across 4 live channels—Facebook & Instagram DMs, Gmail email threads, social post comments, and live voice inquiries—causing slow manual replies, missed calls, hallucinated AI answers without strict knowledge grounding, fragmented thread memory across sheets, and fragile platform-locked automation scripts.",
         solution:
-          "Engineered a 4-channel, 100% pure n8n-compatible JSON automation suite hosted on **Hetzner Cloud VPS** (`https://glennbot.2.29.196.54.sslip.io/`) powered by **Python FastAPI**, **Self-Hosted PostgreSQL + `pgvector` HNSW Hybrid RAG (`Script.xlsx`)**, **Gemini AI (LLM + STT + Neural TTS)**, **Google Drive & Excel Sync (`Conversations.xlsx`)**, **Composio (Gmail)**, and **Meta Graph API (FB/IG)**. Every SYS-02 workflow executes natively inside **GlennBot Automations Modal** OR imports directly into **external n8n** with zero code changes—featuring automatic failover and a strict **`503 workflow_inactive`** guard whenever a workflow is paused.",
+          "Engineered a 4-channel, 100% pure n8n-compatible JSON automation suite hosted on **Hetzner Cloud VPS** (`https://app.glennardtasico.com/`) powered by **Python FastAPI**, **Self-Hosted PostgreSQL + `pgvector` HNSW Hybrid RAG (`Script.xlsx`)**, **Gemini AI (LLM + STT + Neural TTS)**, **Google Drive & Excel Sync (`Conversations.xlsx`)**, **Composio (Gmail)**, and **Meta Graph API (FB/IG)**. Every SYS-02 workflow executes natively inside **GlennBot Automations Modal** OR imports directly into **external n8n** with zero code changes—featuring automatic failover and a strict **`503 workflow_inactive`** guard whenever a workflow is paused.",
         architectureSteps: [
           "**✉️ Direct Messages — FB & IG DMs (13-Node JSON Workflow • `Portfolio_SYS02_Auto_Reply_DM_Workflow.json`)**: Listens on event `message.received` under a deterministic FIFO queue, retrieves sliding-window history from **`Conversations.xlsx` (Sheet2)**, grounds Gemini against **`Script.xlsx`** via PostgreSQL `pgvector` HNSW Hybrid RAG, dispatches via `POST /api/v1/messages/send` (Meta Graph API / Zernio), and logs every turn back to Sheet2.",
           "**📧 Email Threads — Gmail via Composio (13-Node JSON Workflow • `Portfolio_SYS02_Auto_Reply_Email_Workflow.json`)**: Triggered on `email.received` in a FIFO queue, loads prior email context from **`Conversations.xlsx` (Sheet3)**, retrieves verified knowledge from **`Script.xlsx`** via `pgvector` Hybrid RAG, sends structured replies through **Composio Gmail OAuth** (`GMAIL_SEND_EMAIL`), and syncs verified replies via `GET /api/email/messages?folder=sent`.",
@@ -4472,7 +4472,7 @@ def get_scheduled_posts(month: Optional[int] = None, year: Optional[int] = None)
             jsonFile: "Portfolio_SYS02_Auto_Reply_DM_Workflow.json",
             meta: "Event: message.received • Conversations.xlsx (Sheet2) • FIFO Queue",
             description: "Meta Graph / Zernio DM ingest -> pgvector Hybrid RAG (Script.xlsx) -> Gemini reply -> Sheet2 memory log.",
-            viewerUrl: "https://glennbot.2.29.196.54.sslip.io/api/automations/workflow-viewer?slot=dm",
+            viewerUrl: "https://app.glennardtasico.com/api/automations/workflow-viewer?slot=dm",
             isVoice: false,
           },
           {
@@ -4482,7 +4482,7 @@ def get_scheduled_posts(month: Optional[int] = None, year: Optional[int] = None)
             jsonFile: "Portfolio_SYS02_Auto_Reply_Email_Workflow.json",
             meta: "Event: email.received • Conversations.xlsx (Sheet3) • FIFO Queue",
             description: "Composio Gmail trigger -> pgvector Hybrid RAG (Script.xlsx) -> Gemini email_reply -> GMAIL_SEND_EMAIL & Sheet3 log.",
-            viewerUrl: "https://glennbot.2.29.196.54.sslip.io/api/automations/workflow-viewer?slot=email",
+            viewerUrl: "https://app.glennardtasico.com/api/automations/workflow-viewer?slot=email",
             isVoice: false,
           },
           {
@@ -4492,7 +4492,7 @@ def get_scheduled_posts(month: Optional[int] = None, year: Optional[int] = None)
             jsonFile: "Portfolio_SYS02_Auto_Reply_Post_Workflow.json",
             meta: "Event: comment.received • Conversations.xlsx (Sheet1) • FIFO Queue",
             description: "FB/IG comment webhook -> pgvector Hybrid RAG (Script.xlsx) -> Gemini comment_reply -> public comment dispatch.",
-            viewerUrl: "https://glennbot.2.29.196.54.sslip.io/api/automations/workflow-viewer?slot=post",
+            viewerUrl: "https://app.glennardtasico.com/api/automations/workflow-viewer?slot=post",
             isVoice: false,
           },
           {
@@ -4502,7 +4502,7 @@ def get_scheduled_posts(month: Optional[int] = None, year: Optional[int] = None)
             jsonFile: "Portfolio_SYS02_Auto_Reply_Voice_Call_Workflow.json",
             meta: "Event: voice.received • Webhook: glennbot-automations-voice-call-ai-agent • Sheet2",
             description: "Gemini STT -> Sheet2 call memory -> pgvector HNSW RAG -> Spoken LLM -> Gemini Neural TTS WAV (5 voices) -> Booking intent -> Respond to Webhook.",
-            viewerUrl: "https://glennbot.2.29.196.54.sslip.io/api/automations/workflow-viewer?slot=voice",
+            viewerUrl: "https://app.glennardtasico.com/api/automations/workflow-viewer?slot=voice",
             isVoice: true,
           },
         ],
@@ -4526,7 +4526,7 @@ def get_scheduled_posts(month: Optional[int] = None, year: Optional[int] = None)
         ],
         sourceFile:
           "routers/voice_routes.py • routers/ai_routes.py • routers/webhooks_routes.py • routers/automations_routes.py • routers/email_accounts_routes.py",
-        sourceCode: `# glennbot_automations (Hetzner VPS: https://glennbot.2.29.196.54.sslip.io/)
+        sourceCode: `# glennbot_automations (Hetzner VPS: https://app.glennardtasico.com/)
 # 4-Channel SYS-02: Omnichannel AI Auto-Responder & Live AI Voice Receptionist
 # Pure n8n-Compatible JSON Workflows: DM (13 nodes) • Email (13 nodes) • Post Comments (13 nodes) • Voice Calls (11 nodes)
 from fastapi import APIRouter, Request, Query
@@ -5045,7 +5045,7 @@ async def capture_paypal_order_and_sync_sheet(payload: PayPalCaptureRequest):
               "Handles check_calendar_availability and book_calendar_meeting VAPI tool calls with DST-safe global timezone overlap checks, Google Meet / Zoom invite creation, Pending fallback when organizer auth is offline, and 10-column Appointment.xlsx logging.",
             jsonFile: "Portfolio_SYS05_VAPI_Appointment_Booking_Workflow.json",
             viewerUrl:
-              "https://glennbot.2.29.196.54.sslip.io/api/v1/automations/workflow-viewer?slot=sys05",
+              "https://app.glennardtasico.com/api/v1/automations/workflow-viewer?slot=sys05",
             isVoice: true,
           },
         ],
@@ -6226,7 +6226,11 @@ async function handleVapiToolCall(event) {
   // =========================================================================
   // SYS-04: TEST PAYMENT USING PAYPAL (FULL-WIDTH LIVE EMBEDDED WIDGET + THEME SYNC)
   // =========================================================================
-  const SYS04_PAYPAL_BACKEND_BASE_URL = "https://glennbot.2.29.196.54.sslip.io";
+  const SYS04_PAYPAL_BACKEND_BASE_URL = "https://app.glennardtasico.com";
+  const SYS04_PAYPAL_ALLOWED_ORIGINS = new Set([
+    "https://app.glennardtasico.com",
+    "https://glennbot.2.29.196.54.sslip.io",
+  ]);
   const SYS04_PAYPAL_ENDPOINTS = {
     checkoutWidget: `${SYS04_PAYPAL_BACKEND_BASE_URL}/api/paypal/checkout-widget`,
   };
@@ -6319,7 +6323,7 @@ async function handleVapiToolCall(event) {
       try {
         iframe.contentWindow.postMessage(
           { type: "GLENNBOT_THEME_CHANGE", theme: currentTheme },
-          "*"
+          SYS04_PAYPAL_BACKEND_BASE_URL
         );
       } catch (_e) {}
     }
@@ -6358,7 +6362,8 @@ async function handleVapiToolCall(event) {
 
   // Listen for GLENNBOT_PAYPAL_PAYMENT_COMPLETED from embedded checkout-widget iframe or popup
   window.addEventListener("message", (event) => {
-    const msg = event && event.data;
+    if (!event || !SYS04_PAYPAL_ALLOWED_ORIGINS.has(event.origin)) return;
+    const msg = event.data;
     if (!msg || typeof msg !== "object") return;
     if (msg.type === "GLENNBOT_PAYPAL_PAYMENT_COMPLETED") {
       renderSys04PayPalConfirmationBanner(msg.data || msg, false);
@@ -6387,7 +6392,7 @@ async function handleVapiToolCall(event) {
   // =========================================================================
   // SYS-02, SYS-03, SYS-04 & SYS-05: FLOATING HOVER / MOBILE LONG-PRESS WORKFLOW BUBBLE MENU
   // =========================================================================
-  const WORKFLOW_BACKEND_BASE_URL = "https://glennbot.2.29.196.54.sslip.io";
+  const WORKFLOW_BACKEND_BASE_URL = "https://app.glennardtasico.com";
   const ALLOWED_WORKFLOW_SLOTS = {
     post: "Auto Reply to Post (GlennBot Automations)",
     dm: "Auto Reply to DM (GlennBot Automations)",
@@ -6965,7 +6970,7 @@ async function handleVapiToolCall(event) {
     const viewerUrl =
       cleanSlot === "sys05"
         ? buildSys05WorkflowViewerUrl(getActivePortfolioTheme())
-        : "https://glennbot.2.29.196.54.sslip.io/api/automations/workflow-viewer?slot=" + cleanSlot;
+        : "https://app.glennardtasico.com/api/automations/workflow-viewer?slot=" + cleanSlot;
     window.open(
       viewerUrl,
       "GlennBotReadOnlyWorkflowCanvas",
@@ -6991,7 +6996,7 @@ async function handleVapiToolCall(event) {
               ["workflow_json", "copy_workflow_json"],
               "/api/v1/automations/public-workflow?slot=sys05&raw=1"
             )
-          : "https://glennbot.2.29.196.54.sslip.io/api/automations/public-workflow?slot=" +
+          : "https://app.glennardtasico.com/api/automations/public-workflow?slot=" +
             cleanSlot;
       const resp = await fetch(fetchUrl);
       const data = await resp.json();
@@ -7584,7 +7589,7 @@ async function handleVapiToolCall(event) {
 
   function initPortfolioEmailComposerModal() {
     const SESSION_STORAGE_KEY = "gb_portfolio_visitor_email_session_v1";
-    const DEFAULT_EMAIL_ORIGIN = "https://glennbot.2.29.196.54.sslip.io";
+    const DEFAULT_EMAIL_ORIGIN = "https://app.glennardtasico.com";
     const RECIPIENT_EMAIL = "glennardtasico@gmail.com";
 
     const cleanBase = String(GLENNBOT_BASE_URL || "").trim().replace(/\/+$/, "");
@@ -9175,7 +9180,7 @@ async function handleVapiToolCall(event) {
   // DUAL-TRACK VAPI AI VOICE RECEPTIONIST MODAL (SYS-05 DEMO vs LIVE AUDIT)
   // =========================================================================
   function initSys05VapiVoiceModal() {
-    const VAPI_CONFIG_URL = "https://glennbot.2.29.196.54.sslip.io/api/v1/portfolio/vapi/config";
+    const VAPI_CONFIG_URL = "https://app.glennardtasico.com/api/v1/portfolio/vapi/config";
     const VAPI_SDK_ESM_URL = "https://esm.sh/@vapi-ai/web@2.5.2?bundle";
 
     const modal = document.getElementById("gb-sys05-vapi-modal");

@@ -5,12 +5,12 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Glennard Tasico — AI Automation Specialist & Full-Stack Web Developer</title>
   <meta name="description" content="AI Automation Specialist & Full-Stack Web Developer combining 11+ years of Industrial Engineering with Python (FastAPI), PostgreSQL + pgvector, Google Gemini AI, VAPI AI Voice Receptionists & live multi-timezone booking, and n8n workflows." />
-  <link rel="canonical" href="https://glennard-tasico.2.29.196.54.sslip.io{{ '/upwork' if upwork_mode else '/' }}" />
+  <link rel="canonical" href="https://glennardtasico.com{{ '/upwork' if upwork_mode else '/' }}" />
   <meta property="og:type" content="website" />
   <meta property="og:title" content="Glennard Tasico — AI Automation Specialist & Full-Stack Web Developer" />
   <meta property="og:description" content="Explore live AI automation demos: VAPI AI Voice Receptionists & live multi-timezone booking, custom FastAPI dashboards, Hybrid RAG (PostgreSQL + pgvector), n8n workflows, omnichannel auto-responders, and PayPal pipelines by Glennard Tasico." />
-  <meta property="og:url" content="https://glennard-tasico.2.29.196.54.sslip.io{{ '/upwork' if upwork_mode else '/' }}" />
-  <meta property="og:image" content="https://glennard-tasico.2.29.196.54.sslip.io/static/images/og-cover.jpg?v=1" />
+  <meta property="og:url" content="https://glennardtasico.com{{ '/upwork' if upwork_mode else '/' }}" />
+  <meta property="og:image" content="https://glennardtasico.com/static/images/og-cover.jpg?v=1" />
   <meta property="og:image:type" content="image/jpeg" />
   <meta property="og:image:width" content="1200" />
   <meta property="og:image:height" content="630" />
@@ -18,7 +18,7 @@
   <meta name="twitter:card" content="summary_large_image" />
   <meta name="twitter:title" content="Glennard Tasico — AI Automation Specialist & Full-Stack Web Developer" />
   <meta name="twitter:description" content="Live AI & n8n automation portfolio featuring VAPI AI Voice Receptionists & live multi-timezone booking, FastAPI, PostgreSQL + pgvector, and Google Gemini AI." />
-  <meta name="twitter:image" content="https://glennard-tasico.2.29.196.54.sslip.io/static/images/og-cover.jpg?v=1" />
+  <meta name="twitter:image" content="https://glennardtasico.com/static/images/og-cover.jpg?v=1" />
 
   <!-- Schema.org Structured Data (Person + ProfessionalService) -->
   <script type="application/ld+json">
@@ -27,11 +27,11 @@
       "@graph": [
         {
           "@type": "Person",
-          "@id": "https://glennard-tasico.2.29.196.54.sslip.io/#person",
+          "@id": "https://glennardtasico.com/#person",
           "name": "Glennard Tasico",
           "jobTitle": "AI Automation Specialist & Full-Stack Web Developer",
-          "url": "https://glennard-tasico.2.29.196.54.sslip.io/",
-          "image": "https://glennard-tasico.2.29.196.54.sslip.io/static/images/og-cover.jpg?v=1",
+          "url": "https://glennardtasico.com/",
+          "image": "https://glennardtasico.com/static/images/og-cover.jpg?v=1",
           "description": "AI Automation Specialist & Full-Stack Web Developer specializing in Python (FastAPI), VAPI AI Voice Receptionists, multi-timezone appointment booking, Google Gemini AI Hybrid RAG, PostgreSQL + pgvector, and n8n workflow orchestration.",
           "knowsAbout": [
             "AI Workflow Automation",
@@ -55,13 +55,13 @@
         },
         {
           "@type": "ProfessionalService",
-          "@id": "https://glennard-tasico.2.29.196.54.sslip.io/#service",
+          "@id": "https://glennardtasico.com/#service",
           "name": "GlennBot Automations — AI Automation & Full-Stack Engineering",
-          "url": "https://glennard-tasico.2.29.196.54.sslip.io/",
-          "image": "https://glennard-tasico.2.29.196.54.sslip.io/static/images/og-cover.jpg?v=1",
+          "url": "https://glennardtasico.com/",
+          "image": "https://glennardtasico.com/static/images/og-cover.jpg?v=1",
           "description": "Custom AI workflow automations, VAPI AI Voice Receptionists with live multi-timezone Google Meet & Zoom booking, omnichannel RAG auto-responders, and FastAPI web dashboards.",
           "founder": {
-            "@id": "https://glennard-tasico.2.29.196.54.sslip.io/#person"
+            "@id": "https://glennardtasico.com/#person"
           },
           "areaServed": "Worldwide",
           "serviceType": [
@@ -91,8 +91,8 @@
   <script>
     window.__UPWORK_MODE__ = {{ 'true' if upwork_mode else 'false' }};
     window.__GLENNBOT_ENV__ = {
-      GLENNBOT_BASE_URL: "{{ glennbot_base_url }}",
-      GLENNBOT_API_BASE_URL: "{{ glennbot_api_base_url }}"
+      GLENNBOT_BASE_URL: "{{ glennbot_base_url or 'https://app.glennardtasico.com' }}",
+      GLENNBOT_API_BASE_URL: "{{ glennbot_api_base_url or 'https://app.glennardtasico.com/api/v1' }}"
     };
   </script>
   <style>
@@ -3252,7 +3252,7 @@
         <div class="gb-voice-header-actions">
           <a
             id="gb-voice-workflow-viewer-link"
-            href="https://glennbot.2.29.196.54.sslip.io/api/automations/workflow-viewer?slot=voice"
+            href="https://app.glennardtasico.com/api/automations/workflow-viewer?slot=voice"
             target="_blank"
             rel="noopener noreferrer"
             class="gb-voice-header-btn gb-voice-workflow-link"
@@ -3564,7 +3564,7 @@
             id="gb-sys05-view-booking-btn"
             class="gb-sys05-btn-view-sheet"
             data-sys05-viewer-kind="spreadsheet"
-            href="https://glennbot.2.29.196.54.sslip.io/api/v1/automations/spreadsheet-viewer?slot=sys05&amp;theme=dark"
+            href="https://app.glennardtasico.com/api/v1/automations/spreadsheet-viewer?slot=sys05&amp;theme=dark"
             onclick="event.preventDefault(); event.stopPropagation(); handleSys05PostCallCtaClick();"
           >
             <span id="gb-sys05-view-booking-label">View Your Booking in Appointment.xlsx &rarr;</span>
@@ -3597,7 +3597,7 @@
             id="gb-sys05-footer-workflow-link"
             class="gb-sys05-footer-link"
             data-sys05-viewer-kind="workflow"
-            href="https://glennbot.2.29.196.54.sslip.io/api/v1/automations/workflow-viewer?slot=sys05&amp;theme=dark"
+            href="https://app.glennardtasico.com/api/v1/automations/workflow-viewer?slot=sys05&amp;theme=dark"
             onclick="event.preventDefault(); event.stopPropagation(); openSys05WorkflowViewerModal();"
           >
             <span>🔍 View VAPI Workflow (Read-Only Canvas)</span>
@@ -3606,7 +3606,7 @@
             id="gb-sys05-footer-spreadsheet-link"
             class="gb-sys05-footer-link"
             data-sys05-viewer-kind="spreadsheet"
-            href="https://glennbot.2.29.196.54.sslip.io/api/v1/automations/spreadsheet-viewer?slot=sys05&amp;theme=dark"
+            href="https://app.glennardtasico.com/api/v1/automations/spreadsheet-viewer?slot=sys05&amp;theme=dark"
             onclick="event.preventDefault(); event.stopPropagation(); openGlennBotSpreadsheetViewerModal('sys05');"
           >
             <span>📊 View Appointment.xlsx (Live Sync)</span>
@@ -3615,7 +3615,7 @@
             id="gb-sys05-footer-calendar-link"
             class="gb-sys05-footer-link"
             data-sys05-viewer-kind="calendar"
-            href="https://glennbot.2.29.196.54.sslip.io/api/v1/portfolio/calendar/viewer?theme=dark"
+            href="https://app.glennardtasico.com/api/v1/portfolio/calendar/viewer?theme=dark"
             onclick="event.preventDefault(); event.stopPropagation(); handleVapiModalCalendarLinkClick();"
           >
             <span>📅 View Calendar Appointments</span>
@@ -4544,7 +4544,7 @@
         <iframe
           id="gb-sys04-paypal-widget-iframe"
           class="gb-sys04-widget-iframe"
-          data-src="https://glennbot.2.29.196.54.sslip.io/api/paypal/checkout-widget"
+          data-src="https://app.glennardtasico.com/api/paypal/checkout-widget"
           title="SYS-04 Test Payment Using PayPal — GlennBot Backend"
           allow="payment *"
         ></iframe>
@@ -4965,6 +4965,6 @@
   </footer>
 
   <!-- Custom Script -->
-  <script src="/static/js/main.js?v=112"></script>
+  <script src="/static/js/main.js?v=113"></script>
 </body>
 </html>

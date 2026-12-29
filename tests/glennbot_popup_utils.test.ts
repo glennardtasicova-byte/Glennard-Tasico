@@ -50,6 +50,8 @@ import {
   isValidSys03Sheet2Row,
   buildComposeSheet2RowPayload,
   SYS04_PAYPAL_BACKEND_BASE_URL,
+  SYS04_PAYPAL_ALLOWED_ORIGINS,
+  isAllowedSys04PayPalOrigin,
   SYS04_PAYPAL_BACKEND_CONFIG,
   GLENNBOT_THEME_CHANGE_MESSAGE_TYPE,
   normalizePortfolioTheme,
@@ -1362,12 +1364,12 @@ test("SYS-03 Case Study Modal (Tab 01 Case Study & Architecture, Tab 02 Backend 
 });
 
 test("SYS-04 Test Payment modal removes Option A and renders full-width centered Live Embedded PayPal Widget with ?theme=light|dark sync and GLENNBOT_THEME_CHANGE postMessage", async () => {
-  assert.equal(SYS04_PAYPAL_BACKEND_BASE_URL, "https://glennbot.2.29.196.54.sslip.io");
+  assert.equal(SYS04_PAYPAL_BACKEND_BASE_URL, "https://app.glennardtasico.com");
   assert.equal(SYS04_PAYPAL_BACKEND_CONFIG.modalId, "gb-sys04-paypal-modal");
   assert.equal(SYS04_PAYPAL_BACKEND_CONFIG.modalTitle, "Test Payment Using PayPal");
   assert.equal(
     SYS04_PAYPAL_BACKEND_CONFIG.checkoutWidgetUrl,
-    "https://glennbot.2.29.196.54.sslip.io/api/paypal/checkout-widget"
+    "https://app.glennardtasico.com/api/paypal/checkout-widget"
   );
   assert.equal(
     SYS04_PAYPAL_BACKEND_CONFIG.postMessageEventType,
@@ -1380,11 +1382,11 @@ test("SYS-04 Test Payment modal removes Option A and renders full-width centered
 
   assert.equal(
     buildSys04PayPalCheckoutWidgetUrl("dark"),
-    "https://glennbot.2.29.196.54.sslip.io/api/paypal/checkout-widget?theme=dark"
+    "https://app.glennardtasico.com/api/paypal/checkout-widget?theme=dark"
   );
   assert.equal(
     buildSys04PayPalCheckoutWidgetUrl("light"),
-    "https://glennbot.2.29.196.54.sslip.io/api/paypal/checkout-widget?theme=light"
+    "https://app.glennardtasico.com/api/paypal/checkout-widget?theme=light"
   );
   assert.equal(normalizePortfolioTheme("light"), "light");
   assert.equal(normalizePortfolioTheme("dark"), "dark");
@@ -1423,7 +1425,7 @@ test("SYS-04 Test Payment modal removes Option A and renders full-width centered
   assert.ok(indexHtml.includes("gb-sys04-widget-shell"));
   assert.ok(
     indexHtml.includes(
-      'data-src="https://glennbot.2.29.196.54.sslip.io/api/paypal/checkout-widget"'
+      'data-src="https://app.glennardtasico.com/api/paypal/checkout-widget"'
     )
   );
 
@@ -1438,7 +1440,7 @@ test("SYS-04 Test Payment modal removes Option A and renders full-width centered
   assert.ok(!mainJs.includes("captureSys04PayPalOrderById"));
 
   // Verify theme sync & postMessage listener in static/js/main.js
-  assert.ok(mainJs.includes("https://glennbot.2.29.196.54.sslip.io"));
+  assert.ok(mainJs.includes("https://app.glennardtasico.com"));
   assert.ok(mainJs.includes("/api/paypal/checkout-widget"));
   assert.ok(mainJs.includes("?theme=${encodeURIComponent(currentTheme)}"));
   assert.ok(mainJs.includes("GLENNBOT_PAYPAL_PAYMENT_COMPLETED"));
@@ -1454,7 +1456,7 @@ test("SYS-04 Test Payment modal removes Option A and renders full-width centered
 test("SYS-02 and SYS-03 ONLY include the floating Hover / Mobile Long-Press Workflow Bubble Menu (View Workflow + View Spreadsheet Read-Only Modal + Copy JSON) with GLENNBOT_THEME_CHANGE sync, while SYS-01 and SYS-04 do not", async () => {
   assert.equal(
     GLENNBOT_WORKFLOW_BACKEND_BASE_URL,
-    "https://glennbot.2.29.196.54.sslip.io"
+    "https://app.glennardtasico.com"
   );
   assert.equal(
     WORKFLOW_BUBBLE_MENU_MAPPING.post.workflowTitle,
@@ -1487,44 +1489,44 @@ test("SYS-02 and SYS-03 ONLY include the floating Hover / Mobile Long-Press Work
 
   assert.equal(
     buildSpreadsheetViewerUrl("post", "dark"),
-    "https://glennbot.2.29.196.54.sslip.io/api/automations/spreadsheet-viewer?slot=sys02&theme=dark"
+    "https://app.glennardtasico.com/api/automations/spreadsheet-viewer?slot=sys02&theme=dark"
   );
   assert.equal(
     buildSpreadsheetViewerUrl("dm", "light"),
-    "https://glennbot.2.29.196.54.sslip.io/api/automations/spreadsheet-viewer?slot=sys02&theme=light"
+    "https://app.glennardtasico.com/api/automations/spreadsheet-viewer?slot=sys02&theme=light"
   );
   assert.equal(
     buildSpreadsheetViewerUrl("sys03", "dark"),
-    "https://glennbot.2.29.196.54.sslip.io/api/automations/spreadsheet-viewer?slot=sys03&theme=dark"
+    "https://app.glennardtasico.com/api/automations/spreadsheet-viewer?slot=sys03&theme=dark"
   );
   assert.equal(
     buildSpreadsheetViewerUrl("sys03", "light"),
-    "https://glennbot.2.29.196.54.sslip.io/api/automations/spreadsheet-viewer?slot=sys03&theme=light"
+    "https://app.glennardtasico.com/api/automations/spreadsheet-viewer?slot=sys03&theme=light"
   );
   assert.equal(
     buildSpreadsheetViewerUrl("sys04", "dark"),
-    "https://glennbot.2.29.196.54.sslip.io/api/automations/spreadsheet-viewer?slot=sys04&theme=dark"
+    "https://app.glennardtasico.com/api/automations/spreadsheet-viewer?slot=sys04&theme=dark"
   );
   assert.equal(
     buildSpreadsheetViewerUrl("sys04", "light"),
-    "https://glennbot.2.29.196.54.sslip.io/api/automations/spreadsheet-viewer?slot=sys04&theme=light"
+    "https://app.glennardtasico.com/api/automations/spreadsheet-viewer?slot=sys04&theme=light"
   );
 
   assert.equal(
     buildWorkflowViewerUrl("post"),
-    "https://glennbot.2.29.196.54.sslip.io/api/automations/workflow-viewer?slot=post"
+    "https://app.glennardtasico.com/api/automations/workflow-viewer?slot=post"
   );
   assert.equal(
     buildWorkflowViewerUrl("sys04"),
-    "https://glennbot.2.29.196.54.sslip.io/api/automations/workflow-viewer?slot=sys04"
+    "https://app.glennardtasico.com/api/automations/workflow-viewer?slot=sys04"
   );
   assert.equal(
     buildPublicWorkflowJsonUrl("sys03"),
-    "https://glennbot.2.29.196.54.sslip.io/api/automations/public-workflow?slot=sys03"
+    "https://app.glennardtasico.com/api/automations/public-workflow?slot=sys03"
   );
   assert.equal(
     buildPublicWorkflowJsonUrl("sys04"),
-    "https://glennbot.2.29.196.54.sslip.io/api/automations/public-workflow?slot=sys04"
+    "https://app.glennardtasico.com/api/automations/public-workflow?slot=sys04"
   );
   assert.equal(
     buildWorkflowCopySuccessToastMessage("Auto Reply to Post (GlennBot Automations)"),
@@ -1595,7 +1597,7 @@ test("SYS-02 and SYS-03 ONLY include the floating Hover / Mobile Long-Press Work
   assert.ok(!mainJs.includes('pid === "social-scheduler" || pid === "sheets-capacity-sync"'));
   assert.ok(
     mainJs.includes(
-      '"https://glennbot.2.29.196.54.sslip.io/api/automations/workflow-viewer?slot="'
+      '"https://app.glennardtasico.com/api/automations/workflow-viewer?slot="'
     )
   );
   assert.ok(mainJs.includes("/api/automations/spreadsheet-viewer?slot="));
@@ -1607,7 +1609,7 @@ test("SYS-02 and SYS-03 ONLY include the floating Hover / Mobile Long-Press Work
   assert.ok(mainJs.includes('"width=1280,height=820,resizable=yes,scrollbars=yes"'));
   assert.ok(
     mainJs.includes(
-      '"https://glennbot.2.29.196.54.sslip.io/api/automations/public-workflow?slot="'
+      '"https://app.glennardtasico.com/api/automations/public-workflow?slot="'
     )
   );
   assert.ok(mainJs.includes("JSON.stringify(workflowObj, null, 2)"));
@@ -1688,7 +1690,7 @@ test("01. Core Tech Stack updates, client-focused top navbar, and subtle footer 
 
   // 1. Cache-busting versions incremented
   assert.ok(indexHtml.includes('/static/css/style.css?v=97'));
-  assert.ok(indexHtml.includes('/static/js/main.js?v=112'));
+  assert.ok(indexHtml.includes('/static/js/main.js?v=113'));
 
   // 2. Top header/navbar has NO Health Check link and retains client-focused navigation
   const headerStart = indexHtml.indexOf('<header class="site-header">');
@@ -1782,12 +1784,12 @@ test("Favicon PNG, 1200x630 OpenGraph/Twitter JPEG banner, and SYS-02 WhatsApp A
     assert.ok(html.includes('<link rel="icon" type="image/png" href="/static/images/favicon.png?v=1" />'));
     assert.ok(html.includes('<link rel="shortcut icon" type="image/png" href="/static/images/favicon.png?v=1" />'));
     assert.ok(html.includes('<link rel="apple-touch-icon" href="/static/images/favicon.png?v=1" />'));
-    assert.ok(html.includes('<meta property="og:image" content="https://glennard-tasico.2.29.196.54.sslip.io/static/images/og-cover.jpg?v=1" />'));
+    assert.ok(html.includes('<meta property="og:image" content="https://glennardtasico.com/static/images/og-cover.jpg?v=1" />'));
     assert.ok(html.includes('<meta property="og:image:type" content="image/jpeg" />'));
     assert.ok(html.includes('<meta property="og:image:width" content="1200" />'));
     assert.ok(html.includes('<meta property="og:image:height" content="630" />'));
     assert.ok(html.includes('<meta property="og:image:alt" content="GlennBot Automations — Eliminate Manual Work, Scale With Automation" />'));
-    assert.ok(html.includes('<meta name="twitter:image" content="https://glennard-tasico.2.29.196.54.sslip.io/static/images/og-cover.jpg?v=1" />'));
+    assert.ok(html.includes('<meta name="twitter:image" content="https://glennardtasico.com/static/images/og-cover.jpg?v=1" />'));
   }
 
   // 3. SYS-02 WhatsApp AI Demo Line label & helper note (without altering personal +63 995 260 1753 links)
@@ -1820,26 +1822,26 @@ test("Interactive Send Direct Email modal (#gb-portfolio-email-modal) replaces m
 
   // 1. Pure API config & OAuth URL builders
   assert.equal(PORTFOLIO_EMAIL_SESSION_KEY, "gb_portfolio_visitor_email_session_v1");
-  assert.equal(PORTFOLIO_EMAIL_DEFAULT_ORIGIN, "https://glennbot.2.29.196.54.sslip.io");
+  assert.equal(PORTFOLIO_EMAIL_DEFAULT_ORIGIN, "https://app.glennardtasico.com");
   assert.equal(PORTFOLIO_EMAIL_RECIPIENT, "glennardtasico@gmail.com");
 
   const defaultCfg = resolvePortfolioEmailApiConfig("");
-  assert.equal(defaultCfg.apiBase, "https://glennbot.2.29.196.54.sslip.io/api/public/portfolio-email");
-  assert.ok(isAllowedPortfolioEmailOrigin("https://glennbot.2.29.196.54.sslip.io", defaultCfg.allowedOrigins));
+  assert.equal(defaultCfg.apiBase, "https://app.glennardtasico.com/api/public/portfolio-email");
+  assert.ok(isAllowedPortfolioEmailOrigin("https://app.glennardtasico.com", defaultCfg.allowedOrigins));
   assert.equal(isAllowedPortfolioEmailOrigin("https://evil.example.com", defaultCfg.allowedOrigins), false);
 
   const legacyCfg = resolvePortfolioEmailApiConfig("https://glennbotautomations-3wq8.onrender.com");
-  assert.equal(legacyCfg.apiBase, "https://glennbot.2.29.196.54.sslip.io/api/public/portfolio-email");
+  assert.equal(legacyCfg.apiBase, "https://app.glennardtasico.com/api/public/portfolio-email");
 
-  const gmailUrl = buildPortfolioEmailOAuthUrl("gmail", "https://glennard-tasico.2.29.196.54.sslip.io");
+  const gmailUrl = buildPortfolioEmailOAuthUrl("gmail", "https://glennardtasico.com");
   assert.equal(
     gmailUrl,
-    "https://glennbot.2.29.196.54.sslip.io/api/public/portfolio-email/oauth/redirect?provider=gmail&callback_origin=https%3A%2F%2Fglennard-tasico.2.29.196.54.sslip.io"
+    "https://app.glennardtasico.com/api/public/portfolio-email/oauth/redirect?provider=gmail&callback_origin=https%3A%2F%2Fglennardtasico.com"
   );
-  const msUrl = buildPortfolioEmailOAuthUrl("microsoft", "https://glennard-tasico.2.29.196.54.sslip.io");
+  const msUrl = buildPortfolioEmailOAuthUrl("microsoft", "https://glennardtasico.com");
   assert.equal(
     msUrl,
-    "https://glennbot.2.29.196.54.sslip.io/api/public/portfolio-email/oauth/redirect?provider=microsoft&callback_origin=https%3A%2F%2Fglennard-tasico.2.29.196.54.sslip.io"
+    "https://app.glennardtasico.com/api/public/portfolio-email/oauth/redirect?provider=microsoft&callback_origin=https%3A%2F%2Fglennardtasico.com"
   );
 
   // 2. OAuth postMessage origin validation & session parsing
@@ -1851,7 +1853,7 @@ test("Interactive Send Direct Email modal (#gb-portfolio-email-modal) replaces m
   assert.equal(ignoredEvil.matched, false);
 
   const parsedOk = parsePortfolioEmailOAuthMessage(
-    "https://glennbot.2.29.196.54.sslip.io",
+    "https://app.glennardtasico.com",
     {
       type: PORTFOLIO_EMAIL_OAUTH_DONE_TYPE,
       status: "success",
@@ -2188,7 +2190,7 @@ test("SYS-03 pure JSON-driven email.batch architecture removes hardcoded spreads
   assert.ok(batchFnBody.includes('queuedContacts[i].batch_status = "Waiting"'));
 
   // 4. Cache-buster bumped
-  assert.ok(indexHtml.includes('/static/js/main.js?v=112'));
+  assert.ok(indexHtml.includes('/static/js/main.js?v=113'));
 });
 
 test("SYS-02 WhatsApp DM migrated completely to live connected GlennBot Automations (+63 995 260 1753 / wa.me/639952601753 / account_id 6b2217a2f209312492278d5b)", async () => {
@@ -2316,7 +2318,7 @@ test("SYS-02 AI Voice Receptionist: pure helpers, server-side proxy routes, HTML
   assert.deepEqual([...VOICE_AGENT_AVAILABLE_VOICES], ["Kore", "Puck", "Charon", "Fenrir", "Zephyr"]);
   assert.equal(
     VOICE_WORKFLOW_VIEWER_URL,
-    "https://glennbot.2.29.196.54.sslip.io/api/automations/workflow-viewer?slot=voice"
+    "https://app.glennardtasico.com/api/automations/workflow-viewer?slot=voice"
   );
   assert.equal(VOICE_MAX_HISTORY_TURNS, 6);
 
@@ -2421,7 +2423,7 @@ test("SYS-02 AI Voice Receptionist: pure helpers, server-side proxy routes, HTML
   assert.ok(indexHtml.includes("🎙️ Talk to AI Voice Agent"));
   assert.ok(indexHtml.includes('id="gb-sys02-voice-modal"'));
   assert.ok(
-    indexHtml.includes("https://glennbot.2.29.196.54.sslip.io/api/automations/workflow-viewer?slot=voice")
+    indexHtml.includes("https://app.glennardtasico.com/api/automations/workflow-viewer?slot=voice")
   );
   assert.ok(indexHtml.includes('id="gb-voice-orchestrator-badge"'));
   assert.ok(indexHtml.includes('id="gb-voice-caller-name"'));
@@ -2456,7 +2458,7 @@ test("SYS-02 4-channel showcase content: Webcard, Dark/Light banners, Case Study
   // 2. All 4 read-only live workflow viewer links & exact JSON workflow filenames
   for (const slot of ["dm", "email", "post", "voice"]) {
     assert.ok(
-      mainJs.includes(`https://glennbot.2.29.196.54.sslip.io/api/automations/workflow-viewer?slot=${slot}`),
+      mainJs.includes(`https://app.glennardtasico.com/api/automations/workflow-viewer?slot=${slot}`),
       `Missing workflow viewer link for slot=${slot}`
     );
   }
@@ -2722,7 +2724,7 @@ test("SYS-05 VAPI AI Voice Receptionist & Live Appointment Booking: pure helpers
   // 1. Constants & spec verification
   assert.equal(
     SYS05_VAPI_CONFIG_URL,
-    "https://glennbot.2.29.196.54.sslip.io/api/v1/portfolio/vapi/config"
+    "https://app.glennardtasico.com/api/v1/portfolio/vapi/config"
   );
   assert.equal(SYS05_VAPI_SDK_ESM_URL, "https://esm.sh/@vapi-ai/web@2.5.2?bundle");
   assert.equal(SYS05_PROJECT_SPEC.sysId, "SYS-05");
@@ -2755,19 +2757,19 @@ test("SYS-05 VAPI AI Voice Receptionist & Live Appointment Booking: pure helpers
   // 3. Viewer URL builder with theme sync
   assert.equal(
     buildSys05ViewerUrl(SYS05_DEFAULT_BUBBLE_URLS.workflow_viewer, "light"),
-    "https://glennbot.2.29.196.54.sslip.io/api/v1/automations/workflow-viewer?slot=sys05&theme=light"
+    "https://app.glennardtasico.com/api/v1/automations/workflow-viewer?slot=sys05&theme=light"
   );
   assert.equal(
     buildSys05ViewerUrl(SYS05_DEFAULT_BUBBLE_URLS.spreadsheet_viewer, "dark"),
-    "https://glennbot.2.29.196.54.sslip.io/api/v1/automations/spreadsheet-viewer?slot=sys05&theme=dark"
+    "https://app.glennardtasico.com/api/v1/automations/spreadsheet-viewer?slot=sys05&theme=dark"
   );
   assert.equal(
     buildSys05ViewerUrl(SYS05_DEFAULT_BUBBLE_URLS.calendar_viewer, "dark"),
-    "https://glennbot.2.29.196.54.sslip.io/api/v1/portfolio/calendar/viewer?theme=dark"
+    "https://app.glennardtasico.com/api/v1/portfolio/calendar/viewer?theme=dark"
   );
   assert.equal(
     buildSys05ViewerUrl(SYS05_DEFAULT_BUBBLE_URLS.calendar_viewer, "light"),
-    "https://glennbot.2.29.196.54.sslip.io/api/v1/portfolio/calendar/viewer?theme=light"
+    "https://app.glennardtasico.com/api/v1/portfolio/calendar/viewer?theme=light"
   );
 
   // 4. Timer formatting & live transcript upsert
@@ -2852,7 +2854,7 @@ test("SYS-05 VAPI AI Voice Receptionist & Live Appointment Booking: pure helpers
 
   assert.ok(mainJs.includes('"vapi-voice-booking": {'));
   assert.ok(mainJs.includes("https://esm.sh/@vapi-ai/web@2.5.2?bundle"));
-  assert.ok(mainJs.includes("https://glennbot.2.29.196.54.sslip.io/api/v1/portfolio/vapi/config"));
+  assert.ok(mainJs.includes("https://app.glennardtasico.com/api/v1/portfolio/vapi/config"));
   assert.ok(mainJs.includes("GLENNBOT_THEME_CHANGE"));
   assert.ok(!mainJs.includes("gb-workflow-viewer-iframe"), "Unused #gb-workflow-viewer-iframe references must be removed from main.js");
   assert.ok(!mainJs.includes("openSys05WorkflowViewerTab"), "SYS-05 workflow viewer must use in-page modal");
@@ -2932,7 +2934,7 @@ test("Portfolio content, conversion CTAs, accessibility (no nested button roles)
   assert.ok(mainPy.includes('@app.api_route("/robots.txt"'));
   assert.ok(mainPy.includes('@app.api_route("/sitemap.xml"'));
   assert.ok(mainPy.includes('@app.api_route("/favicon.ico"'));
-  assert.ok(indexHtml.includes('<link rel="canonical" href="https://glennard-tasico.2.29.196.54.sslip.io'));
+  assert.ok(indexHtml.includes('<link rel="canonical" href="https://glennardtasico.com'));
   assert.ok(indexHtml.includes("VAPI AI Voice Receptionists & live multi-timezone booking"));
   assert.ok(indexHtml.includes('<script type="application/ld+json">'));
   assert.ok(indexHtml.includes('"@type": "Person"'));
@@ -2998,7 +3000,7 @@ test("Dual-Track AI Receptionist split: SYS-05 Demo Sandbox vs CTA Real Client A
   const liveCalLight = buildDualTrackViewerModalDescriptor("live_audit_calendar", sampleBackendConfig, "light");
   assert.equal(
     liveCalLight.iframeUrl,
-    "https://glennbot.2.29.196.54.sslip.io/api/v1/portfolio/live-audit/calendar/viewer?theme=light"
+    "https://app.glennardtasico.com/api/v1/portfolio/live-audit/calendar/viewer?theme=light"
   );
   assert.ok(liveCalLight.subtitle.includes("glennardtasico@gmail.com"));
   assert.ok(liveCalLight.subtitle.includes("Client Name & Email Hidden for Privacy"));
@@ -3006,14 +3008,14 @@ test("Dual-Track AI Receptionist split: SYS-05 Demo Sandbox vs CTA Real Client A
   const sys05CalDark = buildDualTrackViewerModalDescriptor("sys05_calendar", sampleBackendConfig, "dark");
   assert.equal(
     sys05CalDark.iframeUrl,
-    "https://glennbot.2.29.196.54.sslip.io/api/v1/portfolio/calendar/viewer?theme=dark"
+    "https://app.glennardtasico.com/api/v1/portfolio/calendar/viewer?theme=dark"
   );
   assert.ok(sys05CalDark.subtitle.includes("glennard.tasico.va@gmail.com"));
 
   const sys05WfLight = buildDualTrackViewerModalDescriptor("sys05_workflow", sampleBackendConfig, "light");
   assert.equal(
     sys05WfLight.iframeUrl,
-    "https://glennbot.2.29.196.54.sslip.io/api/v1/automations/workflow-viewer?slot=sys05&theme=light"
+    "https://app.glennardtasico.com/api/v1/automations/workflow-viewer?slot=sys05&theme=light"
   );
 
   // 4. Verify CTA markup & zero leakage of private files / workflows
@@ -3192,6 +3194,50 @@ test("Streamlined landing page removes 4 redundant blocks, keeps sequential 01 -
   const liveDemoMatches = [...indexHtml.matchAll(/<strong class="tryme-callout-text">Interactive Live Demo<\/strong>/g)];
   assert.equal(liveDemoMatches.length, 5);
 });
+
+test("Custom domain migration replaces all legacy Hetzner sslip.io URLs with app.glennardtasico.com & glennardtasico.com while keeping dual-origin PayPal postMessage transition allowlist", async () => {
+  const fs = await import("node:fs");
+  const indexHtml = fs.readFileSync("templates/index.html", "utf8");
+  const cvHtml = fs.readFileSync("templates/cv.html", "utf8");
+  const mainPy = fs.readFileSync("main.py", "utf8");
+  const mainJs = fs.readFileSync("static/js/main.js", "utf8");
+
+  // 1. Zero remaining .2.29.196.54.sslip.io URLs in templates or backend
+  for (const [label, src] of [
+    ["templates/index.html", indexHtml],
+    ["templates/cv.html", cvHtml],
+    ["main.py", mainPy],
+  ]) {
+    assert.ok(
+      !src.includes("2.29.196.54.sslip.io"),
+      `${label} must have zero remaining legacy sslip.io URLs`
+    );
+  }
+
+  // 2. main.js contains legacy sslip.io ONLY inside SYS04_PAYPAL_ALLOWED_ORIGINS for PayPal postMessage transition
+  const mainJsSslipMatches = mainJs.match(/2\.29\.196\.54\.sslip\.io/g) || [];
+  assert.equal(mainJsSslipMatches.length, 1);
+  assert.ok(mainJs.includes("const SYS04_PAYPAL_ALLOWED_ORIGINS = new Set(["));
+  assert.ok(mainJs.includes("if (!event || !SYS04_PAYPAL_ALLOWED_ORIGINS.has(event.origin)) return;"));
+
+  // 3. Pure PayPal origin validator accepts both new custom domain and legacy sslip.io transition origin
+  assert.deepEqual([...SYS04_PAYPAL_ALLOWED_ORIGINS], [
+    "https://app.glennardtasico.com",
+    "https://glennbot.2.29.196.54.sslip.io",
+  ]);
+  assert.equal(isAllowedSys04PayPalOrigin("https://app.glennardtasico.com"), true);
+  assert.equal(isAllowedSys04PayPalOrigin("https://glennbot.2.29.196.54.sslip.io"), true);
+  assert.equal(isAllowedSys04PayPalOrigin("https://evil.example.com"), false);
+  assert.equal(isAllowedSys04PayPalOrigin(""), false);
+
+  // 4. Backend default env fallback & canonical URLs updated
+  assert.ok(mainPy.includes('or "https://app.glennardtasico.com"'));
+  assert.ok(mainPy.includes('CANONICAL_SITE_URL = "https://glennardtasico.com"'));
+  assert.ok(indexHtml.includes("GLENNBOT_BASE_URL: \"{{ glennbot_base_url or 'https://app.glennardtasico.com' }}\""));
+  assert.ok(indexHtml.includes("GLENNBOT_API_BASE_URL: \"{{ glennbot_api_base_url or 'https://app.glennardtasico.com/api/v1' }}\""));
+  assert.ok(indexHtml.includes('<script src="/static/js/main.js?v=113"></script>'));
+});
+
 
 
 

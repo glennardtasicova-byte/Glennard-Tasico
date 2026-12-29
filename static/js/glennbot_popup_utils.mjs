@@ -1302,7 +1302,7 @@ export const SYS02_PROJECT_SPEC = {
       jsonFile: "Portfolio_SYS02_Auto_Reply_DM_Workflow.json",
       event: "message.received",
       storage: "Conversations.xlsx (Sheet2) • FIFO Queue",
-      viewerUrl: "https://glennbot.2.29.196.54.sslip.io/api/automations/workflow-viewer?slot=dm",
+      viewerUrl: "https://app.glennardtasico.com/api/automations/workflow-viewer?slot=dm",
     },
     {
       slot: "email",
@@ -1311,7 +1311,7 @@ export const SYS02_PROJECT_SPEC = {
       jsonFile: "Portfolio_SYS02_Auto_Reply_Email_Workflow.json",
       event: "email.received",
       storage: "Conversations.xlsx (Sheet3) • FIFO Queue",
-      viewerUrl: "https://glennbot.2.29.196.54.sslip.io/api/automations/workflow-viewer?slot=email",
+      viewerUrl: "https://app.glennardtasico.com/api/automations/workflow-viewer?slot=email",
     },
     {
       slot: "post",
@@ -1320,7 +1320,7 @@ export const SYS02_PROJECT_SPEC = {
       jsonFile: "Portfolio_SYS02_Auto_Reply_Post_Workflow.json",
       event: "comment.received",
       storage: "Conversations.xlsx (Sheet1) • FIFO Queue",
-      viewerUrl: "https://glennbot.2.29.196.54.sslip.io/api/automations/workflow-viewer?slot=post",
+      viewerUrl: "https://app.glennardtasico.com/api/automations/workflow-viewer?slot=post",
     },
     {
       slot: "voice",
@@ -1329,7 +1329,7 @@ export const SYS02_PROJECT_SPEC = {
       jsonFile: "Portfolio_SYS02_Auto_Reply_Voice_Call_Workflow.json",
       event: "voice.received",
       storage: "Conversations.xlsx (Sheet2) • Webhook glennbot-automations-voice-call-ai-agent",
-      viewerUrl: "https://glennbot.2.29.196.54.sslip.io/api/automations/workflow-viewer?slot=voice",
+      viewerUrl: "https://app.glennardtasico.com/api/automations/workflow-viewer?slot=voice",
     },
   ],
   apiEndpoints: [
@@ -2143,7 +2143,17 @@ async def glennbot_sys03_batch_step(request: Request):
   ],
 };
 
-export const SYS04_PAYPAL_BACKEND_BASE_URL = "https://glennbot.2.29.196.54.sslip.io";
+export const SYS04_PAYPAL_BACKEND_BASE_URL = "https://app.glennardtasico.com";
+
+export const SYS04_PAYPAL_ALLOWED_ORIGINS = Object.freeze([
+  "https://app.glennardtasico.com",
+  "https://glennbot.2.29.196.54.sslip.io",
+]);
+
+export function isAllowedSys04PayPalOrigin(origin) {
+  const clean = String(origin || "").trim();
+  return Boolean(clean && SYS04_PAYPAL_ALLOWED_ORIGINS.includes(clean));
+}
 
 export const GLENNBOT_THEME_CHANGE_MESSAGE_TYPE = "GLENNBOT_THEME_CHANGE";
 
@@ -2211,7 +2221,7 @@ export function formatSys04PayPalCompletionSummary(data = {}) {
   };
 }
 
-export const GLENNBOT_WORKFLOW_BACKEND_BASE_URL = "https://glennbot.2.29.196.54.sslip.io";
+export const GLENNBOT_WORKFLOW_BACKEND_BASE_URL = "https://app.glennardtasico.com";
 
 export const WORKFLOW_BUBBLE_MENU_MAPPING = {
   post: {
@@ -2329,7 +2339,7 @@ export const CLIENT_CONTACT_LINKS = {
 };
 
 export const PORTFOLIO_EMAIL_SESSION_KEY = "gb_portfolio_visitor_email_session_v1";
-export const PORTFOLIO_EMAIL_DEFAULT_ORIGIN = "https://glennbot.2.29.196.54.sslip.io";
+export const PORTFOLIO_EMAIL_DEFAULT_ORIGIN = "https://app.glennardtasico.com";
 export const PORTFOLIO_EMAIL_RECIPIENT = "glennardtasico@gmail.com";
 export const PORTFOLIO_EMAIL_OAUTH_DONE_TYPE = "GLENNBOT_PORTFOLIO_EMAIL_OAUTH_DONE";
 
@@ -2618,7 +2628,7 @@ export const VOICE_AGENT_AVAILABLE_VOICES = Object.freeze([
 ]);
 
 export const VOICE_WORKFLOW_VIEWER_URL =
-  "https://glennbot.2.29.196.54.sslip.io/api/automations/workflow-viewer?slot=voice";
+  "https://app.glennardtasico.com/api/automations/workflow-viewer?slot=voice";
 
 export const VOICE_MAX_HISTORY_TURNS = 6;
 
