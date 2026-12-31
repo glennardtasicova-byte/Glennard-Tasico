@@ -3388,6 +3388,87 @@ export function upsertVapiTranscriptEntry(entries = [], msg = {}) {
   return list.slice(-40);
 }
 
+export function resolveVapiVoicePhaseState(
+  phase = "idle",
+  assistantName = "Riley",
+  track = "sys05",
+  calendarHostEmail = ""
+) {
+  const normalized = String(phase || "idle").trim().toLowerCase();
+  const cleanName = String(assistantName || "Riley").trim() || "Riley";
+  const isLiveAudit = String(track || "").trim().toLowerCase() === "live_audit";
+  const hostEmail =
+    String(calendarHostEmail || "").trim() ||
+    (isLiveAudit ? LIVE_AUDIT_DEFAULT_HOST_EMAIL : SYS05_DEFAULT_HOST_EMAIL);
+
+  if (normalized === "connecting") {
+    return {
+      phase: "connecting",
+      label: "Connecting",
+      headerState: "Connecting…",
+      sublabel: "Connecting microphone and VAPI real-time voice stream…",
+      activeBars: false,
+    };
+  }
+  if (normalized === "listening") {
+    return {
+      phase: "listening",
+      label: "Listening",
+      headerState: "Listening…",
+      sublabel: "Speak naturally to check calendar availability or book your meeting.",
+      activeBars: true,
+    };
+  }
+  if (normalized === "speaking") {
+    return {
+      phase: "speaking",
+      label: "Speaking",
+      headerState: `${cleanName} is Speaking…`,
+      sublabel: `${cleanName} is replying live via voice.`,
+      activeBars: true,
+    };
+  }
+  if (normalized === "muted") {
+    return {
+      phase: "muted",
+      label: "Muted",
+      headerState: "Mic Muted",
+      sublabel: "Your microphone is muted. Tap Unmute Mic to continue speaking.",
+      activeBars: false,
+    };
+  }
+  if (normalized === "ended") {
+    return {
+      phase: "ended",
+      label: "Call Ended",
+      headerState: "Call Ended",
+      sublabel: isLiveAudit
+        ? "Call finished. Open Calendar Appointments to confirm your audit slot."
+        : "Call finished. Check Appointment.xlsx or Calendar Appointments to view your booking.",
+      activeBars: false,
+    };
+  }
+  if (normalized === "error") {
+    return {
+      phase: "error",
+      label: "Disconnected",
+      headerState: "Call Disconnected",
+      sublabel: "Voice connection interrupted. Check microphone permissions and try again.",
+      activeBars: false,
+    };
+  }
+  return {
+    phase: "idle",
+    label: "Ready",
+    headerState: "Ready to Call",
+    sublabel: isLiveAudit
+      ? `Tap Book 15-Min Audit above to speak live with ${cleanName} and reserve a slot on ${hostEmail}.`
+      : `Tap Call above to speak live with ${cleanName} and book a demo slot on ${hostEmail}.`,
+    activeBars: false,
+  };
+}
+
+
 
 
 

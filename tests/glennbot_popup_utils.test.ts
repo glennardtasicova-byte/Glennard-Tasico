@@ -116,6 +116,7 @@ import {
   buildDualTrackViewerModalDescriptor,
   formatCallDurationMMSS,
   upsertVapiTranscriptEntry,
+  resolveVapiVoicePhaseState,
 } from "../static/js/glennbot_popup_utils.mjs";
 
 const TEST_BASE_URL = getGlennBotBaseUrl();
@@ -1689,8 +1690,8 @@ test("01. Core Tech Stack updates, client-focused top navbar, and subtle footer 
   const mainJs = fs.readFileSync("static/js/main.js", "utf8");
 
   // 1. Cache-busting versions incremented
-  assert.ok(indexHtml.includes('/static/css/style.css?v=97'));
-  assert.ok(indexHtml.includes('/static/js/main.js?v=113'));
+  assert.ok(indexHtml.includes('/static/css/style.css?v=98'));
+  assert.ok(indexHtml.includes('/static/js/main.js?v=114'));
 
   // 2. Top header/navbar has NO Health Check link and retains client-focused navigation
   const headerStart = indexHtml.indexOf('<header class="site-header">');
@@ -2190,7 +2191,7 @@ test("SYS-03 pure JSON-driven email.batch architecture removes hardcoded spreads
   assert.ok(batchFnBody.includes('queuedContacts[i].batch_status = "Waiting"'));
 
   // 4. Cache-buster bumped
-  assert.ok(indexHtml.includes('/static/js/main.js?v=113'));
+  assert.ok(indexHtml.includes('/static/js/main.js?v=114'));
 });
 
 test("SYS-02 WhatsApp DM migrated completely to live connected GlennBot Automations (+63 995 260 1753 / wa.me/639952601753 / account_id 6b2217a2f209312492278d5b)", async () => {
@@ -3235,8 +3236,100 @@ test("Custom domain migration replaces all legacy Hetzner sslip.io URLs with app
   assert.ok(mainPy.includes('CANONICAL_SITE_URL = "https://glennardtasico.com"'));
   assert.ok(indexHtml.includes("GLENNBOT_BASE_URL: \"{{ glennbot_base_url or 'https://app.glennardtasico.com' }}\""));
   assert.ok(indexHtml.includes("GLENNBOT_API_BASE_URL: \"{{ glennbot_api_base_url or 'https://app.glennardtasico.com/api/v1' }}\""));
-  assert.ok(indexHtml.includes('<script src="/static/js/main.js?v=113"></script>'));
+  assert.ok(indexHtml.includes('<script src="/static/js/main.js?v=114"></script>'));
 });
+
+test("SYS-05 & Live Audit VAPI voice modal removes Live Call Transcript panel and uses minimal voice status + GPU-throttled audio indicator", async () => {
+  const fs = await import("node:fs");
+  const indexHtml = fs.readFileSync("templates/index.html", "utf8");
+  const styleCss = fs.readFileSync("static/css/style.css", "utf8");
+  const mainJs = fs.readFileSync("static/js/main.js", "utf8");
+
+  // 1. Pure phase state helper covers Ready / Connecting / Listening / Speaking / Muted / Call Ended / Disconnected
+  assert.equal(resolveVapiVoicePhaseState("idle", "Riley", "sys05").label, "Ready");
+  assert.equal(resolveVapiVoicePhaseState("connecting", "Riley", "sys05").label, "Connecting");
+  assert.equal(resolveVapiVoicePhaseState("listening", "Riley", "sys05").label, "Listening");
+  assert.equal(resolveVapiVoicePhaseState("speaking", "Riley", "sys05").label, "Speaking");
+  assert.equal(resolveVapiVoicePhaseState("muted", "Riley", "live_audit").label, "Muted");
+  assert.equal(resolveVapiVoicePhaseState("ended", "Riley", "live_audit").label, "Call Ended");
+  assert.equal(resolveVapiVoicePhaseState("error", "Riley", "live_audit").label, "Disconnected");
+  assert.equal(resolveVapiVoicePhaseState("speaking", "Riley", "sys05").activeBars, true);
+  assert.equal(resolveVapiVoicePhaseState("muted", "Riley", "sys05").activeBars, false);
+  assert.ok(
+    resolveVapiVoicePhaseState("idle", "Riley", "live_audit").sublabel.includes(
+      LIVE_AUDIT_DEFAULT_HOST_EMAIL
+    )
+  );
+
+  // 2. Live Call Transcript DOM, CSS, and runtime handlers are completely removed from SYS-05 / Live Audit modal
+  const sys05ModalStart = indexHtml.indexOf('id="gb-sys05-vapi-modal"');
+  const sys05ModalEnd = indexHtml.indexOf('id="gb-dm-split-workspace-modal"', sys05ModalStart);
+  assert.ok(sys05ModalStart > 0 && sys05ModalEnd > sys05ModalStart);
+  const sys05ModalSlice = indexHtml.slice(sys05ModalStart, sys05ModalEnd);
+  assert.ok(sys05ModalSlice.includes('id="gb-sys05-voice-status-panel"'));
+  assert.ok(
+    !sys05ModalSlice.includes("Live Call Transcript"),
+    "#gb-sys05-vapi-modal must not include Live Call Transcript"
+  );
+
+  for (const forbidden of [
+    "gb-sys05-transcript-panel",
+    "gb-sys05-transcript-list",
+    "gb-sys05-transcript-empty",
+    "gb-sys05-transcript-header",
+    "renderTranscripts",
+    "pushTranscriptMessage",
+  ]) {
+    assert.ok(!indexHtml.includes(forbidden), `templates/index.html must not include ${forbidden}`);
+    assert.ok(!styleCss.includes(forbidden), `static/css/style.css must not include ${forbidden}`);
+    assert.ok(!mainJs.includes(forbidden), `static/js/main.js must not include ${forbidden}`);
+  }
+
+  // Extract initSys05VapiVoiceModal body to verify no VAPI transcript message listener remains
+  const vapiInitStart = mainJs.indexOf("function initSys05VapiVoiceModal()");
+  const vapiInitEnd = mainJs.indexOf("window.openSys05VapiModal =", vapiInitStart);
+  assert.ok(vapiInitStart > 0 && vapiInitEnd > vapiInitStart);
+  const vapiInitBody = mainJs.slice(vapiInitStart, vapiInitEnd);
+
+  assert.ok(
+    !vapiInitBody.includes('client.on("message"'),
+    "VAPI client must not attach transcript message handler"
+  );
+  assert.ok(
+    !vapiInitBody.includes("bar.style.height"),
+    "Volume indicator must not mutate bar.style.height (layout reflow)"
+  );
+
+  // 3. Minimal voice status indicator & GPU-composited rAF-throttled audio bars are wired
+  assert.ok(indexHtml.includes('id="gb-sys05-voice-status-panel"'));
+  assert.ok(indexHtml.includes('id="gb-sys05-voice-phase-label"'));
+  assert.ok(indexHtml.includes('id="gb-sys05-voice-phase-sublabel"'));
+  assert.ok(indexHtml.includes('id="gb-sys05-volume-bars"'));
+  assert.ok(styleCss.includes(".gb-sys05-voice-status-panel"));
+  assert.ok(styleCss.includes("will-change: transform;"));
+  assert.ok(vapiInitBody.includes("function setVoicePhase("));
+  assert.ok(vapiInitBody.includes("function paintVolumeBarsFrame("));
+  assert.ok(vapiInitBody.includes("window.requestAnimationFrame(paintVolumeBarsFrame)"));
+  assert.ok(vapiInitBody.includes("scaleY("));
+
+  // 4. All core @vapi-ai/web controls, timer, mute, end-call, and dual-track calendar viewer remain intact
+  assert.ok(indexHtml.includes('id="gb-sys05-start-call-btn"'));
+  assert.ok(indexHtml.includes('id="gb-sys05-mute-btn"'));
+  assert.ok(indexHtml.includes('id="gb-sys05-end-call-btn"'));
+  assert.ok(indexHtml.includes('id="gb-sys05-call-timer"'));
+  assert.ok(indexHtml.includes('id="gb-sys05-footer-calendar-link"'));
+  assert.ok(indexHtml.includes('id="contact-book-ai-receptionist-btn"'));
+  assert.ok(indexHtml.includes("openLiveAuditVapiModal(this)"));
+  assert.ok(vapiInitBody.includes('client.on("call-start"'));
+  assert.ok(vapiInitBody.includes('client.on("speech-start"'));
+  assert.ok(vapiInitBody.includes('client.on("speech-end"'));
+  assert.ok(vapiInitBody.includes('client.on("volume-level"'));
+  assert.ok(vapiInitBody.includes('client.on("call-end"'));
+  assert.ok(vapiInitBody.includes("async function startVapiCall()"));
+  assert.ok(vapiInitBody.includes("function toggleMuteMic()"));
+  assert.ok(vapiInitBody.includes("function endVapiCall("));
+});
+
 
 
 

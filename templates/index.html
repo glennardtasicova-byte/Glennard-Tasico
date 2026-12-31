@@ -87,7 +87,7 @@
 
   <!-- Font Awesome Icons & Custom Stylesheet -->
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
-  <link rel="stylesheet" href="/static/css/style.css?v=97" />
+  <link rel="stylesheet" href="/static/css/style.css?v=98" />
   <script>
     window.__UPWORK_MODE__ = {{ 'true' if upwork_mode else 'false' }};
     window.__GLENNBOT_ENV__ = {
@@ -3500,14 +3500,8 @@
           </div>
         </div>
 
-        <!-- Call Controls & Live Reactive Volume Bars -->
+        <!-- Call Controls -->
         <div class="gb-sys05-call-stage">
-          <div class="gb-sys05-visualizer-wrap" aria-hidden="true">
-            <div id="gb-sys05-volume-bars" class="gb-sys05-volume-bars" data-active="false">
-              <span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span>
-            </div>
-          </div>
-
           <div class="gb-sys05-call-controls">
             <button
               type="button"
@@ -3571,22 +3565,30 @@
           </a>
         </div>
 
-        <!-- Live Call Transcript Box -->
-        <div class="gb-sys05-transcript-panel">
-          <div class="gb-sys05-transcript-header">
-            <span>Live Call Transcript</span>
-            <span class="gb-sys05-transcript-legend">English &middot; Tagalog &middot; Taglish</span>
+        <!-- Minimal Voice Status & Lightweight Audio Indicator -->
+        <div
+          id="gb-sys05-voice-status-panel"
+          class="gb-sys05-voice-status-panel"
+          data-voice-phase="idle"
+          data-testid="sys05-voice-status-panel"
+          role="status"
+          aria-live="polite"
+        >
+          <div class="gb-sys05-voice-status-main">
+            <span class="gb-sys05-phase-dot" aria-hidden="true"></span>
+            <div class="gb-sys05-voice-status-copy">
+              <div class="gb-sys05-voice-phase-row">
+                <strong id="gb-sys05-voice-phase-label" class="gb-sys05-voice-phase-label">Ready</strong>
+                <span class="gb-sys05-voice-lang-tag">English &middot; Tagalog &middot; Taglish</span>
+              </div>
+              <span id="gb-sys05-voice-phase-sublabel" class="gb-sys05-voice-phase-sublabel">
+                Tap Call above to start a live voice call and book directly into the calendar.
+              </span>
+            </div>
           </div>
-          <div
-            id="gb-sys05-transcript-list"
-            class="gb-sys05-transcript-list"
-            aria-live="polite"
-            data-testid="sys05-transcript-list"
-          >
-            <div id="gb-sys05-transcript-empty" class="gb-sys05-transcript-empty">
-              <p>
-                Click <strong>Call AI Receptionist (Riley)</strong> above to speak live with the VAPI Voice Receptionist. Riley checks live multi-timezone calendar availability on the demo sandbox (<strong>glennard.tasico.va@gmail.com</strong>), verifies your email letter-by-letter, and books your Google Meet or Zoom invite directly into <strong>Appointment.xlsx</strong>.
-              </p>
+          <div class="gb-sys05-visualizer-wrap" aria-hidden="true">
+            <div id="gb-sys05-volume-bars" class="gb-sys05-volume-bars" data-active="false">
+              <span></span><span></span><span></span><span></span><span></span><span></span><span></span>
             </div>
           </div>
         </div>
@@ -4965,6 +4967,6 @@
   </footer>
 
   <!-- Custom Script -->
-  <script src="/static/js/main.js?v=113"></script>
+  <script src="/static/js/main.js?v=114"></script>
 </body>
 </html>

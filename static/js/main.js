@@ -9207,6 +9207,10 @@ async function handleVapiToolCall(event) {
     const callStateLabel = document.getElementById("gb-sys05-call-state-label");
     const callTimerEl = document.getElementById("gb-sys05-call-timer");
     const volumeBarsEl = document.getElementById("gb-sys05-volume-bars");
+    const volumeBarNodes = volumeBarsEl ? Array.from(volumeBarsEl.querySelectorAll("span")) : [];
+    const voiceStatusPanel = document.getElementById("gb-sys05-voice-status-panel");
+    const voicePhaseLabel = document.getElementById("gb-sys05-voice-phase-label");
+    const voicePhaseSublabel = document.getElementById("gb-sys05-voice-phase-sublabel");
     const startCallBtn = document.getElementById("gb-sys05-start-call-btn");
     const startCallLabel = document.getElementById("gb-sys05-start-call-label");
     const muteBtn = document.getElementById("gb-sys05-mute-btn");
@@ -9214,7 +9218,6 @@ async function handleVapiToolCall(event) {
     const endCallBtn = document.getElementById("gb-sys05-end-call-btn");
     const errorBanner = document.getElementById("gb-sys05-error-banner");
     const postCallCta = document.getElementById("gb-sys05-postcall-cta");
-    const transcriptList = document.getElementById("gb-sys05-transcript-list");
 
     let activeVapiTrack = "sys05";
     let hasResolvedInitialConfig = false;
@@ -9222,9 +9225,14 @@ async function handleVapiToolCall(event) {
     let callActive = false;
     let callConnecting = false;
     let isMuted = false;
+    let currentVoicePhase = "idle";
     let elapsedSeconds = 0;
     let timerInterval = null;
-    let transcriptEntries = [];
+    let volumeRafId = null;
+    let pendingVolumeLevel = 0;
+    let lastVolumePaintMs = 0;
+    const VOLUME_PAINT_INTERVAL_MS = 55;
+    const VOLUME_BAR_WEIGHTS = [0.46, 0.72, 0.94, 1, 0.92, 0.7, 0.48];
 
     function setElementVisible(el, visible) {
       if (!el) return;
@@ -9265,6 +9273,62 @@ async function handleVapiToolCall(event) {
         return { variant: "is-amber", label: "VOICE Q&A ONLY (BOOKING PAUSED)" };
       }
       return { variant: "is-neutral", label: "VOICE DEMO STANDBY" };
+    }
+
+    function setVoicePhase(phase, assistantNameOverride) {
+      const normalized = String(phase || "idle").trim().toLowerCase();
+      currentVoicePhase = normalized;
+      const activeCfg = resolveDualTrackVapiConfigLocal(_sys05VapiConfigCache, activeVapiTrack);
+      const assistantName = assistantNameOverride || activeCfg.assistant_name || "Riley";
+
+      let label = "Ready";
+      let headerState = "Ready to Call";
+      let sublabel =
+        activeVapiTrack === "live_audit"
+          ? `Tap Book 15-Min Audit above to speak live with ${assistantName} and reserve a slot on ${activeCfg.calendar_host_email}.`
+          : `Tap Call above to speak live with ${assistantName} and book a demo slot on ${activeCfg.calendar_host_email}.`;
+
+      if (normalized === "connecting") {
+        label = "Connecting";
+        headerState = "Connecting…";
+        sublabel = "Connecting microphone and VAPI real-time voice stream…";
+      } else if (normalized === "listening") {
+        label = "Listening";
+        headerState = "Listening…";
+        sublabel = "Speak naturally to check calendar availability or book your meeting.";
+      } else if (normalized === "speaking") {
+        label = "Speaking";
+        headerState = `${assistantName} is Speaking…`;
+        sublabel = `${assistantName} is replying live via voice.`;
+      } else if (normalized === "muted") {
+        label = "Muted";
+        headerState = "Mic Muted";
+        sublabel = "Your microphone is muted. Tap Unmute Mic to continue speaking.";
+      } else if (normalized === "ended") {
+        label = "Call Ended";
+        headerState = "Call Ended";
+        sublabel =
+          activeVapiTrack === "live_audit"
+            ? "Call finished. Open Calendar Appointments to confirm your audit slot."
+            : "Call finished. Check Appointment.xlsx or Calendar Appointments to view your booking.";
+      } else if (normalized === "error") {
+        label = "Disconnected";
+        headerState = "Call Disconnected";
+        sublabel = "Voice connection interrupted. Check microphone permissions and try again.";
+      }
+
+      if (voiceStatusPanel) {
+        voiceStatusPanel.setAttribute("data-voice-phase", normalized);
+      }
+      if (voicePhaseLabel) {
+        voicePhaseLabel.textContent = label;
+      }
+      if (voicePhaseSublabel) {
+        voicePhaseSublabel.textContent = sublabel;
+      }
+      if (callStateLabel) {
+        callStateLabel.textContent = headerState;
+      }
     }
 
     function applyTrackPresentation(track, rawCfg) {
@@ -9346,8 +9410,8 @@ async function handleVapiToolCall(event) {
             ? `Book 15-Min Audit with ${assistantName}`
             : `Call AI Receptionist (${assistantName})`;
       }
-      if (!transcriptEntries.length) {
-        renderTranscripts();
+      if (!callActive && !callConnecting && currentVoicePhase === "idle") {
+        setVoicePhase("idle", assistantName);
       }
       syncSys05ExternalViewerLinks();
     }
@@ -9367,19 +9431,47 @@ async function handleVapiToolCall(event) {
       }
     }
 
+    function paintVolumeBarsFrame(nowMs) {
+      volumeRafId = null;
+      if (!volumeBarsEl || !volumeBarNodes.length) return;
+      lastVolumePaintMs = nowMs || performance.now();
+      const clamped = callActive && !isMuted ? Math.max(0, Math.min(1, pendingVolumeLevel)) : 0;
+      const isLiveAudio = callActive && !isMuted && clamped > 0.015;
+      const desiredActive = isLiveAudio ? "true" : "false";
+      if (volumeBarsEl.getAttribute("data-active") !== desiredActive) {
+        volumeBarsEl.setAttribute("data-active", desiredActive);
+      }
+      const phaseTick = lastVolumePaintMs * 0.008;
+      for (let i = 0; i < volumeBarNodes.length; i += 1) {
+        const weight = VOLUME_BAR_WEIGHTS[i] || 0.7;
+        const scale = isLiveAudio
+          ? Math.min(1, Math.max(0.24, 0.24 + clamped * 0.76 * weight * (0.72 + 0.28 * Math.sin(phaseTick + i * 0.9))))
+          : 0.24;
+        volumeBarNodes[i].style.transform = `scaleY(${scale.toFixed(3)})`;
+      }
+    }
+
     function updateVolumeBars(level) {
-      if (!volumeBarsEl) return;
-      const bars = volumeBarsEl.querySelectorAll("span");
-      const active = callActive && Number(level) > 0.01;
-      volumeBarsEl.setAttribute("data-active", active ? "true" : "false");
-      const clamped = Math.max(0, Math.min(1, Number(level) || 0));
-      bars.forEach((bar, idx) => {
-        const wave = Math.sin((idx + 1) * 0.72 + Date.now() / 160) * 0.35 + 0.65;
-        const heightPx = callActive
-          ? Math.max(8, Math.round(8 + clamped * 32 * wave))
-          : 10;
-        bar.style.height = `${heightPx}px`;
-      });
+      if (!volumeBarsEl || !volumeBarNodes.length) return;
+      pendingVolumeLevel = Math.max(0, Math.min(1, Number(level) || 0));
+      if (volumeRafId !== null) return;
+      const now = typeof performance !== "undefined" ? performance.now() : Date.now();
+      if (now - lastVolumePaintMs < VOLUME_PAINT_INTERVAL_MS) return;
+      volumeRafId = window.requestAnimationFrame(paintVolumeBarsFrame);
+    }
+
+    function resetVolumeBars() {
+      if (volumeRafId !== null) {
+        window.cancelAnimationFrame(volumeRafId);
+        volumeRafId = null;
+      }
+      pendingVolumeLevel = 0;
+      if (volumeBarsEl) {
+        volumeBarsEl.setAttribute("data-active", "false");
+      }
+      for (let i = 0; i < volumeBarNodes.length; i += 1) {
+        volumeBarNodes[i].style.transform = "scaleY(0.24)";
+      }
     }
 
     function startTimer() {
@@ -9428,63 +9520,6 @@ async function handleVapiToolCall(event) {
       }
     }
 
-    function renderTranscripts() {
-      if (!transcriptList) return;
-      const activeCfg = resolveDualTrackVapiConfigLocal(_sys05VapiConfigCache, activeVapiTrack);
-      const assistantName = escapeHtmlInline(activeCfg.assistant_name || "Riley");
-      const hostEmail = escapeHtmlInline(activeCfg.calendar_host_email);
-
-      if (!transcriptEntries.length) {
-        if (activeVapiTrack === "live_audit") {
-          transcriptList.innerHTML = `
-            <div id="gb-sys05-transcript-empty" class="gb-sys05-transcript-empty">
-              <p>
-                Click <strong>Book 15-Min Audit with ${assistantName}</strong> above to speak live with Glennard&rsquo;s VAPI Voice Receptionist. ${assistantName} checks live multi-timezone availability on <strong>${hostEmail}</strong>, verifies your email letter-by-letter, and books your real Google Meet or Zoom audit invite automatically.
-              </p>
-            </div>`;
-        } else {
-          transcriptList.innerHTML = `
-            <div id="gb-sys05-transcript-empty" class="gb-sys05-transcript-empty">
-              <p>
-                Click <strong>Call AI Receptionist (${assistantName})</strong> above to speak live with the VAPI Voice Receptionist. ${assistantName} checks live multi-timezone calendar availability on the demo sandbox (<strong>${hostEmail}</strong>), verifies your email letter-by-letter, and books your Google Meet or Zoom demo invite into <strong>Appointment.xlsx</strong>.
-              </p>
-            </div>`;
-        }
-        return;
-      }
-
-      transcriptList.innerHTML = transcriptEntries
-        .map((entry) => {
-          const isUser = entry.role === "user";
-          const roleLabel = isUser ? "You" : `${assistantName} (AI Receptionist)`;
-          const safeText = escapeHtmlInline(entry.text || "");
-          return `
-            <div class="gb-sys05-msg ${isUser ? "is-user" : "is-assistant"}">
-              <span class="gb-sys05-msg-role">${roleLabel}</span>
-              <span>${safeText}</span>
-            </div>`;
-        })
-        .join("");
-      transcriptList.scrollTop = transcriptList.scrollHeight;
-    }
-
-    function pushTranscriptMessage(msg) {
-      if (!msg || msg.type !== "transcript") return;
-      const text = String(msg.transcript || "").trim();
-      if (!text) return;
-      const role = String(msg.role || "").toLowerCase() === "user" ? "user" : "assistant";
-      const isFinal = String(msg.transcriptType || "final").toLowerCase() === "final";
-
-      const last = transcriptEntries[transcriptEntries.length - 1];
-      if (last && last.role === role && !last.isFinal) {
-        last.text = text;
-        last.isFinal = isFinal;
-      } else {
-        transcriptEntries.push({ role, text, isFinal });
-      }
-      renderTranscripts();
-    }
-
     async function refreshSys05VapiConfig() {
       try {
         const resp = await fetch(VAPI_CONFIG_URL, {
@@ -9525,7 +9560,7 @@ async function handleVapiToolCall(event) {
       setErrorBanner("");
       if (postCallCta) postCallCta.hidden = true;
       callConnecting = true;
-      if (callStateLabel) callStateLabel.textContent = "Connecting…";
+      setVoicePhase("connecting");
       syncControlButtons();
 
       try {
@@ -9545,23 +9580,21 @@ async function handleVapiToolCall(event) {
           callConnecting = false;
           callActive = true;
           isMuted = false;
-          transcriptEntries = [];
-          renderTranscripts();
           startTimer();
-          if (callStateLabel) callStateLabel.textContent = "Live Call Active";
-          updateVolumeBars(0.25);
+          setVoicePhase("listening", trackCfg.assistant_name || "Riley");
+          updateVolumeBars(0.22);
           syncControlButtons();
         });
 
         client.on("speech-start", () => {
-          if (callStateLabel && callActive) {
-            callStateLabel.textContent = `${trackCfg.assistant_name || "Riley"} is Speaking…`;
+          if (callActive) {
+            setVoicePhase("speaking", trackCfg.assistant_name || "Riley");
           }
         });
 
         client.on("speech-end", () => {
-          if (callStateLabel && callActive) {
-            callStateLabel.textContent = "Listening to You…";
+          if (callActive) {
+            setVoicePhase(isMuted ? "muted" : "listening", trackCfg.assistant_name || "Riley");
           }
         });
 
@@ -9569,17 +9602,13 @@ async function handleVapiToolCall(event) {
           updateVolumeBars(level);
         });
 
-        client.on("message", (msg) => {
-          pushTranscriptMessage(msg);
-        });
-
         client.on("call-end", () => {
           callConnecting = false;
           callActive = false;
           isMuted = false;
           stopTimer();
-          updateVolumeBars(0);
-          if (callStateLabel) callStateLabel.textContent = "Call Ended";
+          resetVolumeBars();
+          setVoicePhase("ended", trackCfg.assistant_name || "Riley");
           if (postCallCta) postCallCta.hidden = false;
           syncControlButtons();
         });
@@ -9592,8 +9621,8 @@ async function handleVapiToolCall(event) {
           callConnecting = false;
           callActive = false;
           stopTimer();
-          updateVolumeBars(0);
-          if (callStateLabel) callStateLabel.textContent = "Call Disconnected";
+          resetVolumeBars();
+          setVoicePhase("error", trackCfg.assistant_name || "Riley");
           syncControlButtons();
         });
 
@@ -9602,8 +9631,8 @@ async function handleVapiToolCall(event) {
         callConnecting = false;
         callActive = false;
         stopTimer();
-        updateVolumeBars(0);
-        if (callStateLabel) callStateLabel.textContent = "Ready to Call";
+        resetVolumeBars();
+        setVoicePhase("idle");
         setErrorBanner(
           `⚠️ ${err && err.message ? err.message : "Could not start VAPI call."}`
         );
@@ -9620,6 +9649,12 @@ async function handleVapiToolCall(event) {
         }
       } catch (_e) {
         // Ignore SDK mute toggle errors
+      }
+      if (isMuted) {
+        resetVolumeBars();
+        setVoicePhase("muted");
+      } else {
+        setVoicePhase("listening");
       }
       syncControlButtons();
     }
@@ -9638,8 +9673,8 @@ async function handleVapiToolCall(event) {
       callActive = false;
       isMuted = false;
       stopTimer();
-      updateVolumeBars(0);
-      if (callStateLabel) callStateLabel.textContent = "Call Ended";
+      resetVolumeBars();
+      setVoicePhase("ended");
       if (postCallCta) postCallCta.hidden = false;
       syncControlButtons();
     }
@@ -9649,9 +9684,12 @@ async function handleVapiToolCall(event) {
       if ((callActive || callConnecting) && requestedTrack !== activeVapiTrack) {
         endVapiCall();
       }
-      transcriptEntries = [];
       if (postCallCta) postCallCta.hidden = true;
       setErrorBanner("");
+      if (!callActive && !callConnecting) {
+        currentVoicePhase = "idle";
+        resetVolumeBars();
+      }
       applyTrackPresentation(requestedTrack, _sys05VapiConfigCache);
       modal.hidden = false;
       modal.classList.add("is-open");
